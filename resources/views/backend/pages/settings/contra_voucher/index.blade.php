@@ -8,8 +8,6 @@
         .bootstrap-switch-large {
             width: 200px;
         }
-
-           
     </style>
 @endsection
 @section('navbar-content')
@@ -66,6 +64,8 @@
                                     <th>Voucher no</th>
                                     {{-- <th>Credit Account</th> --}}
                                     <th>Date</th>
+                                    <th>Cheque No:</th>
+                                    <th>Cheque Date</th>
                                     <th>Note</th>
                                     <th>Action</th>
                                 </tr>
@@ -79,6 +79,8 @@
                                     <th>Voucher No</th>
                                     {{-- <th>Credit Account</th> --}}
                                     <th>Date</th>
+                                    <th>Cheque No:</th>
+                                    <th>Cheque Date</th>
                                     <th>Note</th>
                                     <th>Action</th>
                                 </tr>

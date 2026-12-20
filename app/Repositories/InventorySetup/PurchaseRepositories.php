@@ -250,6 +250,7 @@ class PurchaseRepositories
             $nestedData['discount'] = $purchase->discount;
             $nestedData['grand_total'] = $purchase->grand_total;
             $nestedData['net_total'] = $purchase->net_total;
+            $nestedData['payment'] = $purchase->paid_amount;
 
 
             if ($purchase->status == 'Active') :
@@ -258,6 +259,8 @@ class PurchaseRepositories
                 $status = '<input  class="status_row" status_route="' . route('inventorySetup.purchase.status', [$purchase->id, 'Active']) . '"  id="toggle-demo" type="checkbox" name="my-checkbox"  data-bootstrap-switch data-off-color="danger" data-on-color="success">';
             endif;
             $nestedData['status'] = $status;
+            $nestedData['created_by'] = $purchase->createBy->name ?? '';
+            
 
 
 

@@ -28,7 +28,8 @@
         <div class="col-md-12 no-print">
             <div class="card card-default">
                 <div class="card-body">
-                    <form method="GET" action="{{ route('report.group-ledger-list') }}">
+                    <form method="GET" action="{{ route('report.group-ledger-list') }}" id="group-ledger-filter-form">
+                        <input type="hidden" name="account_id" id="selected_account_id" value="{{ request('account_id') }}">
 
                         <div class="row mt-2">
                             <div class="col-md-3 col-sm-6">
@@ -49,18 +50,37 @@
 
                         <div class="row" id="group-select-wrapper">
 
-
-                            <div class="col-md-3 col-sm-6 mb-2">
-                                <label>Select Group</label>
-                                <select name="account_id" id="main_group" class="form-control select2">
-                                    <option value="">-- Select Group --</option>
-                                    @foreach ($mainGroups as $group)
-                                        <option value="{{ $group->id }}">
-                                            {{ $group->accountCode }} - {{ $group->account_name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
+                            @if (!empty($filterChain))
+                                @foreach ($filterChain as $level => $step)
+                                    <div class="col-md-3 col-sm-6 mb-2 {{ $level > 0 ? 'dynamic-group' : '' }}">
+                                        <label>{{ $level === 0 ? 'Select Group' : 'Select Sub Group' }}</label>
+                                        <select
+                                            class="form-control select2 {{ $level > 0 ? 'sub_group' : '' }}"
+                                            @if ($level === 0) id="main_group" @endif>
+                                            <option value="">-- Select {{ $level === 0 ? 'Group' : 'Sub Group' }} --
+                                            </option>
+                                            @foreach ($step['options'] as $group)
+                                                <option value="{{ $group->id }}"
+                                                    {{ $group->id == $step['selected'] ? 'selected' : '' }}>
+                                                    {{ $group->accountCode }} - {{ $group->account_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endforeach
+                            @else
+                                <div class="col-md-3 col-sm-6 mb-2">
+                                    <label>Select Group</label>
+                                    <select id="main_group" class="form-control select2">
+                                        <option value="">-- Select Group --</option>
+                                        @foreach ($mainGroups as $group)
+                                            <option value="{{ $group->id }}">
+                                                {{ $group->accountCode }} - {{ $group->account_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
 
                         </div>
 
@@ -120,7 +140,7 @@
 
                                 <table class="table table-bordered table-striped">
 
-                                    <thead>
+                                    <thead id="ledger-table-head">
                                         <tr>
                                             <th>Ledger Name</th>
                                             <th>Code</th>
@@ -136,18 +156,6 @@
                                                 data</td>
                                         </tr>
                                     </tbody>
-
-                                    {{-- <tfoot class="table-active">
-                                        <tr>
-                                            <th colspan="3">Group Total</th>
-                                            <th class="text-right">{{ number_format($summary['total_debit'], 2) }}</th>
-                                            <th class="text-right">{{ number_format($summary['total_credit'], 2) }}
-                                            </th>
-                                            <th class="text-right">
-                                                {{ number_format($summary['total_debit'] - $summary['total_credit'], 2) }}
-                                            </th>
-                                        </tr>
-                                    </tfoot> --}}
                                 </table>
 
                             </div>
@@ -204,63 +212,48 @@
             // select2 initialize
             $('.select2').select2();
 
+            // Auto-load when the page opens with a group already selected
+            // (after Search / reload, the chain is rebuilt server-side).
+            let initialId = getSelectedAccountId();
+            if (initialId) {
+                let initialText = getSelectedAccountLabel();
+                if (initialText) $('#selected-account-name').text(initialText);
+                $('#selected_account_id').val(initialId);
+                fetchSubGroups(initialId);
+                loadLedgerTable(initialId);
+            }
+
+            // Ensure Search submit always sends the deepest selected non-empty account_id.
+            $('#group-ledger-filter-form').on('submit', function() {
+                $('#selected_account_id').val(getSelectedAccountId());
+            });
+
             // ─── Sub Group Dynamic Load ───
-            $(document).on('change', '#main_group, .sub_group', 'input[name="start_date"], input[name="end_date"]',
-                function() {
+            $(document).on('change', '#main_group, .sub_group', function() {
 
-                    let parent_id = $(this).val();
-                    let selectedText = $(this).find('option:selected').text()
-                        .trim();
-                    let currentCol = $(this).closest('.col-md-3');
-                    currentCol.nextAll('.dynamic-group').remove();
+                let parent_id = $(this).val();
+                let selectedText = $(this).find('option:selected').text()
+                    .trim();
+                let currentCol = $(this).closest('.col-md-3');
+                currentCol.nextAll('.dynamic-group').remove();
 
-                    if (parent_id == '') {
-                        $('#selected-account-name').text('-- Select a Group --');
-                        $('#ledger-table-body').html(`
+                $('#selected_account_id').val(getSelectedAccountId());
+
+                if (parent_id == '') {
+                    $('#selected-account-name').text('-- Select a Group --');
+                    $('#ledger-table-body').html(`
     <tr>
         <td colspan="6" class="text-center text-muted">No sub-groups or ledgers found</td>
     </tr>
     `);
-                        return;
-                    }
+                    return;
+                }
 
-                    $('#selected-account-name').text(selectedText);
+                $('#selected-account-name').text(selectedText);
 
-
-                    //date change dinamic
-
-
-                    // Sub group dropdown load
-                    $.ajax({
-                        url: "{{ route('get.sub.groups') }}",
-                        type: "GET",
-                        data: {
-                            parent_id: parent_id
-                        },
-                        success: function(data) {
-                            if (data.length > 0) {
-                                let html = `
-    <div class="col-md-3 col-sm-6 mb-2 dynamic-group">
-        <label>Select Sub Group</label>
-        <select class="form-control select2 sub_group" name="account_id">
-            <option value="">-- Select Sub Group --</option>`;
-
-                                data.forEach(function(item) {
-                                    html +=
-                                        `<option value="${item.id}">${item.accountCode} - ${item.account_name}</option>`;
-                                });
-
-                                html += `
-        </select>
-    </div>`;
-                                $('#group-select-wrapper').append(html);
-                                $('.select2').select2();
-                            }
-                        }
-                    });
-
-                    loadLedgerTable(parent_id);
-                });
+                fetchSubGroups(parent_id);
+                loadLedgerTable(parent_id);
+            });
 
 
             $(document).on('change', 'input[name="start_date"], input[name="end_date"]', function() {
@@ -271,10 +264,112 @@
                 if (account_id) loadLedgerTable(account_id);
             });
 
+            function fetchSubGroups(parent_id) {
+                $.ajax({
+                    url: "{{ route('get.sub.groups') }}",
+                    type: "GET",
+                    data: {
+                        parent_id: parent_id
+                    },
+                    success: function(data) {
+                        if (data.length > 0) {
+                            let html = `
+    <div class="col-md-3 col-sm-6 mb-2 dynamic-group">
+        <label>Select Sub Group</label>
+        <select class="form-control select2 sub_group">
+            <option value="">-- Select Sub Group --</option>`;
+
+                            data.forEach(function(item) {
+                                html +=
+                                    `<option value="${item.id}">${item.accountCode} - ${item.account_name}</option>`;
+                            });
+
+                            html += `
+        </select>
+    </div>`;
+                            $('#group-select-wrapper').append(html);
+                            $('.select2').select2();
+                        }
+                    }
+                });
+            }
 
             function getSelectedAccountId() {
-                let lastSelect = $('#group-select-wrapper select').last();
-                return lastSelect.val();
+                let selected = '';
+                $('#group-select-wrapper select').each(function() {
+                    let val = $(this).val();
+                    if (val) {
+                        selected = val;
+                    }
+                });
+                return selected;
+            }
+
+            function getSelectedAccountLabel() {
+                let label = '';
+                $('#group-select-wrapper select').each(function() {
+                    if ($(this).val()) {
+                        label = $(this).find('option:selected').text().trim();
+                    }
+                });
+                return label;
+            }
+
+            function setGroupHead() {
+                $('#ledger-table-head').html(`
+        <tr>
+            <th>Ledger Name</th>
+            <th>Code</th>
+            <th>Opening Balance</th>
+            <th>Debit (Period)</th>
+            <th>Credit (Period)</th>
+            <th>Closing Balance</th>
+        </tr>`);
+            }
+
+            // Single ledger view: this account's own transactions.
+            function renderLedgerTable(data) {
+                $('#ledger-table-head').html(`
+        <tr>
+            <th>Date</th>
+            <th>Voucher</th>
+            <th>Description</th>
+            <th>Debit</th>
+            <th>Credit</th>
+            <th>Balance</th>
+        </tr>`);
+
+                let totalDebit = 0;
+                let totalCredit = 0;
+                let rows = `
+        <tr class="table-active fw-bold">
+            <td colspan="3"><strong>Opening Balance</strong></td>
+            <td></td>
+            <td></td>
+            <td class="text-right"><strong>${formatNumber(data.opening_balance)}</strong></td>
+        </tr>`;
+                data.entries.forEach(function(e) {
+                    totalDebit += parseFloat(e.debit) || 0;
+                    totalCredit += parseFloat(e.credit) || 0;
+                    rows += `
+        <tr>
+            <td>${e.date}</td>
+            <td>${e.voucher}</td>
+            <td>${e.description ?? ''}</td>
+            <td class="text-right">${formatNumber(e.debit)}</td>
+            <td class="text-right">${formatNumber(e.credit)}</td>
+            <td class="text-right fw-bold">${formatNumber(e.balance)}</td>
+        </tr>`;
+                });
+                rows += `
+        <tr class="table-active fw-bold">
+            <td colspan="3"><strong>Closing Balance</strong></td>
+            <td class="text-right"><strong>${formatNumber(totalDebit)}</strong></td>
+            <td class="text-right"><strong>${formatNumber(totalCredit)}</strong></td>
+            <td class="text-right"><strong>${formatNumber(data.closing_balance)}</strong></td>
+        </tr>`;
+
+                $('#ledger-table-body').html(rows);
             }
 
             function loadLedgerTable(account_id) {
@@ -300,7 +395,15 @@
                     success: function(data) {
                         currentLedgerData = data; // save for excel export
 
-                        if (data.subLedgers.length === 0) {
+                        // Single ledger: show this account's own transactions.
+                        if (data.type === 'ledger') {
+                            renderLedgerTable(data);
+                            return;
+                        }
+
+                        setGroupHead();
+
+                        if (!data.subLedgers || data.subLedgers.length === 0) {
                             $('#ledger-table-body').html(`
     <tr>
         <td colspan="6" class="text-center text-muted">No sub-groups or ledgers found</td>
@@ -324,14 +427,14 @@
     </tr>`;
                         });
 
-                        // Summary row
+                        // Summary row (closing comes from the server, balance-type aware)
                         rows += `
     <tr class="table-active fw-bold">
         <td colspan="2"><strong>Group Total</strong></td>
-        <td class="text-right"><strong>${formatNumber(data.summary.total_opening_blance)}</strong></td>
+        <td class="text-right"><strong>${formatNumber(data.summary.total_opening_balance)}</strong></td>
         <td class="text-right"><strong>${formatNumber(data.summary.total_debit)}</strong></td>
         <td class="text-right"><strong>${formatNumber(data.summary.total_credit)}</strong></td>
-        <td class="text-right"><strong>${formatNumber(data.summary.total_debit - data.summary.total_credit)}</strong></td>
+        <td class="text-right"><strong>${formatNumber(data.summary.total_closing)}</strong></td>
     </tr>`;
 
                         $('#ledger-table-body').html(rows);
@@ -353,8 +456,9 @@
             }
 
             $('#exportExcelBtn').on('click', function() {
-                if (!currentLedgerData || !currentLedgerData.subLedgers || currentLedgerData.subLedgers
-                    .length === 0) {
+                if (!currentLedgerData || (currentLedgerData.type !== 'ledger' && (!currentLedgerData
+                        .subLedgers ||
+                        currentLedgerData.subLedgers.length === 0))) {
                     alert(
                         'অনুগ্রহ করে প্রথমে একটি Group সিলেক্ট করুন এবং ডেটা লোড হওয়া পর্যন্ত অপেক্ষা করুন'
                     );
@@ -370,29 +474,54 @@
                 aoa.push([accountName]);
                 aoa.push(['From Date: ' + startDate, '', 'To Date: ' + endDate]);
                 aoa.push([]); // blank spacer row
-                aoa.push(['Ledger Name', 'Code', 'Opening Balance', 'Debit (Period)', 'Credit (Period)',
-                    'Closing Balance'
-                ]);
 
-                currentLedgerData.subLedgers.forEach(function(sub) {
-                    aoa.push([
-                        sub.account_name,
-                        sub.accountCode ?? sub.account_code ?? '',
-                        Number(sub.opening_balance) || 0,
-                        Number(sub.period_debit) || 0,
-                        Number(sub.period_credit) || 0,
-                        Number(sub.closing_balance) || 0
+                if (currentLedgerData.type === 'ledger') {
+                    aoa.push(['Date', 'Voucher', 'Description', 'Debit', 'Credit', 'Balance']);
+                    aoa.push(['Opening Balance', '', '', '', '',
+                        Number(currentLedgerData.opening_balance) || 0
                     ]);
-                });
+                    let totalDebit = 0;
+                    let totalCredit = 0;
+                    currentLedgerData.entries.forEach(function(e) {
+                        totalDebit += Number(e.debit) || 0;
+                        totalCredit += Number(e.credit) || 0;
+                        aoa.push([
+                            e.date,
+                            e.voucher,
+                            e.description ?? '',
+                            Number(e.debit) || 0,
+                            Number(e.credit) || 0,
+                            Number(e.balance) || 0
+                        ]);
+                    });
+                    aoa.push(['Closing Balance', '', '', totalDebit, totalCredit,
+                        Number(currentLedgerData.closing_balance) || 0
+                    ]);
+                } else {
+                    aoa.push(['Ledger Name', 'Code', 'Opening Balance', 'Debit (Period)', 'Credit (Period)',
+                        'Closing Balance'
+                    ]);
 
-                let s = currentLedgerData.summary;
-                aoa.push([
-                    'Group Total', '',
-                    Number(s.total_opening_blance) || 0,
-                    Number(s.total_debit) || 0,
-                    Number(s.total_credit) || 0,
-                    (Number(s.total_debit) || 0) - (Number(s.total_credit) || 0)
-                ]);
+                    currentLedgerData.subLedgers.forEach(function(sub) {
+                        aoa.push([
+                            sub.account_name,
+                            sub.accountCode ?? sub.account_code ?? '',
+                            Number(sub.opening_balance) || 0,
+                            Number(sub.period_debit) || 0,
+                            Number(sub.period_credit) || 0,
+                            Number(sub.closing_balance) || 0
+                        ]);
+                    });
+
+                    let s = currentLedgerData.summary;
+                    aoa.push([
+                        'Group Total', '',
+                        Number(s.total_opening_balance) || 0,
+                        Number(s.total_debit) || 0,
+                        Number(s.total_credit) || 0,
+                        Number(s.total_closing) || 0
+                    ]);
+                }
 
                 let ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -430,25 +559,47 @@
                 ];
 
                 // ── Column widths ──
-                ws['!cols'] = [{
-                        wch: 28
-                    }, // Ledger Name
-                    {
-                        wch: 12
-                    }, // Code
-                    {
-                        wch: 16
-                    }, // Opening Balance
-                    {
-                        wch: 16
-                    }, // Debit
-                    {
-                        wch: 16
-                    }, // Credit
-                    {
-                        wch: 16
-                    } // Closing Balance
-                ];
+                if (currentLedgerData.type === 'ledger') {
+                    ws['!cols'] = [{
+                            wch: 12
+                        }, // Date
+                        {
+                            wch: 14
+                        }, // Voucher
+                        {
+                            wch: 30
+                        }, // Description
+                        {
+                            wch: 16
+                        }, // Debit
+                        {
+                            wch: 16
+                        }, // Credit
+                        {
+                            wch: 16
+                        } // Balance
+                    ];
+                } else {
+                    ws['!cols'] = [{
+                            wch: 28
+                        }, // Ledger Name
+                        {
+                            wch: 12
+                        }, // Code
+                        {
+                            wch: 16
+                        }, // Opening Balance
+                        {
+                            wch: 16
+                        }, // Debit
+                        {
+                            wch: 16
+                        }, // Credit
+                        {
+                            wch: 16
+                        } // Closing Balance
+                    ];
+                }
 
                 // ── Number format + bold header/total row ──
                 let headerRowIdx = 3; // 0-indexed row of "Ledger Name..." header

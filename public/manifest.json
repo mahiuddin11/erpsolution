@@ -1,0 +1,31 @@
+{
+  "background_color": "#0f172a",
+  "description": "Water Technology BD Ltd — ERP",
+  "display": "standalone",
+  "name": "Water Technology BD",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "WTBL",
+  "start_url": "/",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

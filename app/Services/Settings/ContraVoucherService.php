@@ -66,12 +66,24 @@ class ContraVoucherService
     public function storeValidation($request)
     {
         // dd($request->all());
-        return [
-            "invoice_no"            => "required",
-            'date'               => 'required',
-            'account_id'               => 'required',
-            'amount'               => 'required',
-            'note'             => 'nullable',
+        // return [
+        //     "invoice_no"            => "required",
+        //     'date'               => 'required',
+        //     'account_id'               => 'required',
+        //     'amount'               => 'required',
+        //     'note'             => 'nullable',
+        // ];
+
+         return [
+            "invoice_no" => "required",
+            'date' => 'required|date',
+            'account_id' => 'required|array',
+            'account_id.*' => 'required|exists:chart_of_accounts,id',
+            'to_account_id' => 'required|array',
+            'to_account_id.*' => 'required|exists:chart_of_accounts,id',
+            'amount' => 'required|array',
+            'amount.*' => 'required|numeric|gt:0',
+            'note' => 'nullable',
         ];
     }
 
@@ -82,8 +94,14 @@ class ContraVoucherService
     public function updateValidation($request, $id)
     {
         return [
-            'date'               => 'required',
-            'note'             => 'nullable',
+            'date' => 'required|date',
+            'account_id' => 'required|array',
+            'account_id.*' => 'required|exists:chart_of_accounts,id',
+            'to_account_id' => 'required|array',
+            'to_account_id.*' => 'required|exists:chart_of_accounts,id',
+            'amount' => 'required|array',
+            'amount.*' => 'required|numeric|gt:0',
+            'note' => 'nullable',
         ];
     }
 

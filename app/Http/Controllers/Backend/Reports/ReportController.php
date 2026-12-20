@@ -366,7 +366,7 @@ public function purchase(Request $request)
             'supplier:id,name,status',
             'ledger:id,account_name,accountable_type',
             'purchase' => function ($q) {
-                $q->select('id', 'invoice_no', 'type', 'branch_id', 'project_id', 'warehouse_id', 'ledger_id', 'supplier_id');
+                $q->select('id', 'invoice_no', 'type', 'branch_id', 'project_id', 'warehouse_id', 'ledger_id', 'supplier_id', 'discount');
             },
             'purchase.branch:id,branchCode,name',
             'purchase.warehouse:id,name',
@@ -2307,7 +2307,412 @@ public function sale(Request $request)
     //     return view('backend.pages.reports.cashflow_indirect', get_defined_vars());
     // }
 
-    public function indirectcashflow(Request $request)
+//old - 12/10/2026
+    // public function indirectcashflow(Request $request)
+    // {
+    //     $title       = 'Statement of Cash Flow (Indirect Method)';
+    //     $companyInfo = Company::latest('id')->first();
+
+    //     $request->validate([
+    //         'from_date' => 'nullable|date',
+    //         'to_date'   => 'nullable|date|after_or_equal:from_date',
+    //     ]);
+
+
+    //     $toDate   = $request->to_date ?? date('Y-m-d');
+    //     $fromDate = $request->from_date ?? date('Y-m-d', strtotime($toDate . ' -1 year +1 day'));
+
+    //     $from_date = null;
+    //     $to_date   = null;
+
+    //     $netProfit = $depreciation = 0;
+    //     $wcLinesData = [];
+    //     $operatingTotal = $prevOperatingTotal = 0;
+    //     $fixedAssetsAddition = $lastYearAccountsChange = 0;
+    //     $investingTotal = $prevInvestingTotal = 0;
+    //     $financingLinesData = [];
+    //     $financingTotal = $prevFinancingTotal = 0;
+    //     $netChange = $prevNetChange = 0;
+    //     $openingCash = $closingCash = $prevOpeningCash = $prevClosingCash = 0;
+    //     $reconDifference = 0;
+
+    //     if ($request->method() == 'POST') {
+
+    //         $from_date = $fromDate;
+    //         $to_date   = $toDate;
+
+
+    //         $prevToDate   = date('Y-m-d', strtotime($fromDate . ' -1 day'));
+    //         $prevFromDate = date('Y-m-d', strtotime($fromDate . ' -1 year'));
+
+    //         // ── Day-before-from হিসাব (opening balance এর reference point) ──
+    //         $dayBeforeFrom     = date('Y-m-d', strtotime($fromDate . ' -1 day'));
+    //         $prevDayBeforeFrom = date('Y-m-d', strtotime($prevFromDate . ' -1 day'));
+
+
+    //         $useInventoryAdjustment = true;
+
+    //         if ($useInventoryAdjustment) {
+    //             $closingInventoryCurrent = getInventoryValueAsOf($toDate);
+    //             $openingInventoryCurrent = getInventoryValueAsOf($dayBeforeFrom);
+    //             $inventoryChangeCurrent  = $openingInventoryCurrent - $closingInventoryCurrent;
+
+    //             $closingInventoryPrevious = getInventoryValueAsOf($prevToDate);
+    //             $openingInventoryPrevious = getInventoryValueAsOf($prevDayBeforeFrom);
+    //             $inventoryChangePrevious  = $openingInventoryPrevious - $closingInventoryPrevious;
+    //         } else {
+    //             $inventoryChangeCurrent  = 0.0;
+    //             $inventoryChangePrevious = 0.0;
+    //         }
+
+    //        $inventoryChange = array(
+    //             'current'  => $inventoryChangeCurrent,
+    //             'previous' => $inventoryChangePrevious,
+    //         );
+
+    //         $config = [
+    //             // Net Profit calculation
+    //             'income_root'  => [17],
+    //             'expense_root' => [21],
+    //             'depreciation' => [1422], // "Depraciation On Asset" (parent: 23)
+
+    //             'preliminary_expenses'             => [],
+    //             'unallocated_revenue_expenditure'  => [],
+    //             'advance_income_tax'               => [451],  // "Advance Income Tax" (parent: 4)
+    //             'accounts_receivable'              => [5],    // ACCOUNTS RECEIVABLE root
+    //             'loan_to_thl'                      => [233],  // "Taste Harbor" (Joy/THL)
+    //             'investment_fdr'                   => [396],  // INVESTMENT root (FDR + Loan to Md sir বাদে)
+    //             'advance_received_for_parties'      => [],
+    //             'accounts_payable_other'            => [16],  // Accounts Payable root
+    //             'short_term_loan'                   => [923], // Short Term Loan
+    //             'long_term_loan'                    => [924], // Long Term Loan (Pubali car loan + SCB loan + interest)
+    //             'outstanding_liabilities'            => [],
+    //             'provision_income_tax'               => [],
+    //             'other_advances_deposits'            => [4],  // ADVANCE, DEPOSITS AND PRE-PAYMENTS (বাকি সব, AIT/THL বাদে)
+
+    //             'other_current_assets'          => [3],   // CURRENT ASSETS residual (asset)
+    //             'other_long_term_liabilities'   => [14],  // Long Term Liabilities residual
+    //             'other_current_liabilities'     => [15],  // Current Liabilities residual
+
+    //             // Investing Activities
+    //             'fixed_assets' => [2],
+
+    //             // Financing Activities
+    //             'share_capital'       => [11],
+    //             'share_money_deposit' => [],
+    //             'directors_loan'      => [568, 653], // "Loan Received from Md sir" + "Loan to Md sir"
+
+    //             // Cash & Cash Equivalents
+    //             'cash_bank' => [6, 7, 8],
+    //         ];
+
+    //         // ====================================================================
+    //         // TREE-WALKER — root id থেকে সব descendant বের করা
+    //         // ====================================================================
+    //         $allAccounts = ChartOfAccount::select('id', 'parent_id', 'account_name', 'balance_type', 'opening_balance')
+    //             ->where('status', 'Active')
+    //             ->whereNull('deleted_at')
+    //             ->get();
+
+    //         $childrenMap  = $allAccounts->groupBy('parent_id');
+    //         $accountsById = $allAccounts->keyBy('id');
+
+    //         $collectTree = function ($rootIds) use ($childrenMap) {
+    //             $result = array();
+    //             $stack  = (array) $rootIds;
+    //             while (count($stack) > 0) {
+    //                 $id = array_pop($stack);
+    //                 if (in_array($id, $result)) {
+    //                     continue;
+    //                 }
+    //                 $result[] = $id;
+    //                 $children = isset($childrenMap[$id]) ? $childrenMap[$id] : collect();
+    //                 foreach ($children as $child) {
+    //                     $stack[] = $child->id;
+    //                 }
+    //             }
+    //             return $result;
+    //         };
+
+    //         // rootIds tree থেকে excludeIds (এবং তাদের descendants) বাদ দেওয়ার জন্য
+    //         $collectTreeExcluding = function ($rootIds, $excludeIds) use ($collectTree) {
+    //             $full = $collectTree($rootIds);
+    //             $exclude = [];
+    //             foreach ($excludeIds as $exId) {
+    //                 $exclude = array_merge($exclude, $collectTree([$exId]));
+    //             }
+    //             return array_values(array_diff($full, $exclude));
+    //         };
+
+
+
+    //         $expanded = array();
+
+
+    //         foreach ($config as $key => $ids) {
+    //             $expanded[$key] = $collectTree($ids);
+    //         }
+
+
+
+    //         $expanded['expense_root'] = array_values(array_diff($expanded['expense_root'], [25]));
+    //         $expanded['other_advances_deposits'] = $collectTreeExcluding([4], [451, 233]);
+    //         $expanded['investment_fdr'] = $collectTreeExcluding([396], [653]);
+    //         $expanded['other_current_assets'] = $collectTreeExcluding(
+    //             [3],           // CURRENT ASSETS
+    //             [4, 5, 6, 396] // Advances, Receivable, Cash/Bank, Investment — এগুলো আলাদা লাইনে ইতিমধ্যে আছে
+    //         );
+
+    //         $expanded['other_long_term_liabilities'] = $collectTreeExcluding(
+    //             [14],  // Long Term Liabilities
+    //             [924]  // Long Term Loan — আলাদা লাইনে ইতিমধ্যে আছে
+    //         );
+
+    //         $expanded['other_current_liabilities'] = $collectTreeExcluding(
+    //             [15],            // Current Liabilities
+    //             [16, 923, 568]   // Accounts Payable, Short Term Loan, Director's Loan — আলাদা লাইনে ইতিমধ্যে আছে
+    //         );
+
+
+
+    //         $fallbackLabels = [
+    //             'preliminary_expenses'            => '(Increase)/Decrease in Preliminary Expenses',
+    //             'unallocated_revenue_expenditure' => '(Increase)/Decrease in Unallocated Revenue Expenditure',
+    //             'advance_income_tax'              => '(Increase)/Decrease in Advance Income Tax',
+    //             'accounts_receivable'             => '(Increase)/Decrease in Accounts Receivable',
+    //             'loan_to_thl'                     => '(Increase)/Decrease in Loan To THL',
+    //             'investment_fdr'                  => '(Increase)/Decrease in Investment in FDR',
+    //             'advance_received_for_parties'    => '(Increase)/Decrease in Advance Received For Parties',
+    //             'accounts_payable_other'          => '(Increase)/Decrease in Accounts Payable & Other Payable',
+    //             'short_term_loan'                 => '(Increase)/Decrease in Short Term Loan',
+    //             'long_term_loan'                  => '(Increase)/Decrease in Long Term Loan',
+    //             'outstanding_liabilities'         => '(Increase)/Decrease in Outstanding Liabilities',
+    //             'provision_income_tax'            => '(Increase)/Decrease in Provision for Income Tax',
+    //             'share_capital'                   => "Increase/(Decrease) in Share Capital",
+    //             'share_money_deposit'             => "Increase/(Decrease) in Share Money Deposit",
+    //             'directors_loan'                  => "Increase/(Decrease) in Director's Loan",
+    //             'other_current_assets'            => '(Increase)/Decrease in Other Current Assets (Misc. LC/Guarantee/Deposits)',
+    //             'other_long_term_liabilities'     => '(Increase)/Decrease in Other Long Term Liabilities',
+    //             'other_current_liabilities'       => '(Increase)/Decrease in Other Current Liabilities',
+    //         ];
+
+    //         $buildLabel = function ($key, $prefix = '(Increase)/Decrease in ') use ($config, $accountsById, $fallbackLabels) {
+    //             $rootIds = $config[$key];
+    //             if (empty($rootIds)) {
+    //                 return $fallbackLabels[$key] ?? ucwords(str_replace('_', ' ', $key));
+    //             }
+    //             $names = [];
+    //             foreach ((array) $rootIds as $rid) {
+    //                 if (isset($accountsById[$rid])) {
+    //                     $names[] = $accountsById[$rid]->account_name;
+    //                 }
+    //             }
+    //             if (empty($names)) {
+    //                 return $fallbackLabels[$key] ?? ucwords(str_replace('_', ' ', $key));
+    //             }
+    //             return $prefix . implode(' & ', $names);
+    //         };
+
+    //         // ====================================================================
+    //         // HELPER 1: raw signed balance as-of 
+    //         // ====================================================================
+    //         $getRawBalance = function ($accountIds, $asOfDate) use ($accountsById) {
+    //             if (empty($accountIds)) {
+    //                 return 0.0;
+    //             }
+
+    //             $openingSum = 0.0;
+    //             foreach ($accountIds as $id) {
+    //                 if (!isset($accountsById[$id])) {
+    //                     continue;
+    //                 }
+    //                 $acc = $accountsById[$id];
+    //                 $ob  = (float) $acc->opening_balance;
+    //                 if ($acc->balance_type === 'credit') {
+    //                     $ob = -$ob;
+    //                 }
+    //                 $openingSum += $ob;
+    //             }
+
+    //             $txn = AccountTransaction::whereIn('account_id', $accountIds)
+    //                 ->whereDate('created_at', '<=', $asOfDate)
+    //                 ->selectRaw('COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')
+    //                 ->first();
+
+    //             $totalDebit  = $txn ? (float) $txn->d : 0.0;
+    //             $totalCredit = $txn ? (float) $txn->c : 0.0;
+
+    //             return $openingSum + ($totalDebit - $totalCredit);
+    //         };
+
+    //         // ====================================================================
+    //         // HELPER 2: period flow (debit/credit total)
+    //         // ====================================================================
+    //         $getPeriodFlow = function ($accountIds, $periodFrom, $periodTo) {
+    //             if (empty($accountIds)) {
+    //                 return array('debit' => 0.0, 'credit' => 0.0);
+    //             }
+    //             $row = AccountTransaction::whereIn('account_id', $accountIds)
+    //                 ->whereDate('created_at', '>=', $periodFrom)
+    //                 ->whereDate('created_at', '<=', $periodTo)
+    //                 ->selectRaw('COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')
+    //                 ->first();
+    //             return array(
+    //                 'debit'  => $row ? (float) $row->d : 0.0,
+    //                 'credit' => $row ? (float) $row->c : 0.0,
+    //             );
+    //         };
+
+    //         // ====================================================================
+    //         // ১. NET PROFIT
+    //         // ====================================================================
+    //         $incomeFlow  = $getPeriodFlow($expanded['income_root'], $fromDate, $toDate);
+    //         $expenseFlow = $getPeriodFlow($expanded['expense_root'], $fromDate, $toDate);
+    //         $netProfit   = ($incomeFlow['credit'] - $incomeFlow['debit']) - ($expenseFlow['debit'] - $expenseFlow['credit']);
+
+    //         $prevIncomeFlow  = $getPeriodFlow($expanded['income_root'], $prevFromDate, $prevToDate);
+    //         $prevExpenseFlow = $getPeriodFlow($expanded['expense_root'], $prevFromDate, $prevToDate);
+    //         $prevNetProfit   = ($prevIncomeFlow['credit'] - $prevIncomeFlow['debit']) - ($prevExpenseFlow['debit'] - $prevExpenseFlow['credit']);
+
+    //         // ====================================================================
+    //         // ২. DEPRECIATION
+    //         // ====================================================================
+    //         $depFlow          = $getPeriodFlow($expanded['depreciation'], $fromDate, $toDate);
+    //         $depreciation     = $depFlow['debit'] - $depFlow['credit'];
+    //         $prevDepFlow      = $getPeriodFlow($expanded['depreciation'], $prevFromDate, $prevToDate);
+    //         $prevDepreciation = $prevDepFlow['debit'] - $prevDepFlow['credit'];
+
+    //         // ====================================================================
+    //         // ৩. WORKING CAPITAL CHANGE — generic calculator
+    //         // ====================================================================
+    //         $wcLine = function ($key, $nature) use ($expanded, $getRawBalance, $fromDate, $toDate, $prevFromDate, $prevToDate) {
+    //             $ids = $expanded[$key];
+
+    //             $dayBeforeFrom     = date('Y-m-d', strtotime($fromDate . ' -1 day'));
+    //             $prevDayBeforeFrom = date('Y-m-d', strtotime($prevFromDate . ' -1 day'));
+
+    //             $rawStart = $getRawBalance($ids, $dayBeforeFrom);
+    //             $rawEnd   = $getRawBalance($ids, $toDate);
+
+    //             $prevRawStart = $getRawBalance($ids, $prevDayBeforeFrom);
+    //             $prevRawEnd   = $getRawBalance($ids, $prevToDate);
+
+    //             if ($nature === 'asset') {
+    //                 $balStart     = $rawStart;
+    //                 $balEnd       = $rawEnd;
+    //                 $prevBalStart = $prevRawStart;
+    //                 $prevBalEnd   = $prevRawEnd;
+    //             } else {
+    //                 $balStart     = -$rawStart;
+    //                 $balEnd       = -$rawEnd;
+    //                 $prevBalStart = -$prevRawStart;
+    //                 $prevBalEnd   = -$prevRawEnd;
+    //             }
+
+    //             $change     = $balEnd - $balStart;
+    //             $prevChange = $prevBalEnd - $prevBalStart;
+
+    //             $cashEffect     = $nature === 'asset' ? -$change : $change;
+    //             $prevCashEffect = $nature === 'asset' ? -$prevChange : $prevChange;
+
+    //             return array('current' => $cashEffect, 'previous' => $prevCashEffect);
+    //         };
+
+    //         // ====================================================================
+    //         // wcLinesData — label dynamic (buildLabel )
+    //         // Fixed: 2026-07-06 - other_current_assets, other_long_term_liabilities,
+    //         // other_current_liabilities 
+    //         // ====================================================================
+    //         $wcLinesData = array(
+    //             'preliminary_expenses'             => array('label' => $buildLabel('preliminary_expenses'),            'data' => $wcLine('preliminary_expenses', 'asset')),
+    //             'unallocated_revenue_expenditure'  => array('label' => $buildLabel('unallocated_revenue_expenditure'), 'data' => $wcLine('unallocated_revenue_expenditure', 'asset')),
+    //             'inventories'                      => array('label' => '(Increase)/Decrease in Inventories',            'data' => $inventoryChange),
+    //             'advance_income_tax'               => array('label' => $buildLabel('advance_income_tax'),              'data' => $wcLine('advance_income_tax', 'asset')),
+    //             'accounts_receivable'              => array('label' => $buildLabel('accounts_receivable'),             'data' => $wcLine('accounts_receivable', 'asset')),
+    //             'loan_to_thl'                      => array('label' => $buildLabel('loan_to_thl'),                     'data' => $wcLine('loan_to_thl', 'asset')),
+    //             'investment_fdr'                   => array('label' => $buildLabel('investment_fdr'),                  'data' => $wcLine('investment_fdr', 'asset')),
+    //             'other_advances_deposits'           =>  array('label' => $buildLabel('other_advances_deposits'),        'data'  => $wcLine('other_advances_deposits', 'asset')),
+    //             'other_current_assets'             => array('label' => $buildLabel('other_current_assets'),            'data' => $wcLine('other_current_assets', 'asset')),
+    //             'advance_received_for_parties'     => array('label' => $buildLabel('advance_received_for_parties'),    'data' => $wcLine('advance_received_for_parties', 'liability')),
+    //             'accounts_payable_other'           => array('label' => $buildLabel('accounts_payable_other'),          'data' => $wcLine('accounts_payable_other', 'liability')),
+    //             'short_term_loan'                  => array('label' => $buildLabel('short_term_loan'),                 'data' => $wcLine('short_term_loan', 'liability')),
+    //             'long_term_loan'                   => array('label' => $buildLabel('long_term_loan'),                  'data' => $wcLine('long_term_loan', 'liability')),
+    //             'outstanding_liabilities'          => array('label' => $buildLabel('outstanding_liabilities'),         'data' => $wcLine('outstanding_liabilities', 'liability')),
+    //             'provision_income_tax'             => array('label' => $buildLabel('provision_income_tax'),           'data' => $wcLine('provision_income_tax', 'liability')),
+    //             'other_long_term_liabilities'      => array('label' => $buildLabel('other_long_term_liabilities'),     'data' => $wcLine('other_long_term_liabilities', 'liability')),
+    //             'other_current_liabilities'        => array('label' => $buildLabel('other_current_liabilities'),       'data' => $wcLine('other_current_liabilities', 'liability')),
+    //         );
+
+    //         $wcCurrentSum = 0.0;
+    //         $wcPrevSum    = 0.0;
+    //         foreach ($wcLinesData as $row) {
+    //             $wcCurrentSum += $row['data']['current'];
+    //             $wcPrevSum    += $row['data']['previous'];
+    //         }
+
+    //         $operatingTotal     = $netProfit + $depreciation + $wcCurrentSum;
+    //         $prevOperatingTotal = $prevNetProfit + $prevDepreciation + $wcPrevSum;
+
+    //         // ====================================================================
+    //         // ৪. INVESTING ACTIVITIES
+    //         // ====================================================================
+    //         $faFlow = $getPeriodFlow($expanded['fixed_assets'], $fromDate, $toDate);
+    //         $fixedAssetsAddition = - ($faFlow['debit'] - $faFlow['credit']);
+    //         // $fixedAssetsAddition = -$faFlow['debit'];
+
+    //         $prevFaFlow = $getPeriodFlow($expanded['fixed_assets'], $prevFromDate, $prevToDate);
+    //         $prevFixedAssetsAddition = - ($prevFaFlow['debit'] - $prevFaFlow['credit']);
+    //         // $prevFixedAssetsAddition = -$prevFaFlow['debit'];
+
+    //         $lastYearAccountsChange     = 0.0;
+    //         $prevLastYearAccountsChange = 0.0;
+
+    //         $investingTotal     = $fixedAssetsAddition + $lastYearAccountsChange;
+    //         $prevInvestingTotal = $prevFixedAssetsAddition + $prevLastYearAccountsChange;
+
+    //         // ====================================================================
+    //         // ৫. FINANCING ACTIVITIES
+    //         // ====================================================================
+    //         $financingLinesData = array(
+    //             'share_capital'       => array('label' => $buildLabel('share_capital', ''), 'data' => $wcLine('share_capital', 'liability')),
+    //             'share_money_deposit' => array('label' => $buildLabel('share_money_deposit', ''), 'data' => $wcLine('share_money_deposit', 'liability')),
+    //             'long_term_loan_fin'  => array('label' => "Increase/(Decrease) in Long Term Loan (see Operating note)", 'data' => array('current' => 0, 'previous' => 0)), // NOTE: long_term_loan ইতিমধ্যে Operating-এ ধরা হয়েছে, এখানে duplicate করা হয়নি
+    //             'directors_loan'      => array('label' => $buildLabel('directors_loan', ''), 'data' => $wcLine('directors_loan', 'liability')),
+    //         );
+
+    //         $financingTotal     = 0.0;
+    //         $prevFinancingTotal = 0.0;
+    //         foreach ($financingLinesData as $row) {
+    //             $financingTotal     += $row['data']['current'];
+    //             $prevFinancingTotal += $row['data']['previous'];
+    //         }
+
+    //         // ====================================================================
+    //         // ৬. SUMMARY (D, E, F)
+    //         // ====================================================================
+    //         $netChange     = $operatingTotal + $investingTotal + $financingTotal;
+    //         $prevNetChange = $prevOperatingTotal + $prevInvestingTotal + $prevFinancingTotal;
+
+    //         $dayBeforeFrom     = date('Y-m-d', strtotime($fromDate . ' -1 day'));
+    //         $prevDayBeforeFrom = date('Y-m-d', strtotime($prevFromDate . ' -1 day'));
+
+    //         $openingCash     = $getRawBalance($expanded['cash_bank'], $dayBeforeFrom);
+    //         $closingCash     = $getRawBalance($expanded['cash_bank'], $toDate);
+    //         $prevOpeningCash = $getRawBalance($expanded['cash_bank'], $prevDayBeforeFrom);
+    //         $prevClosingCash = $getRawBalance($expanded['cash_bank'], $prevToDate);
+
+    //         // ====================================================================
+    //         // ৭. RECONCILIATION CHECK
+    //         // ====================================================================
+    //         $computedClosing = $openingCash + $netChange;
+    //         $reconDifference = round($computedClosing - $closingCash, 2);
+    //     }
+
+    //     return view('backend.pages.reports.cashflow_indirect', get_defined_vars());
+    // }
+
+
+public function indirectcashflow(Request $request)
     {
         $title       = 'Statement of Cash Flow (Indirect Method)';
         $companyInfo = Company::latest('id')->first();
@@ -2352,21 +2757,30 @@ public function sale(Request $request)
             $useInventoryAdjustment = true;
 
             if ($useInventoryAdjustment) {
-                $closingInventoryCurrent = getInventoryValueAsOf($toDate);
-                $openingInventoryCurrent = getInventoryValueAsOf($dayBeforeFrom);
+                // QA #20 FIX 1: IS-এর weighted-average stock value ব্যবহার করা হচ্ছে।
+               
+                $closingInventoryCurrent = $this->isStockValueAsOf($toDate, 'all');
+                $openingInventoryCurrent = $this->isStockValueAsOf($dayBeforeFrom, 'all')
+                    + $this->isOpeningEntriesValue($fromDate, $toDate, 'all');
                 $inventoryChangeCurrent  = $openingInventoryCurrent - $closingInventoryCurrent;
 
-                $closingInventoryPrevious = getInventoryValueAsOf($prevToDate);
-                $openingInventoryPrevious = getInventoryValueAsOf($prevDayBeforeFrom);
+                $closingInventoryPrevious = $this->isStockValueAsOf($prevToDate, 'all');
+                $openingInventoryPrevious = $this->isStockValueAsOf($prevDayBeforeFrom, 'all')
+                    + $this->isOpeningEntriesValue($prevFromDate, $prevToDate, 'all');
                 $inventoryChangePrevious  = $openingInventoryPrevious - $closingInventoryPrevious;
             } else {
+                // Flag false থাকলেও FIX 2-এর conversion line-গুলো safe থাকবে।
+                $closingInventoryCurrent  = 0.0;
+                $openingInventoryCurrent  = 0.0;
+                $closingInventoryPrevious = 0.0;
+                $openingInventoryPrevious = 0.0;
                 $inventoryChangeCurrent  = 0.0;
                 $inventoryChangePrevious = 0.0;
             }
 
-            $inventoryChange = array(
-                'current'  => 0,
-                'previous' => 0,
+           $inventoryChange = array(
+                'current'  => $inventoryChangeCurrent,
+                'previous' => $inventoryChangePrevious,
             );
 
             $config = [
@@ -2452,14 +2866,21 @@ public function sale(Request $request)
                 $expanded[$key] = $collectTree($ids);
             }
 
-
-
             $expanded['expense_root'] = array_values(array_diff($expanded['expense_root'], [25]));
             $expanded['other_advances_deposits'] = $collectTreeExcluding([4], [451, 233]);
             $expanded['investment_fdr'] = $collectTreeExcluding([396], [653]);
+           
+            // Stock in Hand আলাদা Inventories লাইনে আছে — residual থেকে বাদ, নাহলে double count হবে
+            $stockInHand = $allAccounts->first(function ($a) {
+                return $a->account_name === 'Stock in Hand' && (int) $a->parent_id === 3;
+            });
+            $otherCurrentAssetExcludes = [4, 5, 6, 396];
+            if ($stockInHand) {
+                $otherCurrentAssetExcludes[] = $stockInHand->id;
+            }
             $expanded['other_current_assets'] = $collectTreeExcluding(
-                [3],           // CURRENT ASSETS
-                [4, 5, 6, 396] // Advances, Receivable, Cash/Bank, Investment — এগুলো আলাদা লাইনে ইতিমধ্যে আছে
+                [3], // CURRENT ASSETS
+                $otherCurrentAssetExcludes
             );
 
             $expanded['other_long_term_liabilities'] = $collectTreeExcluding(
@@ -2533,8 +2954,9 @@ public function sale(Request $request)
                     $openingSum += $ob;
                 }
 
+                // QA #20 FIX 3: IS-এর মতো voucher_date basis (backdated voucher-এর period মিলবে)
                 $txn = AccountTransaction::whereIn('account_id', $accountIds)
-                    ->whereDate('created_at', '<=', $asOfDate)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $asOfDate)
                     ->selectRaw('COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')
                     ->first();
 
@@ -2551,9 +2973,10 @@ public function sale(Request $request)
                 if (empty($accountIds)) {
                     return array('debit' => 0.0, 'credit' => 0.0);
                 }
+                // QA #20 FIX 3: IS-এর মতো voucher_date basis (backdated voucher-এর period মিলবে)
                 $row = AccountTransaction::whereIn('account_id', $accountIds)
-                    ->whereDate('created_at', '>=', $periodFrom)
-                    ->whereDate('created_at', '<=', $periodTo)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $periodFrom)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $periodTo)
                     ->selectRaw('COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')
                     ->first();
                 return array(
@@ -2568,10 +2991,15 @@ public function sale(Request $request)
             $incomeFlow  = $getPeriodFlow($expanded['income_root'], $fromDate, $toDate);
             $expenseFlow = $getPeriodFlow($expanded['expense_root'], $fromDate, $toDate);
             $netProfit   = ($incomeFlow['credit'] - $incomeFlow['debit']) - ($expenseFlow['debit'] - $expenseFlow['credit']);
+            // QA #20 FIX 2: TB-basis profit → IS-basis profit (IS tie-out formula-ই):
+            // Net = TB − Opening Stock + Closing Stock
+            $netProfit = $netProfit - $openingInventoryCurrent + $closingInventoryCurrent;
 
             $prevIncomeFlow  = $getPeriodFlow($expanded['income_root'], $prevFromDate, $prevToDate);
             $prevExpenseFlow = $getPeriodFlow($expanded['expense_root'], $prevFromDate, $prevToDate);
             $prevNetProfit   = ($prevIncomeFlow['credit'] - $prevIncomeFlow['debit']) - ($prevExpenseFlow['debit'] - $prevExpenseFlow['credit']);
+            // QA #20 FIX 2 (previous period)
+            $prevNetProfit = $prevNetProfit - $openingInventoryPrevious + $closingInventoryPrevious;
 
             // ====================================================================
             // ২. DEPRECIATION
@@ -2709,8 +3137,6 @@ public function sale(Request $request)
 
         return view('backend.pages.reports.cashflow_indirect', get_defined_vars());
     }
-
-
     // public function retainedearning(Request $request)
     // {
     //     $title = 'Retained Earning Report';
@@ -2740,46 +3166,195 @@ public function sale(Request $request)
     //     return view('backend.pages.reports.retainedearning', get_defined_vars());
     // }
 
-    public function retainedearning(Request $request)
-{
-    $title = 'Retained Earning Report';
-    $year  = (int) ($request->year ?? date('Y'));
+//     public function retainedearning(Request $request)
+// {
+//     $title = 'Retained Earning Report';
+//     $year  = (int) ($request->year ?? date('Y'));
 
     
-    $all = ChartOfAccount::withTrashed()->get(['id', 'parent_id']);
+//     $all = ChartOfAccount::withTrashed()->get(['id', 'parent_id']);
 
-    $descendants = function (int $rootId) use ($all) {
-        $ids = [$rootId];
-        $queue = [$rootId];
-        while ($queue) {
-            $current = array_shift($queue);
-            foreach ($all->where('parent_id', $current) as $child) {
-                if (!in_array($child->id, $ids)) {
-                    $ids[]   = $child->id;
-                    $queue[] = $child->id;
+//     $descendants = function (int $rootId) use ($all) {
+//         $ids = [$rootId];
+//         $queue = [$rootId];
+//         while ($queue) {
+//             $current = array_shift($queue);
+//             foreach ($all->where('parent_id', $current) as $child) {
+//                 if (!in_array($child->id, $ids)) {
+//                     $ids[]   = $child->id;
+//                     $queue[] = $child->id;
+//                 }
+//             }
+//         }
+//         return $ids;
+//     };
+
+//     $incomeHeadIds  = $descendants(17);                       // INCOME
+//     $expenseHeadIds = array_diff($descendants(21), [25]);    
+
+//     $incomes = AccountTransaction::selectRaw('SUM(credit) - SUM(debit) as credit, YEAR(created_at) as year')
+//         ->whereYear('created_at', '<=', $year)
+//         ->whereIn('account_id', $incomeHeadIds)
+//         ->groupBy('year')->orderBy('year')->get();
+
+//     $expenses = AccountTransaction::selectRaw('SUM(debit) - SUM(credit) as debit, YEAR(created_at) as year')
+//         ->whereYear('created_at', '<=', $year)
+//         ->whereIn('account_id', $expenseHeadIds)
+//         ->groupBy('year')->orderBy('year')->get();
+
+//     $companyInfo = Company::latest('id')->first();
+
+//     return view('backend.pages.reports.retainedearning', get_defined_vars());
+// }
+
+        // public function retainedearning(Request $request)
+        // {
+        //     $title = 'Retained Earning Report';
+        //     $year  = (int) ($request->year ?? date('Y'));
+
+        //     $all = ChartOfAccount::withTrashed()->get(['id', 'parent_id']);
+
+        //     $descendants = function (int $rootId) use ($all) {
+        //         $ids = [$rootId];
+        //         $queue = [$rootId];
+        //         while ($queue) {
+        //             $current = array_shift($queue);
+        //             foreach ($all->where('parent_id', $current) as $child) {
+        //                 if (!in_array($child->id, $ids)) {
+        //                     $ids[]   = $child->id;
+        //                     $queue[] = $child->id;
+        //                 }
+        //             }
+        //         }
+        //         return $ids;
+        //     };
+
+        //     $incomeHeadIds  = $descendants(17);                       // INCOME
+        //     $expenseHeadIds = array_diff($descendants(21), [25]);
+
+        //     $incomes = AccountTransaction::selectRaw('COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0) as credit, YEAR(created_at) as year')
+        //         ->whereYear('created_at', '<=', $year)
+        //         ->whereIn('account_id', $incomeHeadIds)
+        //         ->groupBy('year')->orderBy('year')->get();
+
+        //     $expenses = AccountTransaction::selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as debit, YEAR(created_at) as year')
+        //         ->whereYear('created_at', '<=', $year)
+        //         ->whereIn('account_id', $expenseHeadIds)
+        //         ->groupBy('year')->orderBy('year')->get();
+
+        //     $companyInfo = Company::latest('id')->first();
+
+            
+        //     // expenses (or only income) still shows in the report.
+        //     $years = $incomes->pluck('year')
+        //         ->merge($expenses->pluck('year'))
+        //         ->unique()->sort()->values();
+
+            
+        //     // Credit balance adds, debit balance subtracts.
+        //     $reAccount = ChartOfAccount::where('account_name', 'Retained Earnings')->first();
+        //     $openingRetainedEarnings = 0;
+        //     if ($reAccount) {
+        //         $openingRetainedEarnings = $reAccount->balance_type === 'credit'
+        //             ? (float) $reAccount->opening_balance
+        //             : -(float) $reAccount->opening_balance;
+        //     }
+
+        //     return view('backend.pages.reports.retainedearning', get_defined_vars());
+        // }
+
+        public function retainedearning(Request $request)
+    {
+        $title = 'Retained Earning Report';
+        $year  = (int) ($request->year ?? date('Y'));
+
+        $all = ChartOfAccount::withTrashed()->get(['id', 'parent_id']);
+
+        $descendants = function (int $rootId) use ($all) {
+            $ids = [$rootId];
+            $queue = [$rootId];
+            while ($queue) {
+                $current = array_shift($queue);
+                foreach ($all->where('parent_id', $current) as $child) {
+                    if (!in_array($child->id, $ids)) {
+                        $ids[]   = $child->id;
+                        $queue[] = $child->id;
+                    }
+                }
+            }
+            return $ids;
+        };
+
+        $incomeHeadIds  = $descendants(17);                       // INCOME
+        $expenseHeadIds = array_diff($descendants(21), [25]);
+
+        $incomes = AccountTransaction::selectRaw('COALESCE(SUM(credit), 0) - COALESCE(SUM(debit), 0) as credit, YEAR(created_at) as year')
+            ->whereYear('created_at', '<=', $year)
+            ->whereIn('account_id', $incomeHeadIds)
+            ->groupBy('year')->orderBy('year')->get();
+
+        $expenses = AccountTransaction::selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as debit, YEAR(created_at) as year')
+            ->whereYear('created_at', '<=', $year)
+            ->whereIn('account_id', $expenseHeadIds)
+            ->groupBy('year')->orderBy('year')->get();
+
+        // Closing stock adjustment: IS/BS-এর মতোই stock ধরতে হবে,
+        // নাহলে profit কম দেখায় (গুদামে থাকা মাল খরচ না)
+        // প্রতি বছরের adjustment = বছরের শেষের stock - আগের বছরের শেষের stock
+        // GL-এ Stock in Hand balance থাকলে double-count আটকাতে বাদ দেওয়া হয়
+        $stockInHandIds = ChartOfAccount::where('account_name', 'Stock in Hand')
+            ->pluck('id')->toArray();
+
+        $yearsToAdjust = $incomes->pluck('year')
+            ->merge($expenses->pluck('year'))
+            ->unique()->sort()->values();
+
+        foreach ($yearsToAdjust as $y) {
+            $closingStock = $this->isStockValueAsOf($y . '-12-31', 'all');
+            $openingStock = $this->isStockValueAsOf(($y - 1) . '-12-31', 'all');
+
+            $stockGlAtYearEnd = 0;
+            if (!empty($stockInHandIds)) {
+                $gl = AccountTransaction::whereIn('account_id', $stockInHandIds)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $y . '-12-31')
+                    ->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as bal')
+                    ->first();
+                $stockGlAtYearEnd = (float) ($gl->bal ?? 0);
+            }
+
+            $stockAdjustment = round(($closingStock - $stockGlAtYearEnd) - $openingStock, 2);
+
+            if (abs($stockAdjustment) > 0.01) {
+                $row = $expenses->firstWhere('year', $y);
+                if ($row) {
+                    $row->debit = (float) $row->debit - $stockAdjustment;
+                } else {
+                    $expenses->push((object) [
+                        'debit' => -$stockAdjustment,
+                        'year'  => $y,
+                    ]);
                 }
             }
         }
-        return $ids;
-    };
+        $expenses = $expenses->sortBy('year')->values();
 
-    $incomeHeadIds  = $descendants(17);                       // INCOME
-    $expenseHeadIds = array_diff($descendants(21), [25]);    
+        $companyInfo = Company::latest('id')->first();
 
-    $incomes = AccountTransaction::selectRaw('SUM(credit) - SUM(debit) as credit, YEAR(created_at) as year')
-        ->whereYear('created_at', '<=', $year)
-        ->whereIn('account_id', $incomeHeadIds)
-        ->groupBy('year')->orderBy('year')->get();
+        $years = $incomes->pluck('year')
+            ->merge($expenses->pluck('year'))
+            ->unique()->sort()->values();
 
-    $expenses = AccountTransaction::selectRaw('SUM(debit) - SUM(credit) as debit, YEAR(created_at) as year')
-        ->whereYear('created_at', '<=', $year)
-        ->whereIn('account_id', $expenseHeadIds)
-        ->groupBy('year')->orderBy('year')->get();
+        // Credit balance adds, debit balance subtracts.
+        $reAccount = ChartOfAccount::where('account_name', 'Retained Earnings')->first();
+        $openingRetainedEarnings = 0;
+        if ($reAccount) {
+            $openingRetainedEarnings = $reAccount->balance_type === 'credit'
+                ? (float) $reAccount->opening_balance
+                : -(float) $reAccount->opening_balance;
+        }
 
-    $companyInfo = Company::latest('id')->first();
-
-    return view('backend.pages.reports.retainedearning', get_defined_vars());
-}
+        return view('backend.pages.reports.retainedearning', get_defined_vars());
+    }
 
     public function bankbook(Request $request)
     {
@@ -3479,88 +4054,129 @@ public function sale(Request $request)
     // }
 
 
+    // public function groupledgerList(Request $request)
+    // {
+    //     $title = 'Group Ledger';
+    //     $companyInfo = Company::latest('id')->first();
+
+
+    //     $mainGroups = ChartOfAccount::where(function ($q) {
+    //         $q->whereNull('parent_id')->orWhere('parent_id', 0);
+    //     })
+    //         ->where('status', 1)
+    //         ->orderBy('account_name')
+    //         ->get();
+
+
+    //     $account    = null;
+    //     $subLedgers = collect();
+    //     $summary    = ['total_debit' => 0, 'total_credit' => 0];
+
+    //     $startDate = $request->start_date ?? date('Y-m-d', strtotime('-30 days'));
+    //     $endDate   = $request->end_date   ?? date('Y-m-d');
+
+    //     if ($request->account_id) {
+
+    //         $account = ChartOfAccount::find($request->account_id);
+
+
+    //         $children = ChartOfAccount::where('parent_id', $request->account_id)
+    //             ->where('status', 1)
+    //             ->orderBy('account_name')
+    //             ->get();
+
+
+    //         $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
+
+    //             $childIds   = ChartOfAccount::getTypeOfAccount([$child->id]);
+    //             $childIds[] = $child->id;
+
+
+    //             $childIds = array_diff($childIds, [25]);
+
+
+    //             $openingDebit  = AccountTransaction::whereIn('account_id', $childIds)
+    //                 ->where('created_at', '<', $startDate)
+    //                 ->sum('debit');
+
+    //             $openingCredit = AccountTransaction::whereIn('account_id', $childIds)
+    //                 ->where('created_at', '<', $startDate)
+    //                 ->sum('credit');
+
+
+    //             if ($child->balance_type === 'debit') {
+    //                 $child->opening_balance = $child->opening_balance + $openingDebit - $openingCredit;
+    //             } else {
+    //                 $child->opening_balance = $child->opening_balance + $openingCredit - $openingDebit;
+    //             }
+
+
+    //             $child->period_debit = AccountTransaction::whereIn('account_id', $childIds)
+    //                 ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+    //                 ->sum('debit');
+
+    //             $child->period_credit = AccountTransaction::whereIn('account_id', $childIds)
+    //                 ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+    //                 ->sum('credit');
+
+
+    //             if ($child->balance_type === 'debit') {
+    //                 $child->closing_balance = $child->opening_balance
+    //                     + $child->period_debit
+    //                     - $child->period_credit;
+    //             } else {
+    //                 $child->closing_balance = $child->opening_balance
+    //                     + $child->period_credit
+    //                     - $child->period_debit;
+    //             }
+
+
+    //             return $child;
+    //         });
+
+    //         $summary['total_debit']  = $subLedgers->sum('period_debit');
+    //         $summary['total_credit'] = $subLedgers->sum('period_credit');
+    //     }
+
+    //     return view('backend.pages.reports.legergrouplist', get_defined_vars());
+    // }
+
     public function groupledgerList(Request $request)
     {
         $title = 'Group Ledger';
         $companyInfo = Company::latest('id')->first();
 
-
         $mainGroups = ChartOfAccount::where(function ($q) {
             $q->whereNull('parent_id')->orWhere('parent_id', 0);
         })
-            ->where('status', 1)
+            ->where('status', 'Active')
             ->orderBy('account_name')
             ->get();
-
-
-        $account    = null;
-        $subLedgers = collect();
-        $summary    = ['total_debit' => 0, 'total_credit' => 0];
 
         $startDate = $request->start_date ?? date('Y-m-d', strtotime('-30 days'));
         $endDate   = $request->end_date   ?? date('Y-m-d');
 
+        // Rebuild the selected drill-down chain (root -> ... -> selected)
+        // so a Search / reload keeps the dropdowns and the table.
+        $filterChain = [];
         if ($request->account_id) {
-
-            $account = ChartOfAccount::find($request->account_id);
-
-
-            $children = ChartOfAccount::where('parent_id', $request->account_id)
-                ->where('status', 1)
-                ->orderBy('account_name')
-                ->get();
-
-
-            $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
-
-                $childIds   = ChartOfAccount::getTypeOfAccount([$child->id]);
-                $childIds[] = $child->id;
-
-
-                $childIds = array_diff($childIds, [25]);
-
-
-                $openingDebit  = AccountTransaction::whereIn('account_id', $childIds)
-                    ->where('created_at', '<', $startDate)
-                    ->sum('debit');
-
-                $openingCredit = AccountTransaction::whereIn('account_id', $childIds)
-                    ->where('created_at', '<', $startDate)
-                    ->sum('credit');
-
-
-                if ($child->balance_type === 'debit') {
-                    $child->opening_balance = $child->opening_balance + $openingDebit - $openingCredit;
+            $chain = [];
+            $node = ChartOfAccount::find($request->account_id);
+            while ($node) {
+                array_unshift($chain, $node);
+                $node = $node->parent_id ? ChartOfAccount::find($node->parent_id) : null;
+            }
+            foreach ($chain as $level => $selected) {
+                if ($level === 0) {
+                    $options = $mainGroups;
                 } else {
-                    $child->opening_balance = $child->opening_balance + $openingCredit - $openingDebit;
+                    $options = ChartOfAccount::where('parent_id', $chain[$level - 1]->id)
+                        ->where('status', 'Active')
+                        ->orderBy('account_name')
+                        ->get();
                 }
-
-
-                $child->period_debit = AccountTransaction::whereIn('account_id', $childIds)
-                    ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                    ->sum('debit');
-
-                $child->period_credit = AccountTransaction::whereIn('account_id', $childIds)
-                    ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                    ->sum('credit');
-
-
-                if ($child->balance_type === 'debit') {
-                    $child->closing_balance = $child->opening_balance
-                        + $child->period_debit
-                        - $child->period_credit;
-                } else {
-                    $child->closing_balance = $child->opening_balance
-                        + $child->period_credit
-                        - $child->period_debit;
-                }
-
-
-                return $child;
-            });
-
-            $summary['total_debit']  = $subLedgers->sum('period_debit');
-            $summary['total_credit'] = $subLedgers->sum('period_credit');
+                $filterChain[] = ['options' => $options, 'selected' => $selected->id];
+            }
         }
 
         return view('backend.pages.reports.legergrouplist', get_defined_vars());
@@ -3568,50 +4184,293 @@ public function sale(Request $request)
 
 
 
+    // public function groupLedgerData(Request $request)
+    // {
+    //     $startDate = $request->start_date ?? date('Y-m-d', strtotime('-30 days'));
+    //     $endDate   = $request->end_date   ?? date('Y-m-d');
+
+    //     $children = ChartOfAccount::where('parent_id', $request->account_id)
+    //         ->where('status', 1)
+    //         ->orderBy('account_name')
+    //         ->get();
+
+    //     $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
+
+    //         $childIds   = ChartOfAccount::getTypeOfAccount([$child->id]);
+    //         $childIds[] = $child->id;
+
+
+    //         $childIds = array_diff($childIds, [25]);
+
+
+    //         $openingDebit  = AccountTransaction::whereIn('account_id', $childIds)
+    //             ->where('created_at', '<', $startDate)
+    //             ->sum('debit');
+
+    //         $openingCredit = AccountTransaction::whereIn('account_id', $childIds)
+    //             ->where('created_at', '<', $startDate)
+    //             ->sum('credit');
+
+
+
+    //         if ($child->balance_type === 'debit') {
+    //             $child->opening_balance = $child->opening_balance + $openingDebit - $openingCredit;
+    //         } else {
+    //             $child->opening_balance = $child->opening_balance + $openingCredit - $openingDebit;
+    //         }
+
+
+    //         $child->period_debit = AccountTransaction::whereIn('account_id', $childIds)
+    //             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+    //             ->sum('debit');
+
+    //         $child->period_credit = AccountTransaction::whereIn('account_id', $childIds)
+    //             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+    //             ->sum('credit');
+
+
+    //         if ($child->balance_type === 'debit') {
+    //             $child->closing_balance = $child->opening_balance + $child->period_debit - $child->period_credit;
+    //         } else {
+    //             $child->closing_balance = $child->opening_balance + $child->period_credit - $child->period_debit;
+    //         }
+
+
+    //         return $child;
+    //     });
+
+    //     return response()->json([
+    //         'subLedgers' => $subLedgers->values(),
+    //         'summary' => [
+    //             'total_opening_blance' => $subLedgers->sum('opening_balance'),
+    //             'total_debit'  => $subLedgers->sum('period_debit'),
+    //             'total_credit' => $subLedgers->sum('period_credit'),
+    //         ]
+    //     ]);
+    // }
+
+    // public function groupLedgerData(Request $request)
+    // {
+    //     $startDate = $request->start_date ?? date('Y-m-d', strtotime('-30 days'));
+    //     $endDate   = $request->end_date   ?? date('Y-m-d');
+
+    //     $account = ChartOfAccount::find($request->account_id);
+    //     if (! $account) {
+    //         return response()->json([
+    //             'type' => 'group',
+    //             'subLedgers' => [],
+    //             'summary' => [
+    //                 'total_opening_balance' => 0,
+    //                 'total_debit'  => 0,
+    //                 'total_credit' => 0,
+    //                 'total_closing' => 0,
+    //             ],
+    //         ]);
+    //     }
+
+    //     $children = ChartOfAccount::where('parent_id', $request->account_id)
+    //         ->where('status', 'Active')
+    //         ->orderBy('account_name')
+    //         ->get();
+
+    //     // --- Single ledger: this account has no children, show its own transactions ---
+    //     if ($children->isEmpty()) {
+    //         $openingDebit  = (float) AccountTransaction::where('account_id', $account->id)
+    //             ->where('created_at', '<', $startDate)->sum('debit');
+    //         $openingCredit = (float) AccountTransaction::where('account_id', $account->id)
+    //             ->where('created_at', '<', $startDate)->sum('credit');
+
+    //         // Opening in the account's own balance_type orientation.
+    //         $signedOpening = ($account->balance_type === 'debit'
+    //                 ? (float) $account->opening_balance
+    //                 : -(float) $account->opening_balance)
+    //             + $openingDebit - $openingCredit;
+    //         $openingBalance = $account->balance_type === 'debit' ? $signedOpening : -$signedOpening;
+
+    //         $transactions = AccountTransaction::where('account_id', $account->id)
+    //             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+    //             ->orderBy('created_at')->orderBy('id')->get();
+
+    //         $running = $openingBalance;
+    //         $entries = $transactions->map(function ($t) use ($account, &$running) {
+    //             if ($account->balance_type === 'debit') {
+    //                 $running += (float) $t->debit - (float) $t->credit;
+    //             } else {
+    //                 $running += (float) $t->credit - (float) $t->debit;
+    //             }
+
+    //             return [
+    //                 'date'        => $t->voucher_date ?? substr((string) $t->created_at, 0, 10),
+    //                 'voucher'     => $t->invoice ?? $t->payment_invoice ?? '',
+    //                 'description' => $t->remark ?: (string) $t->type,
+    //                 'debit'       => (float) $t->debit,
+    //                 'credit'      => (float) $t->credit,
+    //                 'balance'     => $running,
+    //             ];
+    //         });
+
+    //         return response()->json([
+    //             'type'            => 'ledger',
+    //             'account'         => [
+    //                 'id' => $account->id,
+    //                 'account_name' => $account->account_name,
+    //                 'accountCode' => $account->accountCode ?? $account->account_code ?? '',
+    //                 'balance_type' => $account->balance_type,
+    //             ],
+    //             'opening_balance' => $openingBalance,
+    //             'entries'         => $entries->values(),
+    //             'closing_balance' => $running,
+    //         ]);
+    //     }
+
+    //     // --- Group mode: one summary row per child ---
+    //     $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
+    //         $childIds   = ChartOfAccount::getTypeOfAccount([$child->id]);
+    //         $childIds[] = $child->id;
+    //         $childIds = array_diff($childIds, [25]);
+
+    //         // Opening balance: COA openings of ALL accounts under this child
+    //         // (debit-type adds, credit-type subtracts), converted to the
+    //         // child's own balance_type orientation.
+    //         $coaOpening = ChartOfAccount::whereIn('id', $childIds)->get()
+    //             ->sum(function ($acc) {
+    //                 return $acc->balance_type === 'debit'
+    //                     ? (float) $acc->opening_balance
+    //                     : -(float) $acc->opening_balance;
+    //             });
+    //         $openingDebit  = (float) AccountTransaction::whereIn('account_id', $childIds)
+    //             ->where('created_at', '<', $startDate)->sum('debit');
+    //         $openingCredit = (float) AccountTransaction::whereIn('account_id', $childIds)
+    //             ->where('created_at', '<', $startDate)->sum('credit');
+    //         $signedOpening = $coaOpening + $openingDebit - $openingCredit;
+    //         $child->opening_balance = $child->balance_type === 'debit' ? $signedOpening : -$signedOpening;
+
+    //         $child->period_debit = (float) AccountTransaction::whereIn('account_id', $childIds)
+    //             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->sum('debit');
+    //         $child->period_credit = (float) AccountTransaction::whereIn('account_id', $childIds)
+    //             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->sum('credit');
+
+    //         if ($child->balance_type === 'debit') {
+    //             $child->closing_balance = $child->opening_balance + $child->period_debit - $child->period_credit;
+    //         } else {
+    //             $child->closing_balance = $child->opening_balance + $child->period_credit - $child->period_debit;
+    //         }
+
+    //         return $child;
+    //     });
+
+    //     return response()->json([
+    //         'type' => 'group',
+    //         'subLedgers' => $subLedgers->values(),
+    //         'summary' => [
+    //             'total_opening_balance' => (float) $subLedgers->sum('opening_balance'),
+    //             'total_debit'  => (float) $subLedgers->sum('period_debit'),
+    //             'total_credit' => (float) $subLedgers->sum('period_credit'),
+    //             'total_closing' => (float) $subLedgers->sum('closing_balance'),
+    //         ],
+    //     ]);
+    // }
+
     public function groupLedgerData(Request $request)
     {
         $startDate = $request->start_date ?? date('Y-m-d', strtotime('-30 days'));
         $endDate   = $request->end_date   ?? date('Y-m-d');
 
+        $account = ChartOfAccount::find($request->account_id);
+        if (! $account) {
+            return response()->json([
+                'type' => 'group',
+                'subLedgers' => [],
+                'summary' => [
+                    'total_opening_balance' => 0,
+                    'total_debit'  => 0,
+                    'total_credit' => 0,
+                    'total_closing' => 0,
+                ],
+            ]);
+        }
+
         $children = ChartOfAccount::where('parent_id', $request->account_id)
-            ->where('status', 1)
+            ->where('status', 'Active')
             ->orderBy('account_name')
             ->get();
 
-        $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
+        // --- Single ledger: this account has no children, show its own transactions ---
+        if ($children->isEmpty()) {
+            $openingDebit  = (float) AccountTransaction::where('account_id', $account->id)
+                ->where('created_at', '<', $startDate)->sum('debit');
+            $openingCredit = (float) AccountTransaction::where('account_id', $account->id)
+                ->where('created_at', '<', $startDate)->sum('credit');
 
+            // Opening in the account's own balance_type orientation.
+            $signedOpening = ($account->balance_type === 'debit'
+                    ? (float) $account->opening_balance
+                    : -(float) $account->opening_balance)
+                + $openingDebit - $openingCredit;
+            $openingBalance = $account->balance_type === 'debit' ? $signedOpening : -$signedOpening;
+
+            $transactions = AccountTransaction::where('account_id', $account->id)
+                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+                ->orderBy('created_at')->orderBy('id')->get();
+
+            $running = $openingBalance;
+            $entries = $transactions->map(function ($t) use ($account, &$running) {
+                if ($account->balance_type === 'debit') {
+                    $running += (float) $t->debit - (float) $t->credit;
+                } else {
+                    $running += (float) $t->credit - (float) $t->debit;
+                }
+
+                return [
+                    'date'        => $t->voucher_date ?? substr((string) $t->created_at, 0, 10),
+                    'voucher'     => $t->invoice ?? $t->payment_invoice ?? '',
+                    'description' => $t->remark ?: (string) $t->type,
+                    'debit'       => (float) $t->debit,
+                    'credit'      => (float) $t->credit,
+                    'balance'     => $running,
+                ];
+            });
+
+            return response()->json([
+                'type'            => 'ledger',
+                'account'         => [
+                    'id' => $account->id,
+                    'account_name' => $account->account_name,
+                    'accountCode' => $account->accountCode ?? $account->account_code ?? '',
+                    'balance_type' => $account->balance_type,
+                ],
+                'opening_balance' => $openingBalance,
+                'entries'         => $entries->values(),
+                'closing_balance' => $running,
+            ]);
+        }
+
+        // --- Group mode: one summary row per child ---
+        $subLedgers = $children->map(function ($child) use ($startDate, $endDate) {
             $childIds   = ChartOfAccount::getTypeOfAccount([$child->id]);
             $childIds[] = $child->id;
-
-
             $childIds = array_diff($childIds, [25]);
 
+            // Opening balance: COA openings of ALL accounts under this child
+            // (debit-type adds, credit-type subtracts), converted to the
+            // child's own balance_type orientation.
+            $coaOpening = ChartOfAccount::whereIn('id', $childIds)->get()
+                ->sum(function ($acc) {
+                    return $acc->balance_type === 'debit'
+                        ? (float) $acc->opening_balance
+                        : -(float) $acc->opening_balance;
+                });
+            $openingDebit  = (float) AccountTransaction::whereIn('account_id', $childIds)
+                ->where('created_at', '<', $startDate)->sum('debit');
+            $openingCredit = (float) AccountTransaction::whereIn('account_id', $childIds)
+                ->where('created_at', '<', $startDate)->sum('credit');
+            $signedOpening = $coaOpening + $openingDebit - $openingCredit;
+            $child->opening_balance = $child->balance_type === 'debit' ? $signedOpening : -$signedOpening;
 
-            $openingDebit  = AccountTransaction::whereIn('account_id', $childIds)
-                ->where('created_at', '<', $startDate)
-                ->sum('debit');
-
-            $openingCredit = AccountTransaction::whereIn('account_id', $childIds)
-                ->where('created_at', '<', $startDate)
-                ->sum('credit');
-
-
-
-            if ($child->balance_type === 'debit') {
-                $child->opening_balance = $child->opening_balance + $openingDebit - $openingCredit;
-            } else {
-                $child->opening_balance = $child->opening_balance + $openingCredit - $openingDebit;
-            }
-
-
-            $child->period_debit = AccountTransaction::whereIn('account_id', $childIds)
-                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                ->sum('debit');
-
-            $child->period_credit = AccountTransaction::whereIn('account_id', $childIds)
-                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                ->sum('credit');
-
+            $child->period_debit = (float) AccountTransaction::whereIn('account_id', $childIds)
+                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->sum('debit');
+            $child->period_credit = (float) AccountTransaction::whereIn('account_id', $childIds)
+                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->sum('credit');
 
             if ($child->balance_type === 'debit') {
                 $child->closing_balance = $child->opening_balance + $child->period_debit - $child->period_credit;
@@ -3619,19 +4478,62 @@ public function sale(Request $request)
                 $child->closing_balance = $child->opening_balance + $child->period_credit - $child->period_debit;
             }
 
-
             return $child;
         });
 
+        // Assets (1) / Current Assets (3) group-এ Inventories (Closing Stock)
+        // row যোগ করা, যাতে Group Total BS-এর সাথে মেলে।
+        // GL-এ Stock in Hand balance থাকলে double-count আটকাতে বাদ দেওয়া হয়।
+        if (in_array((int) $account->id, [1, 3])) {
+            $stockInHandIds = ChartOfAccount::where('account_name', 'Stock in Hand')
+                ->pluck('id')->toArray();
+
+            $glBalanceAsOf = function ($date) use ($stockInHandIds) {
+                if (empty($stockInHandIds)) {
+                    return 0;
+                }
+                $gl = AccountTransaction::whereIn('account_id', $stockInHandIds)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $date)
+                    ->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as bal')
+                    ->first();
+                return (float) ($gl->bal ?? 0);
+            };
+
+            $dayBeforeStart = date('Y-m-d', strtotime($startDate . ' -1 day'));
+            $stockOpening = round(
+                $this->isStockValueAsOf($dayBeforeStart, 'all') - $glBalanceAsOf($dayBeforeStart),
+                2
+            );
+            $stockClosing = round(
+                $this->isStockValueAsOf($endDate, 'all') - $glBalanceAsOf($endDate),
+                2
+            );
+            $stockMovement = round($stockClosing - $stockOpening, 2);
+
+            if (abs($stockOpening) > 0.01 || abs($stockClosing) > 0.01) {
+                $subLedgers->push((object) [
+                    'account_name'    => 'Inventories (Closing Stock)',
+                    'accountCode'     => '',
+                    'opening_balance' => $stockOpening,
+                    'period_debit'    => $stockMovement > 0 ? $stockMovement : 0,
+                    'period_credit'   => $stockMovement < 0 ? abs($stockMovement) : 0,
+                    'closing_balance' => $stockClosing,
+                ]);
+            }
+        }
+
         return response()->json([
+            'type' => 'group',
             'subLedgers' => $subLedgers->values(),
             'summary' => [
-                'total_opening_blance' => $subLedgers->sum('opening_balance'),
-                'total_debit'  => $subLedgers->sum('period_debit'),
-                'total_credit' => $subLedgers->sum('period_credit'),
-            ]
+                'total_opening_balance' => (float) $subLedgers->sum('opening_balance'),
+                'total_debit'  => (float) $subLedgers->sum('period_debit'),
+                'total_credit' => (float) $subLedgers->sum('period_credit'),
+                'total_closing' => (float) $subLedgers->sum('closing_balance'),
+            ],
         ]);
     }
+
 
 
     public function getSubGroups(Request $request)
@@ -3868,6 +4770,133 @@ public function sale(Request $request)
     //     return view('backend.pages.reports.trialbalance', get_defined_vars());
     // }
 
+    // public function trialbalance(Request $request)
+    // {
+    //     $title = 'Trial Balance Report';
+
+    //     $startDate = $request->input('start_date') ?? date("Y-m-d");
+    //     $endDate   = $request->input('end_date')   ?? date("Y-m-d");
+
+        
+    //     $assetAccount       = getAccountByUniqueID(1);
+    //     $liabilitiesAccount = getAccountByUniqueID(9);
+    //     $incomeAccount      = getAccountByUniqueID(17);
+    //     $expensesAccount    = getAccountByUniqueID(19);
+
+    //     $parentIds = [
+    //         'Asset'       => $assetAccount->id,
+    //         'Liabilities' => $liabilitiesAccount->id,
+    //         'Income'      => $incomeAccount->id,
+    //         'Expenses'    => $expensesAccount->id,
+    //     ];
+
+    //     $parentNames = [
+    //         'Asset'       => $assetAccount->account_name,
+    //         'Liabilities' => $liabilitiesAccount->account_name,
+    //         'Income'      => $incomeAccount->account_name,
+    //         'Expenses'    => $expensesAccount->account_name,
+    //     ];
+
+    //     $groupedTrialBalance = [
+    //         'Asset'       => [],
+    //         'Liabilities' => [],
+    //         'Income'      => [],
+    //         'Expenses'    => [],
+    //     ];
+
+    //     foreach ($parentIds as $key => $parentId) {
+    //         $accounts = getAllSubAccounts($parentId);
+
+    //         // Bug 5 Fix: সব account-এর transaction একসাথে ২টা query-তে নাও - Added: 2026-06-29
+    //         $allAccountIds = collect($accounts)->pluck('id')->toArray();
+
+    //         $openingTransactions = AccountTransaction::whereIn('account_id', $allAccountIds)
+    //             ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<', $startDate)
+    //             ->selectRaw('account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
+    //             ->groupBy('account_id')
+    //             ->get()
+    //             ->keyBy('account_id');
+
+    //         $periodTransactions = AccountTransaction::whereIn('account_id', $allAccountIds)
+    //   ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $startDate)
+    //  ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $endDate)
+    //             ->selectRaw('account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
+    //             ->groupBy('account_id')
+    //             ->get()
+    //             ->keyBy('account_id');
+
+    //         foreach ($accounts as $account) {
+
+    //             // Bug 6 Fix: getFirstAccount() একবারই call করো - Modified: 2026-06-29
+    //             $firstAccountId = getFirstAccount($account->id);
+    //             $isDebitNature  = (
+    //                 $firstAccountId == $parentIds['Asset'] ||
+    //                 $firstAccountId == $parentIds['Expenses']
+    //             );
+
+    //             // chart_of_accounts opening balance
+    //             $obDebit  = $account->balance_type === 'debit'  ? (float) $account->opening_balance : 0;
+    //             $obCredit = $account->balance_type === 'credit' ? (float) $account->opening_balance : 0;
+
+    //             // start date  transactions
+    //             $openTxn       = $openingTransactions->get($account->id);
+    //             $openTxnDebit  = $openTxn ? (float) $openTxn->total_debit  : 0;
+    //             $openTxnCredit = $openTxn ? (float) $openTxn->total_credit : 0;
+
+    //             // Bug 4 Fix: net opening  calculate  - Modified: 2026-06-29
+    //             if ($isDebitNature) {
+    //                 $netOpening    = ($obDebit - $obCredit) + ($openTxnDebit - $openTxnCredit);
+    //                 $openingDebit  = $netOpening >= 0 ? $netOpening : 0;
+    //                 $openingCredit = $netOpening <  0 ? abs($netOpening) : 0;
+    //             } else {
+    //                 $netOpening    = ($obCredit - $obDebit) + ($openTxnCredit - $openTxnDebit);
+    //                 $openingCredit = $netOpening >= 0 ? $netOpening : 0;
+    //                 $openingDebit  = $netOpening <  0 ? abs($netOpening) : 0;
+    //             }
+
+    //             // period transactions
+    //             $periodTxn         = $periodTransactions->get($account->id);
+    //             $transactionDebit  = $periodTxn ? (float) $periodTxn->total_debit  : 0;
+    //             $transactionCredit = $periodTxn ? (float) $periodTxn->total_credit : 0;
+
+    //             // Bug 3 Fix: closing balance  calculate - Modified: 2026-06-29
+    //             if ($isDebitNature) {
+    //                 $netClosing    = $netOpening + ($transactionDebit - $transactionCredit);
+    //                 $closingDebit  = $netClosing >= 0 ? $netClosing : 0;
+    //                 $closingCredit = $netClosing <  0 ? abs($netClosing) : 0;
+    //             } else {
+    //                 $netClosing    = $netOpening + ($transactionCredit - $transactionDebit);
+    //                 $closingCredit = $netClosing >= 0 ? $netClosing : 0;
+    //                 $closingDebit  = $netClosing <  0 ? abs($netClosing) : 0;
+    //             }
+
+    //             // zero balance account skip 
+    //             if (
+    //                 $openingDebit     == 0 &&
+    //                 $openingCredit    == 0 &&
+    //                 $transactionDebit == 0 &&
+    //                 $transactionCredit == 0
+    //             ) {
+    //                 continue;
+    //             }
+
+    //             $groupedTrialBalance[$key][] = [
+    //                 'account_name'       => $account->account_name,
+    //                 'opening_debit'      => $openingDebit,
+    //                 'opening_credit'     => $openingCredit,
+    //                 'transaction_debit'  => $transactionDebit,
+    //                 'transaction_credit' => $transactionCredit,
+    //                 'closing_debit'      => $closingDebit,
+    //                 'closing_credit'     => $closingCredit,
+    //             ];
+    //         }
+    //     }
+
+    //     $companyInfo = Company::latest('id')->first();
+
+    //     return view('backend.pages.reports.trialbalance', get_defined_vars());
+    // }
+
     public function trialbalance(Request $request)
     {
         $title = 'Trial Balance Report';
@@ -3875,7 +4904,6 @@ public function sale(Request $request)
         $startDate = $request->input('start_date') ?? date("Y-m-d");
         $endDate   = $request->input('end_date')   ?? date("Y-m-d");
 
-        
         $assetAccount       = getAccountByUniqueID(1);
         $liabilitiesAccount = getAccountByUniqueID(9);
         $incomeAccount      = getAccountByUniqueID(17);
@@ -3905,19 +4933,18 @@ public function sale(Request $request)
         foreach ($parentIds as $key => $parentId) {
             $accounts = getAllSubAccounts($parentId);
 
-            // Bug 5 Fix: সব account-এর transaction একসাথে ২টা query-তে নাও - Added: 2026-06-29
             $allAccountIds = collect($accounts)->pluck('id')->toArray();
 
             $openingTransactions = AccountTransaction::whereIn('account_id', $allAccountIds)
-                ->whereDate('created_at', '<', $startDate)
+                ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<', $startDate)
                 ->selectRaw('account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
                 ->groupBy('account_id')
                 ->get()
                 ->keyBy('account_id');
 
             $periodTransactions = AccountTransaction::whereIn('account_id', $allAccountIds)
-                ->whereDate('created_at', '>=', $startDate)
-                ->whereDate('created_at', '<=', $endDate)
+                ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $startDate)
+                ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $endDate)
                 ->selectRaw('account_id, SUM(debit) as total_debit, SUM(credit) as total_credit')
                 ->groupBy('account_id')
                 ->get()
@@ -3925,23 +4952,19 @@ public function sale(Request $request)
 
             foreach ($accounts as $account) {
 
-                // Bug 6 Fix: getFirstAccount() একবারই call করো - Modified: 2026-06-29
                 $firstAccountId = getFirstAccount($account->id);
                 $isDebitNature  = (
                     $firstAccountId == $parentIds['Asset'] ||
                     $firstAccountId == $parentIds['Expenses']
                 );
 
-                // chart_of_accounts opening balance
                 $obDebit  = $account->balance_type === 'debit'  ? (float) $account->opening_balance : 0;
                 $obCredit = $account->balance_type === 'credit' ? (float) $account->opening_balance : 0;
 
-                // start date  transactions
                 $openTxn       = $openingTransactions->get($account->id);
                 $openTxnDebit  = $openTxn ? (float) $openTxn->total_debit  : 0;
                 $openTxnCredit = $openTxn ? (float) $openTxn->total_credit : 0;
 
-                // Bug 4 Fix: net opening  calculate  - Modified: 2026-06-29
                 if ($isDebitNature) {
                     $netOpening    = ($obDebit - $obCredit) + ($openTxnDebit - $openTxnCredit);
                     $openingDebit  = $netOpening >= 0 ? $netOpening : 0;
@@ -3952,12 +4975,10 @@ public function sale(Request $request)
                     $openingDebit  = $netOpening <  0 ? abs($netOpening) : 0;
                 }
 
-                // period transactions
                 $periodTxn         = $periodTransactions->get($account->id);
                 $transactionDebit  = $periodTxn ? (float) $periodTxn->total_debit  : 0;
                 $transactionCredit = $periodTxn ? (float) $periodTxn->total_credit : 0;
 
-                // Bug 3 Fix: closing balance  calculate - Modified: 2026-06-29
                 if ($isDebitNature) {
                     $netClosing    = $netOpening + ($transactionDebit - $transactionCredit);
                     $closingDebit  = $netClosing >= 0 ? $netClosing : 0;
@@ -3968,7 +4989,6 @@ public function sale(Request $request)
                     $closingDebit  = $netClosing <  0 ? abs($netClosing) : 0;
                 }
 
-                // zero balance account skip 
                 if (
                     $openingDebit     == 0 &&
                     $openingCredit    == 0 &&
@@ -3988,6 +5008,57 @@ public function sale(Request $request)
                     'closing_credit'     => $closingCredit,
                 ];
             }
+        }
+
+        // Closing stock TB-তে দেখানো (BS/Group Ledger-এর মতো presentation adjustment)
+        // GL-এ Stock in Hand balance থাকলে double-count আটকাতে বাদ দেওয়া হয়
+        $stockInHandIds = ChartOfAccount::where('account_name', 'Stock in Hand')
+            ->pluck('id')->toArray();
+
+        $glBalanceAsOf = function ($date) use ($stockInHandIds) {
+            if (empty($stockInHandIds)) {
+                return 0;
+            }
+            $gl = AccountTransaction::whereIn('account_id', $stockInHandIds)
+                ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $date)
+                ->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as bal')
+                ->first();
+            return (float) ($gl->bal ?? 0);
+        };
+
+        $dayBeforeStart = date('Y-m-d', strtotime($startDate . ' -1 day'));
+        $stockOpening = round(
+            $this->isStockValueAsOf($dayBeforeStart, 'all') - $glBalanceAsOf($dayBeforeStart),
+            2
+        );
+        $stockClosing = round(
+            $this->isStockValueAsOf($endDate, 'all') - $glBalanceAsOf($endDate),
+            2
+        );
+        $stockMovement = round($stockClosing - $stockOpening, 2);
+
+        if (abs($stockOpening) > 0.01 || abs($stockClosing) > 0.01) {
+            // Asset দিকে debit line
+            $groupedTrialBalance['Asset'][] = [
+                'account_name'       => 'Inventories (Closing Stock)',
+                'opening_debit'      => $stockOpening > 0 ? $stockOpening : 0,
+                'opening_credit'     => $stockOpening < 0 ? abs($stockOpening) : 0,
+                'transaction_debit'  => $stockMovement > 0 ? $stockMovement : 0,
+                'transaction_credit' => $stockMovement < 0 ? abs($stockMovement) : 0,
+                'closing_debit'      => $stockClosing > 0 ? $stockClosing : 0,
+                'closing_credit'     => $stockClosing < 0 ? abs($stockClosing) : 0,
+            ];
+
+            // বিপরীতে credit line, নাহলে TB balance হবে না
+            $groupedTrialBalance['Liabilities'][] = [
+                'account_name'       => 'Closing Stock Adjustment',
+                'opening_debit'      => $stockOpening < 0 ? abs($stockOpening) : 0,
+                'opening_credit'     => $stockOpening > 0 ? $stockOpening : 0,
+                'transaction_debit'  => $stockMovement < 0 ? abs($stockMovement) : 0,
+                'transaction_credit' => $stockMovement > 0 ? $stockMovement : 0,
+                'closing_debit'      => $stockClosing < 0 ? abs($stockClosing) : 0,
+                'closing_credit'     => $stockClosing > 0 ? $stockClosing : 0,
+            ];
         }
 
         $companyInfo = Company::latest('id')->first();
@@ -4209,95 +5280,95 @@ public function sale(Request $request)
     //     return view('backend.pages.reports.incomestatement', get_defined_vars());
     // }
 
-public function incomestatement(Request $request)
-{
-    $title = 'Income Statement Report';
+// public function incomestatement(Request $request)
+// {
+//     $title = 'Income Statement Report';
 
-    $startDate = $request->input('from_date', date('Y-m-01'));
-    $endDate   = $request->input('to_date',   date('Y-m-t'));
+//     $startDate = $request->input('from_date', date('Y-m-01'));
+//     $endDate   = $request->input('to_date',   date('Y-m-t'));
 
-    $branch_id = $request->input('branch_id', 'all');
+//     $branch_id = $request->input('branch_id', 'all');
 
-    // Branch mane parent_id = 0 (2 Chemical, 3 RO, 4 WTBL, 8 EIA); sub-location (5,6,7,9) branch na
-    $branches = Branch::where('status', 'Active')
-        ->where('parent_id', 0)
-        ->select('id', 'branchCode', 'name')
-        ->orderBy('id')
-        ->get();
+//     // Branch mane parent_id = 0 (2 Chemical, 3 RO, 4 WTBL, 8 EIA); sub-location (5,6,7,9) branch na
+//     $branches = Branch::where('status', 'Active')
+//         ->where('parent_id', 0)
+//         ->select('id', 'branchCode', 'name')
+//         ->orderBy('id')
+//         ->get();
 
-    $selectedBranchName = 'All Branches';
-    if ($branch_id === 'unassigned') {
-        $selectedBranchName = 'Unassigned (No Branch)';
-    } elseif ($branch_id !== 'all') {
-        $selectedBranch = $branches->firstWhere('id', (int) $branch_id);
-        $selectedBranchName = $selectedBranch
-            ? ($selectedBranch->branchCode . ' - ' . $selectedBranch->name)
-            : 'Branch #' . $branch_id;
-    }
+//     $selectedBranchName = 'All Branches';
+//     if ($branch_id === 'unassigned') {
+//         $selectedBranchName = 'Unassigned (No Branch)';
+//     } elseif ($branch_id !== 'all') {
+//         $selectedBranch = $branches->firstWhere('id', (int) $branch_id);
+//         $selectedBranchName = $selectedBranch
+//             ? ($selectedBranch->branchCode . ' - ' . $selectedBranch->name)
+//             : 'Branch #' . $branch_id;
+//     }
 
-    // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
-    $branchScope = function ($query) use ($branch_id) {
-        if ($branch_id === 'unassigned') {
-            $query->where(function ($q) {
-                $q->whereNull('branch_id')->orWhere('branch_id', 0);
-            });
-        } else {
-            $query->where('branch_id', $branch_id);
-        }
-    };
+//     // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
+//     $branchScope = function ($query) use ($branch_id) {
+//         if ($branch_id === 'unassigned') {
+//             $query->where(function ($q) {
+//                 $q->whereNull('branch_id')->orWhere('branch_id', 0);
+//             });
+//         } else {
+//             $query->where('branch_id', $branch_id);
+//         }
+//     };
 
-    $salesIds        = getOldAccount(0, 18)->pluck('id')->toArray();
-    $directIncomeIds = getOldAccount(0, 19)->pluck('id')->toArray();
-    $revenueIds      = array_merge($salesIds, $directIncomeIds);
+//     $salesIds        = getOldAccount(0, 18)->pluck('id')->toArray();
+//     $directIncomeIds = getOldAccount(0, 19)->pluck('id')->toArray();
+//     $revenueIds      = array_merge($salesIds, $directIncomeIds);
 
-    $directExpenseIds = getOldAccount(0, 22)->pluck('id')->toArray();
-    $purchaseIds      = getOldAccount(0, 24)->pluck('id')->toArray();
-    $cogsIds          = array_merge($directExpenseIds, $purchaseIds);
+//     $directExpenseIds = getOldAccount(0, 22)->pluck('id')->toArray();
+//     $purchaseIds      = getOldAccount(0, 24)->pluck('id')->toArray();
+//     $cogsIds          = array_merge($directExpenseIds, $purchaseIds);
 
-    $opexIds = getOldAccount(0, 23)->pluck('id')->toArray();
+//     $opexIds = getOldAccount(0, 23)->pluck('id')->toArray();
 
-    $nonOpIncomeIds = getOldAccount(0, 20)->pluck('id')->toArray();
+//     $nonOpIncomeIds = getOldAccount(0, 20)->pluck('id')->toArray();
 
-    $revenue = AccountTransaction::whereIn('account_id', $revenueIds)
-        ->whereDate('created_at', '>=', $startDate)
-        ->whereDate('created_at', '<=', $endDate)
-        ->when($branch_id !== 'all', $branchScope)
-        ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
-        ->first();
+//     $revenue = AccountTransaction::whereIn('account_id', $revenueIds)
+//         ->whereDate('created_at', '>=', $startDate)
+//         ->whereDate('created_at', '<=', $endDate)
+//         ->when($branch_id !== 'all', $branchScope)
+//         ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
+//         ->first();
 
-    $cogs = AccountTransaction::whereIn('account_id', $cogsIds)
-        ->whereDate('created_at', '>=', $startDate)
-        ->whereDate('created_at', '<=', $endDate)
-        ->when($branch_id !== 'all', $branchScope)
-        ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
-        ->first();
+//     $cogs = AccountTransaction::whereIn('account_id', $cogsIds)
+//         ->whereDate('created_at', '>=', $startDate)
+//         ->whereDate('created_at', '<=', $endDate)
+//         ->when($branch_id !== 'all', $branchScope)
+//         ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
+//         ->first();
 
-    $operatingExpenses = AccountTransaction::whereIn('account_id', $opexIds)
-        ->whereDate('created_at', '>=', $startDate)
-        ->whereDate('created_at', '<=', $endDate)
-        ->when($branch_id !== 'all', $branchScope)
-        ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
-        ->first();
+//     $operatingExpenses = AccountTransaction::whereIn('account_id', $opexIds)
+//         ->whereDate('created_at', '>=', $startDate)
+//         ->whereDate('created_at', '<=', $endDate)
+//         ->when($branch_id !== 'all', $branchScope)
+//         ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
+//         ->first();
 
-    $nonOperatingIncome = AccountTransaction::whereIn('account_id', $nonOpIncomeIds)
-        ->whereDate('created_at', '>=', $startDate)
-        ->whereDate('created_at', '<=', $endDate)
-        ->when($branch_id !== 'all', $branchScope)
-        ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
-        ->first();
+//     $nonOperatingIncome = AccountTransaction::whereIn('account_id', $nonOpIncomeIds)
+//         ->whereDate('created_at', '>=', $startDate)
+//         ->whereDate('created_at', '<=', $endDate)
+//         ->when($branch_id !== 'all', $branchScope)
+//         ->selectRaw('SUM(debit) as total_debit, SUM(credit) as total_credit')
+//         ->first();
 
-    $totalRevenue      = ($revenue->total_credit ?? 0) - ($revenue->total_debit ?? 0);
-    $totalCOGS         = ($cogs->total_debit ?? 0) - ($cogs->total_credit ?? 0);
-    $grossProfit       = $totalRevenue - $totalCOGS;
-    $totalOpex         = ($operatingExpenses->total_debit ?? 0) - ($operatingExpenses->total_credit ?? 0);
-    $operatingIncome   = $grossProfit - $totalOpex;
-    $totalNonOpIncome  = ($nonOperatingIncome->total_credit ?? 0) - ($nonOperatingIncome->total_debit ?? 0);
-    $netIncome         = $operatingIncome + $totalNonOpIncome;
+//     $totalRevenue      = ($revenue->total_credit ?? 0) - ($revenue->total_debit ?? 0);
+//     $totalCOGS         = ($cogs->total_debit ?? 0) - ($cogs->total_credit ?? 0);
+//     $grossProfit       = $totalRevenue - $totalCOGS;
+//     $totalOpex         = ($operatingExpenses->total_debit ?? 0) - ($operatingExpenses->total_credit ?? 0);
+//     $operatingIncome   = $grossProfit - $totalOpex;
+//     $totalNonOpIncome  = ($nonOperatingIncome->total_credit ?? 0) - ($nonOperatingIncome->total_debit ?? 0);
+//     $netIncome         = $operatingIncome + $totalNonOpIncome;
 
-    $companyInfo = Company::latest('id')->first();
+//     $companyInfo = Company::latest('id')->first();
 
-    return view('backend.pages.reports.incomestatement', get_defined_vars());
-}
+//     return view('backend.pages.reports.incomestatement', get_defined_vars());
+// }
 
 
 
@@ -4365,95 +5436,419 @@ public function incomestatement(Request $request)
     //     return view('backend.pages.reports.incomestatement', get_defined_vars());
     // }
 
-    public function incomestatementDetails(Request $request)
-    {
-        $category  = $request->input('category');
-        $startDate = $request->input('from_date');
-        $endDate   = $request->input('to_date');
-        $branch_id = $request->input('branch_id', 'all'); // new add
 
-        // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
-        $branchScope = function ($query) use ($branch_id) {
+// public function incomestatement(Request $request)
+// {
+//     $title = 'Income Statement Report';
+
+//     $startDate = $request->input('from_date', date('Y-m-01'));
+//     $endDate   = $request->input('to_date',   date('Y-m-t'));
+
+//     $branch_id = $request->input('branch_id', 'all');
+
+//     // Branch mane parent_id = 0 (2 Chemical, 3 RO, 4 WTBL, 8 EIA); sub-location (5,6,7,9) branch na
+//     $branches = Branch::where('status', 'Active')
+//         ->where('parent_id', 0)
+//         ->select('id', 'branchCode', 'name')
+//         ->orderBy('id')
+//         ->get();
+
+//     $selectedBranchName = 'All Branches';
+//     if ($branch_id === 'unassigned') {
+//         $selectedBranchName = 'Unassigned (No Branch)';
+//     } elseif ($branch_id !== 'all') {
+//         $selectedBranch = $branches->firstWhere('id', (int) $branch_id);
+//         $selectedBranchName = $selectedBranch
+//             ? ($selectedBranch->branchCode . ' - ' . $selectedBranch->name)
+//             : 'Branch #' . $branch_id;
+//     }
+
+//     // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
+//     $branchScope = function ($query) use ($branch_id) {
+//         if ($branch_id === 'unassigned') {
+//             $query->where(function ($q) {
+//                 $q->whereNull('branch_id')->orWhere('branch_id', 0);
+//             });
+//         } else {
+//             $query->where('branch_id', $branch_id);
+//         }
+//     };
+
+//     $salesIds        = getOldAccount(0, 18)->pluck('id')->toArray();
+//     $directIncomeIds = getOldAccount(0, 19)->pluck('id')->toArray();
+//     $revenueIds      = array_merge($salesIds, $directIncomeIds);
+
+//     $directExpenseIds = getOldAccount(0, 22)->pluck('id')->toArray();
+//     $purchaseIds      = getOldAccount(0, 24)->pluck('id')->toArray();
+
+//     $opexIds = getOldAccount(0, 23)->pluck('id')->toArray();
+
+//     $nonOpIncomeIds = getOldAccount(0, 20)->pluck('id')->toArray();
+
+   
+//     $revenue      = $this->isAccountLines($revenueIds, $startDate, $endDate, $branch_id, $branchScope, true);
+//     $directExp    = $this->isAccountLines($directExpenseIds, $startDate, $endDate, $branch_id, $branchScope, false);
+//     $purchase     = $this->isAccountLines($purchaseIds, $startDate, $endDate, $branch_id, $branchScope, false);
+//     $opex         = $this->isAccountLines($opexIds, $startDate, $endDate, $branch_id, $branchScope, false);
+//     $nonOp        = $this->isAccountLines($nonOpIncomeIds, $startDate, $endDate, $branch_id, $branchScope, true);
+
+//     $revenueLines       = $revenue['lines'];
+//     $directExpenseLines = $directExp['lines'];
+//     $purchaseLines      = $purchase['lines'];
+//     $opexLines          = $opex['lines'];
+//     $nonOpLines         = $nonOp['lines'];
+
+//     $totalRevenue     = $revenue['total'];
+//     $totalDirectExpenses = $directExp['total'];
+   
+//     $netPurchase      = $purchase['total'];
+//     $totalOpex        = $opex['total'];
+//     $totalNonOpIncome = $nonOp['total'];
+
+//     // --- স্টক: Opening = from_date-এর আগের দিন পর্যন্ত + ওই পিরিয়ডে ঢোকা Opening এন্ট্রি, Closing = to_date পর্যন্ত ---
+//     $openingStockDate = \Carbon\Carbon::parse($startDate)->subDay()->toDateString();
+//     $openingStock = $this->isStockValueAsOf($openingStockDate, $branch_id)
+//         + $this->isOpeningEntriesValue($startDate, $endDate, $branch_id);
+//     $closingStock = $this->isStockValueAsOf($endDate, $branch_id);
+
+//     // COGS = Opening Stock + Direct Expenses + Net Purchase - Closing Stock
+//     $totalCOGS   = + $openingStock + $netPurchase  - $closingStock;
+//     $grossProfit = $totalRevenue - $totalCOGS;
+//     $operatingIncome = $grossProfit - $totalDirectExpenses - $totalOpex;
+
+//     $netIncome   = $operatingIncome + $totalNonOpIncome;
+//     $grossMarginPct = $totalRevenue != 0 ? ($grossProfit / $totalRevenue) * 100 : null;
+
+   
+//     $prevStartDate = \Carbon\Carbon::parse($startDate)->subYear()->toDateString();
+//     $prevEndDate   = \Carbon\Carbon::parse($endDate)->subYear()->toDateString();
+
+//     $prevRevenue = $this->isAccountLines($revenueIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, true)['total'];
+//     $prevDirectExp = $this->isAccountLines($directExpenseIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+//     $prevPurchase = $this->isAccountLines($purchaseIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+//     $prevOpex = $this->isAccountLines($opexIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+//     $prevNonOp = $this->isAccountLines($nonOpIncomeIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, true)['total'];
+//     $prevOpeningStock = $this->isStockValueAsOf(\Carbon\Carbon::parse($prevStartDate)->subDay()->toDateString(), $branch_id)
+//         + $this->isOpeningEntriesValue($prevStartDate, $prevEndDate, $branch_id);
+//     $prevClosingStock = $this->isStockValueAsOf($prevEndDate, $branch_id);
+ 
+
+//     $prevTotalRevenue = $prevRevenue;
+//     $prevTotalCOGS = $prevOpeningStock + $prevPurchase - $prevClosingStock;
+//     $prevGrossProfit = $prevTotalRevenue - $prevTotalCOGS;
+//     $prevTotalOpex = $prevOpex;
+//     $prevOperatingIncome = $prevGrossProfit - $prevDirectExp - $prevTotalOpex;
+
+//     $prevTotalNonOpIncome = $prevNonOp;
+//     $prevNetIncome = $prevOperatingIncome + $prevTotalNonOpIncome;
+
+//     $changeRevenue  = $this->isPctChange($totalRevenue, $prevTotalRevenue);
+//     $changeCogs     = $this->isPctChange($totalCOGS, $prevTotalCOGS);
+//     $changeGross    = $this->isPctChange($grossProfit, $prevGrossProfit);
+//     $changeOpex     = $this->isPctChange($totalOpex, $prevTotalOpex);
+//     $changeOperating = $this->isPctChange($operatingIncome, $prevOperatingIncome);
+//     $changeNonOp    = $this->isPctChange($totalNonOpIncome, $prevTotalNonOpIncome);
+//     $changeNet      = $this->isPctChange($netIncome, $prevNetIncome);
+
+   
+//     $incomeRootIds  = getOldAccount(0, 17)->pluck('id')->toArray();
+//     $expenseRootIds = getOldAccount(0, 21)->pluck('id')->toArray();
+//     $expenseRootIds = array_values(array_diff($expenseRootIds, [25]));
+
+//     $tbIncome  = $this->isAccountLines($incomeRootIds, $startDate, $endDate, $branch_id, $branchScope, true)['total'];
+//     $tbExpense = $this->isAccountLines($expenseRootIds, $startDate, $endDate, $branch_id, $branchScope, false)['total'];
+//     $tbNetIncome = $tbIncome - $tbExpense;
+//     $tieOutDiff = $netIncome - ($tbNetIncome - $openingStock + $closingStock);
+//     // $tieOutDiff = $netIncome - $tbNetIncome;
+
+//     $tieOutOk = abs($tieOutDiff) <= 0.01;
+
+//     $dateBasis = 'voucher_date';
+
+//     $companyInfo = Company::latest('id')->first();
+
+//     return view('backend.pages.reports.incomestatement', get_defined_vars());
+// }
+
+        public function incomestatement(Request $request)
+        {
+            $title = 'Income Statement Report';
+
+            $startDate = $request->input('from_date', date('Y-m-01'));
+            $endDate   = $request->input('to_date',   date('Y-m-t'));
+
+            $branch_id = $request->input('branch_id', 'all');
+
+            // Branch mane parent_id = 0 (2 Chemical, 3 RO, 4 WTBL, 8 EIA); sub-location (5,6,7,9) branch na
+            $branches = Branch::where('status', 'Active')
+                ->where('parent_id', 0)
+                ->select('id', 'branchCode', 'name')
+                ->orderBy('id')
+                ->get();
+
+            $selectedBranchName = 'All Branches';
             if ($branch_id === 'unassigned') {
-                $query->where(function ($q) {
-                    $q->whereNull('branch_id')->orWhere('branch_id', 0);
-                });
-            } else {
-                $query->where('branch_id', $branch_id);
+                $selectedBranchName = 'Unassigned (No Branch)';
+            } elseif ($branch_id !== 'all') {
+                $selectedBranch = $branches->firstWhere('id', (int) $branch_id);
+                $selectedBranchName = $selectedBranch
+                    ? ($selectedBranch->branchCode . ' - ' . $selectedBranch->name)
+                    : 'Branch #' . $branch_id;
             }
-        };
 
+            // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
+            $branchScope = function ($query) use ($branch_id) {
+                if ($branch_id === 'unassigned') {
+                    $query->where(function ($q) {
+                        $q->whereNull('branch_id')->orWhere('branch_id', 0);
+                    });
+                } else {
+                    $query->where('branch_id', $branch_id);
+                }
+            };
 
-        switch ($category) {
-            case 'revenue':
-                $ids = array_merge(
-                    getOldAccount(0, 18)->pluck('id')->toArray(),
-                    getOldAccount(0, 19)->pluck('id')->toArray()
-                );
-                $natureCredit = true;
-                break;
-            case 'cogs':
-                $ids = array_merge(
-                    getOldAccount(0, 22)->pluck('id')->toArray(),
-                    getOldAccount(0, 24)->pluck('id')->toArray()
-                );
-                $natureCredit = false;
-                break;
-            case 'opex':
-                $ids = getOldAccount(0, 23)->pluck('id')->toArray();
-                $natureCredit = false;
-                break;
-            case 'nonop':
-                $ids = getOldAccount(0, 20)->pluck('id')->toArray();
-                $natureCredit = true;
-                break;
-            default:
-                return response('<p class="text-danger">Invalid category</p>', 400);
+            $salesIds        = getOldAccount(0, 18)->pluck('id')->toArray();
+            $directIncomeIds = getOldAccount(0, 19)->pluck('id')->toArray();
+            $revenueIds      = array_merge($salesIds, $directIncomeIds);
+
+            // Purchase Return Direct Expenses (22)-এর child, কিন্তু COGS-এ বিয়োগ হবে,
+            // তাই Direct Expenses থেকে আলাদা করে নেওয়া হলো
+            $purchaseReturnIds = \App\Models\ChartOfAccount::where('account_name', 'Purchase Return')
+                ->where('parent_id', 22)
+                ->pluck('id')->toArray();
+            $directExpenseIds = array_values(array_diff(
+                getOldAccount(0, 22)->pluck('id')->toArray(),
+                $purchaseReturnIds
+            ));
+            $purchaseIds = getOldAccount(0, 24)->pluck('id')->toArray();
+
+            $opexIds = getOldAccount(0, 23)->pluck('id')->toArray();
+
+            $nonOpIncomeIds = getOldAccount(0, 20)->pluck('id')->toArray();
+
+            $revenue        = $this->isAccountLines($revenueIds, $startDate, $endDate, $branch_id, $branchScope, true);
+            $directExp      = $this->isAccountLines($directExpenseIds, $startDate, $endDate, $branch_id, $branchScope, false);
+            $purchase       = $this->isAccountLines($purchaseIds, $startDate, $endDate, $branch_id, $branchScope, false);
+            $purchaseReturn = $this->isAccountLines($purchaseReturnIds, $startDate, $endDate, $branch_id, $branchScope, true);
+            $opex           = $this->isAccountLines($opexIds, $startDate, $endDate, $branch_id, $branchScope, false);
+            $nonOp          = $this->isAccountLines($nonOpIncomeIds, $startDate, $endDate, $branch_id, $branchScope, true);
+
+            $revenueLines        = $revenue['lines'];
+            $directExpenseLines  = $directExp['lines'];
+            $purchaseLines       = $purchase['lines'];
+            $purchaseReturnLines = $purchaseReturn['lines'];
+            $opexLines           = $opex['lines'];
+            $nonOpLines          = $nonOp['lines'];
+
+            $totalRevenue         = $revenue['total'];
+            $totalDirectExpenses  = $directExp['total'];
+            $netPurchase          = $purchase['total'];
+            $totalPurchaseReturn  = $purchaseReturn['total'];
+            $totalOpex            = $opex['total'];
+            $totalNonOpIncome     = $nonOp['total'];
+
+            // --- স্টক: Opening = from_date-এর আগের দিন পর্যন্ত, Closing = to_date পর্যন্ত ---
+            // Opening status cumulative হিসাবেই ধরা হয়, আলাদা করে যোগ করা যাবে না
+            $openingStockDate = \Carbon\Carbon::parse($startDate)->subDay()->toDateString();
+            $openingStock = $this->isStockValueAsOf($openingStockDate, $branch_id);
+            $closingStock = $this->isStockValueAsOf($endDate, $branch_id);
+
+            // COGS = Opening Stock + Purchase - Purchase Return - Closing Stock
+            // Direct Expenses COGS-এ না, Gross Profit-এর নিচে আলাদা বাদ যাবে
+            $totalCOGS       = $openingStock + $netPurchase - $totalPurchaseReturn - $closingStock;
+            $grossProfit     = $totalRevenue - $totalCOGS;
+            $operatingIncome = $grossProfit - $totalDirectExpenses - $totalOpex;
+
+            $netIncome      = $operatingIncome + $totalNonOpIncome;
+            $grossMarginPct = $totalRevenue != 0 ? ($grossProfit / $totalRevenue) * 100 : null;
+
+            $prevStartDate = \Carbon\Carbon::parse($startDate)->subYear()->toDateString();
+            $prevEndDate   = \Carbon\Carbon::parse($endDate)->subYear()->toDateString();
+
+            $prevRevenue        = $this->isAccountLines($revenueIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, true)['total'];
+            $prevDirectExp      = $this->isAccountLines($directExpenseIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+            $prevPurchase       = $this->isAccountLines($purchaseIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+            $prevPurchaseReturn = $this->isAccountLines($purchaseReturnIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, true)['total'];
+            $prevOpex           = $this->isAccountLines($opexIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, false)['total'];
+            $prevNonOp          = $this->isAccountLines($nonOpIncomeIds, $prevStartDate, $prevEndDate, $branch_id, $branchScope, true)['total'];
+            $prevOpeningStock   = $this->isStockValueAsOf(\Carbon\Carbon::parse($prevStartDate)->subDay()->toDateString(), $branch_id);
+            $prevClosingStock   = $this->isStockValueAsOf($prevEndDate, $branch_id);
+
+            $prevTotalRevenue     = $prevRevenue;
+            $prevTotalCOGS        = $prevOpeningStock + $prevPurchase - $prevPurchaseReturn - $prevClosingStock;
+            $prevGrossProfit      = $prevTotalRevenue - $prevTotalCOGS;
+            $prevTotalOpex        = $prevOpex;
+            $prevOperatingIncome  = $prevGrossProfit - $prevDirectExp - $prevTotalOpex;
+
+            $prevTotalNonOpIncome = $prevNonOp;
+            $prevNetIncome        = $prevOperatingIncome + $prevTotalNonOpIncome;
+
+            $changeRevenue   = $this->isPctChange($totalRevenue, $prevTotalRevenue);
+            $changeCogs      = $this->isPctChange($totalCOGS, $prevTotalCOGS);
+            $changeGross     = $this->isPctChange($grossProfit, $prevGrossProfit);
+            $changeOpex      = $this->isPctChange($totalOpex, $prevTotalOpex);
+            $changeOperating = $this->isPctChange($operatingIncome, $prevOperatingIncome);
+            $changeNonOp     = $this->isPctChange($totalNonOpIncome, $prevTotalNonOpIncome);
+            $changeNet       = $this->isPctChange($netIncome, $prevNetIncome);
+
+            $incomeRootIds  = getOldAccount(0, 17)->pluck('id')->toArray();
+            $expenseRootIds = getOldAccount(0, 21)->pluck('id')->toArray();
+            $expenseRootIds = array_values(array_diff($expenseRootIds, [25]));
+
+            $tbIncome    = $this->isAccountLines($incomeRootIds, $startDate, $endDate, $branch_id, $branchScope, true)['total'];
+            $tbExpense   = $this->isAccountLines($expenseRootIds, $startDate, $endDate, $branch_id, $branchScope, false)['total'];
+            $tbNetIncome = $tbIncome - $tbExpense;
+            $tieOutDiff  = $netIncome - ($tbNetIncome - $openingStock + $closingStock);
+
+            $tieOutOk = abs($tieOutDiff) <= 0.01;
+
+            $dateBasis = 'voucher_date';
+
+            $companyInfo = Company::latest('id')->first();
+
+            return view('backend.pages.reports.incomestatement', get_defined_vars());
         }
 
-        $transactions = AccountTransaction::with('account:id,account_name')
-            ->whereIn('account_id', $ids)
-            ->when($branch_id !== 'all', $branchScope)
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
-            ->orderBy('created_at', 'asc')
-            ->get();
 
-        $total = 0;
-        $rows = '';
 
-        if ($transactions->isEmpty()) {
-            $rows = '<tr><td colspan="5" class="text-center text-muted">NO Record Found</td></tr>';
+public function incomestatementDetails(Request $request)
+{
+    $category  = $request->input('category');
+    $startDate = $request->input('from_date');
+    $endDate   = $request->input('to_date');
+    $branch_id = $request->input('branch_id', 'all'); // new add
+    $accountId = $request->input('account_id'); // নতুন: একটা অ্যাকাউন্ট লাইনের Details
+    $asOfDate  = $request->input('as_of'); // নতুন: স্টক লাইনের Details-এর তারিখ
+
+    // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
+    $branchScope = function ($query) use ($branch_id) {
+        if ($branch_id === 'unassigned') {
+            $query->where(function ($q) {
+                $q->whereNull('branch_id')->orWhere('branch_id', 0);
+            });
         } else {
-            foreach ($transactions as $txn) {
-                $value = $natureCredit
-                    ? ($txn->credit - $txn->debit)
-                    : ($txn->debit - $txn->credit);
-                $total += $value;
+            $query->where('branch_id', $branch_id);
+        }
+    };
 
-                $date       = \Carbon\Carbon::parse($txn->created_at)->format('d-M-Y');
-                $accName    = $txn->account->account_name ?? 'N/A';
-                $voucherNo  = $txn->invoice ?? '-';
-                $debit      = $txn->debit > 0  ? number_format($txn->debit, 2)  : '-';
-                $credit     = $txn->credit > 0 ? number_format($txn->credit, 2) : '-';
+   
+    if ($category === 'stock') {
+        $asOf = $asOfDate ?: $endDate;
+        $lines = $this->isStockLinesAsOf($asOf, $branch_id);
+        $totalValue = $lines->sum('value');
 
+        $rows = '';
+        if ($lines->isEmpty()) {
+            $rows = '<tr><td colspan="4" class="text-center text-muted">NO Record Found</td></tr>';
+        } else {
+            foreach ($lines as $line) {
                 $rows .= "<tr>
+                    <td>{$line['product_name']}</td>
+                    <td class='text-right'>" . number_format($line['qty'], 2) . "</td>
+                    <td class='text-right'>" . number_format($line['unit_cost'], 2) . "</td>
+                    <td class='text-right'>" . number_format($line['value'], 2) . "</td>
+                </tr>";
+            }
+        }
+
+        $html = "
+        <p class='text-muted'>Stock valuation as of {$asOf} — qty x purchases_price (cost)</p>
+        <table class='table table-bordered table-sm'>
+            <thead>
+                <tr style='background:#f4f4f4;'>
+                    <th>Product</th>
+                    <th class='text-right'>Qty</th>
+                    <th class='text-right'>Cost Price</th>
+                    <th class='text-right'>Value</th>
+                </tr>
+            </thead>
+            <tbody>{$rows}</tbody>
+            <tfoot>
+                <tr style='background:#e9ecef; font-weight:600;'>
+                    <td colspan='3'>Total Stock Value</td>
+                    <td class='text-right'>" . number_format($totalValue, 2) . "</td>
+                </tr>
+            </tfoot>
+        </table>";
+
+        return response($html);
+    }
+
+    switch ($category) {
+        case 'revenue':
+            $ids = array_merge(
+                getOldAccount(0, 18)->pluck('id')->toArray(),
+                getOldAccount(0, 19)->pluck('id')->toArray()
+            );
+            $natureCredit = true;
+            break;
+        case 'cogs':
+            $ids = array_merge(
+                getOldAccount(0, 22)->pluck('id')->toArray(),
+                getOldAccount(0, 24)->pluck('id')->toArray()
+            );
+            $natureCredit = false;
+            break;
+        case 'opex':
+            $ids = getOldAccount(0, 23)->pluck('id')->toArray();
+            $natureCredit = false;
+            break;
+        case 'nonop':
+            $ids = getOldAccount(0, 20)->pluck('id')->toArray();
+            $natureCredit = true;
+            break;
+        default:
+            return response('<p class="text-danger">Invalid category</p>', 400);
+    }
+
+   
+    if (!empty($accountId) && is_numeric($accountId)) {
+        $ids = [(int) $accountId];
+    }
+
+    $transactions = AccountTransaction::with('account:id,account_name')
+        ->whereIn('account_id', $ids)
+        ->when($branch_id !== 'all', $branchScope)
+        ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $startDate)
+        ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $endDate)
+        ->orderBy(DB::raw('COALESCE(voucher_date, created_at)'), 'asc')
+        ->get();
+
+    $total = 0;
+    $rows = '';
+
+    if ($transactions->isEmpty()) {
+        $rows = '<tr><td colspan="5" class="text-center text-muted">NO Record Found</td></tr>';
+    } else {
+        foreach ($transactions as $txn) {
+            $value = $natureCredit
+                ? ($txn->credit - $txn->debit)
+                : ($txn->debit - $txn->credit);
+            $total += $value;
+
+            $date       = \Carbon\Carbon::parse($txn->voucher_date ?? $txn->created_at)->format('d-M-Y');
+            $accName    = $txn->account->account_name ?? 'N/A';
+            $voucherNo  = $txn->invoice ?? '-';
+            $debit      = $txn->debit > 0  ? number_format($txn->debit, 2)  : '-';
+            $credit     = $txn->credit > 0 ? number_format($txn->credit, 2) : '-';
+
+            $rows .= "<tr>
                 <td>{$date}</td>
                 <td>{$accName}</td>
                 <td>{$voucherNo}</td>
                 <td class='text-right'>{$debit}</td>
                 <td class='text-right'>{$credit}</td>
             </tr>";
-            }
         }
+    }
 
-        $totalFormatted = number_format(abs($total), 2);
+    $totalFormatted = number_format(abs($total), 2);
 
-        // Added: 2026-06-30 — total 
-        $debitTotalCell  = $natureCredit ? "<td class='text-right'>-</td>" : "<td class='text-right'>{$totalFormatted}</td>";
-        $creditTotalCell = $natureCredit ? "<td class='text-right'>{$totalFormatted}</td>" : "<td class='text-right'>-</td>";
+    // Added: 2026-06-30 — total
+    $debitTotalCell  = $natureCredit ? "<td class='text-right'>-</td>" : "<td class='text-right'>{$totalFormatted}</td>";
+    $creditTotalCell = $natureCredit ? "<td class='text-right'>{$totalFormatted}</td>" : "<td class='text-right'>-</td>";
 
-        $html = "
+    $html = "
     <table class='table table-bordered table-sm'>
         <thead>
             <tr style='background:#f4f4f4;'>
@@ -4474,8 +5869,269 @@ public function incomestatement(Request $request)
         </tfoot>
     </table>";
 
-        return response($html);
+    return response($html);
+}
+
+
+private function isAccountLines(array $ids, string $startDate, string $endDate, string $branch_id, $branchScope, bool $creditNature): array
+{
+    if (empty($ids)) {
+        return ['lines' => collect(), 'total' => 0];
     }
+
+    $rows = AccountTransaction::select(
+            'account_transactions.account_id',
+            'chart_of_accounts.account_name',
+            DB::raw('SUM(account_transactions.debit) as total_debit, SUM(account_transactions.credit) as total_credit')
+        )
+        ->join('chart_of_accounts', 'chart_of_accounts.id', '=', 'account_transactions.account_id')
+        ->whereIn('account_transactions.account_id', $ids)
+        ->whereDate(DB::raw('COALESCE(account_transactions.voucher_date, account_transactions.created_at)'), '>=', $startDate)
+        ->whereDate(DB::raw('COALESCE(account_transactions.voucher_date, account_transactions.created_at)'), '<=', $endDate)
+        ->when($branch_id !== 'all', function ($q) use ($branch_id) {
+            // join থাকায় branch_id অবশ্যই account_transactions-এরটা বোঝাতে হবে
+            if ($branch_id === 'unassigned') {
+                $q->where(function ($qq) {
+                    $qq->whereNull('account_transactions.branch_id')->orWhere('account_transactions.branch_id', 0);
+                });
+            } else {
+                $q->where('account_transactions.branch_id', $branch_id);
+            }
+        })
+        ->groupBy('account_transactions.account_id', 'chart_of_accounts.account_name')
+        ->orderBy('chart_of_accounts.account_name')
+        ->get();
+
+    $lines = $rows->map(function ($row) use ($creditNature) {
+        return [
+            'account_id'   => $row->account_id,
+            'account_name' => $row->account_name,
+            'amount'       => $creditNature
+                ? (($row->total_credit ?? 0) - ($row->total_debit ?? 0))
+                : (($row->total_debit ?? 0) - ($row->total_credit ?? 0)),
+        ];
+    })->filter(function ($line) {
+        return $line['amount'] != 0;
+    })->values();
+
+    return ['lines' => $lines, 'total' => $lines->sum('amount')];
+}
+
+
+private function isStockValueAsOf(string $date, string $branch_id): float
+{
+    return $this->isStockLinesAsOf($date, $branch_id)->sum('value');
+}
+
+private function isStockLinesAsOf(string $date, string $branch_id)
+{
+    // $inStatuses  = ['Opening', 'Purchase', 'Manual Purchase', 'Production', 'Transfer In', 'Return', 'Sale Return', 'Gain', 'Project to Branch'];
+    // $outStatuses = ['Sale', 'Production Sale', 'Production Out', 'Damage', 'Lost', 'Transfer Out', 'Project Out', 'Project Use', 'Purchase Return', 'Branch to Project', 'Project To Project Out', 'Project Transfer Out'];
+        // $inStatuses  = ['Opening', 'Purchase', 'Production', 'Transfer In', 'Return', 'Sale Return', 'Gain', 'Project to Branch'];
+        // $outStatuses = ['Sale', 'Production Sale', 'Production Out', 'Damage', 'Lost', 'Transfer Out', 'Purchase Return', 'Branch to Project'];
+        $inStatuses  = ['Opening', 'Purchase', 'Manual Purchase', 'Production', 'Transfer In', 'Return', 'Sale Return', 'Gain', 'Project to Branch'];
+        $outStatuses = ['Sale', 'Production Sale', 'Production Out', 'Damage', 'Lost', 'Transfer Out', 'Project Out', 'Project Use', 'Purchase Return', 'Branch to Project', 'Project To Project Out', 'Project Transfer Out'];
+
+    $inList  = "'" . implode("','", $inStatuses) . "'";
+    $outList = "'" . implode("','", $outStatuses) . "'";
+
+   
+    // $costList = "'Opening','Purchase','Manual Purchase','Production'";
+         $costList = "'Opening','Purchase','Production'";
+
+        $rows = Stock::select(
+                'stocks.product_id',
+                DB::raw("SUM(CASE WHEN stocks.status IN ({$inList}) THEN stocks.quantity ELSE 0 END) as in_qty"),
+                DB::raw("SUM(CASE WHEN stocks.status IN ({$costList}) AND stocks.unit_price IS NOT NULL THEN stocks.quantity ELSE 0 END) as priced_qty"),
+                DB::raw("SUM(CASE WHEN stocks.status IN ({$costList}) AND stocks.unit_price IS NOT NULL THEN stocks.quantity * stocks.unit_price ELSE 0 END) as in_value"),
+                DB::raw("SUM(CASE WHEN stocks.status = 'Purchase Return' AND stocks.unit_price IS NOT NULL THEN stocks.quantity * stocks.unit_price ELSE 0 END) as pr_value"),
+                DB::raw("SUM(CASE WHEN stocks.status = 'Purchase Return' THEN stocks.quantity ELSE 0 END) as pr_qty"),
+                DB::raw("SUM(CASE WHEN stocks.status IN ({$outList}) THEN stocks.quantity ELSE 0 END) as out_qty")
+            )
+        ->where(function ($q) {
+            // ব্রাঞ্চ স্টক: project_id NULL বা 0 — 0 মানে ব্রাঞ্চের মাল (প্রজেক্টের না)
+            $q->whereNull('stocks.project_id')->orWhere('stocks.project_id', 0);
+        })
+        ->whereDate('stocks.date', '<=', $date)
+        ->when($branch_id !== 'all', function ($q) use ($branch_id) {
+            if ($branch_id === 'unassigned') {
+                $q->where('stocks.branch_id', 0);
+            } else {
+                $q->where('stocks.branch_id', $branch_id);
+            }
+        })
+        ->groupBy('stocks.product_id')
+        ->havingRaw('(in_qty - out_qty) > 0')
+        ->get();
+
+    if ($rows->isEmpty()) {
+        return collect();
+    }
+
+    $products = Product::whereIn('id', $rows->pluck('product_id')->toArray())
+        ->select('id', 'name')
+        ->get()
+        ->keyBy('id');
+
+    return $rows->map(function ($row) use ($products) {
+        $product = $products->get($row->product_id);
+        $qty = (float) $row->in_qty - (float) $row->out_qty;
+        $costQty = (float) $row->priced_qty - (float) $row->pr_qty;
+        $costValue = (float) $row->in_value - (float) $row->pr_value;
+        $avgCost = $costQty > 0 ? $costValue / $costQty : 0;
+        return [
+            'product_id'   => $row->product_id,
+            'product_name' => $product->name ?? ('Product #' . $row->product_id),
+            'qty'          => $qty,
+            'unit_cost'    => $avgCost,
+            'value'        => $qty * $avgCost,
+        ];
+    })->filter(function ($line) {
+        return $line['value'] != 0;
+    })->values();
+}
+
+private function isOpeningEntriesValue(string $startDate, string $endDate, string $branch_id): float
+{
+    return (float) Stock::where('stocks.status', 'Opening')
+        ->where(function ($q) {
+            $q->whereNull('stocks.project_id')->orWhere('stocks.project_id', 0);
+        })
+        ->whereDate('stocks.date', '>=', $startDate)
+        ->whereDate('stocks.date', '<=', $endDate)
+        ->when($branch_id !== 'all', function ($q) use ($branch_id) {
+            if ($branch_id === 'unassigned') {
+                $q->where('stocks.branch_id', 0);
+            } else {
+                $q->where('stocks.branch_id', $branch_id);
+            }
+        })
+        ->sum(DB::raw('stocks.quantity * COALESCE(stocks.unit_price, 0)'));
+}
+
+
+
+
+private function isPctChange($current, $previous): ?float
+{
+    if ($previous == 0) {
+        return null;
+    }
+    return (($current - $previous) / abs($previous)) * 100;
+}
+
+
+    // public function incomestatementDetails(Request $request)
+    // {
+    //     $category  = $request->input('category');
+    //     $startDate = $request->input('from_date');
+    //     $endDate   = $request->input('to_date');
+    //     $branch_id = $request->input('branch_id', 'all'); // new add
+
+    //     // 'unassigned' mane branch_id NULL ba 0; na hole nirdisto branch
+    //     $branchScope = function ($query) use ($branch_id) {
+    //         if ($branch_id === 'unassigned') {
+    //             $query->where(function ($q) {
+    //                 $q->whereNull('branch_id')->orWhere('branch_id', 0);
+    //             });
+    //         } else {
+    //             $query->where('branch_id', $branch_id);
+    //         }
+    //     };
+
+
+    //     switch ($category) {
+    //         case 'revenue':
+    //             $ids = array_merge(
+    //                 getOldAccount(0, 18)->pluck('id')->toArray(),
+    //                 getOldAccount(0, 19)->pluck('id')->toArray()
+    //             );
+    //             $natureCredit = true;
+    //             break;
+    //         case 'cogs':
+    //             $ids = array_merge(
+    //                 getOldAccount(0, 22)->pluck('id')->toArray(),
+    //                 getOldAccount(0, 24)->pluck('id')->toArray()
+    //             );
+    //             $natureCredit = false;
+    //             break;
+    //         case 'opex':
+    //             $ids = getOldAccount(0, 23)->pluck('id')->toArray();
+    //             $natureCredit = false;
+    //             break;
+    //         case 'nonop':
+    //             $ids = getOldAccount(0, 20)->pluck('id')->toArray();
+    //             $natureCredit = true;
+    //             break;
+    //         default:
+    //             return response('<p class="text-danger">Invalid category</p>', 400);
+    //     }
+
+    //     $transactions = AccountTransaction::with('account:id,account_name')
+    //         ->whereIn('account_id', $ids)
+    //         ->when($branch_id !== 'all', $branchScope)
+    //         ->whereDate('created_at', '>=', $startDate)
+    //         ->whereDate('created_at', '<=', $endDate)
+    //         ->orderBy('created_at', 'asc')
+    //         ->get();
+
+    //     $total = 0;
+    //     $rows = '';
+
+    //     if ($transactions->isEmpty()) {
+    //         $rows = '<tr><td colspan="5" class="text-center text-muted">NO Record Found</td></tr>';
+    //     } else {
+    //         foreach ($transactions as $txn) {
+    //             $value = $natureCredit
+    //                 ? ($txn->credit - $txn->debit)
+    //                 : ($txn->debit - $txn->credit);
+    //             $total += $value;
+
+    //             $date       = \Carbon\Carbon::parse($txn->created_at)->format('d-M-Y');
+    //             $accName    = $txn->account->account_name ?? 'N/A';
+    //             $voucherNo  = $txn->invoice ?? '-';
+    //             $debit      = $txn->debit > 0  ? number_format($txn->debit, 2)  : '-';
+    //             $credit     = $txn->credit > 0 ? number_format($txn->credit, 2) : '-';
+
+    //             $rows .= "<tr>
+    //             <td>{$date}</td>
+    //             <td>{$accName}</td>
+    //             <td>{$voucherNo}</td>
+    //             <td class='text-right'>{$debit}</td>
+    //             <td class='text-right'>{$credit}</td>
+    //         </tr>";
+    //         }
+    //     }
+
+    //     $totalFormatted = number_format(abs($total), 2);
+
+    //     // Added: 2026-06-30 — total 
+    //     $debitTotalCell  = $natureCredit ? "<td class='text-right'>-</td>" : "<td class='text-right'>{$totalFormatted}</td>";
+    //     $creditTotalCell = $natureCredit ? "<td class='text-right'>{$totalFormatted}</td>" : "<td class='text-right'>-</td>";
+
+    //     $html = "
+    // <table class='table table-bordered table-sm'>
+    //     <thead>
+    //         <tr style='background:#f4f4f4;'>
+    //             <th>Date</th>
+    //             <th>Account Name</th>
+    //             <th>Voucher No</th>
+    //             <th class='text-right'>Debit</th>
+    //             <th class='text-right'>Credit</th>
+    //         </tr>
+    //     </thead>
+    //     <tbody>{$rows}</tbody>
+    //     <tfoot>
+    //         <tr style='background:#e9ecef; font-weight:600;'>
+    //             <td colspan='3'>Net Total</td>
+    //             {$debitTotalCell}
+    //             {$creditTotalCell}
+    //         </tr>
+    //     </tfoot>
+    // </table>";
+
+    //     return response($html);
+    // }
 
 
     // public function incomestatementDetails(Request $request)
@@ -4953,270 +6609,525 @@ public function incomestatement(Request $request)
         return $result;
     }
 
-    public function balancesheet(Request $request)
-    {
-        $title   = 'Balance Sheet Report';
-        $asOfDate = $request->as_of_date ?? date('Y-m-d');
+    // public function balancesheet(Request $request)
+    // {
+    //     $title   = 'Balance Sheet Report';
+    //     $asOfDate = $request->as_of_date ?? date('Y-m-d');
 
 
-        $fiscalYearStart = date('Y', strtotime($asOfDate)) . '-01-01';
-        // $accounts     = DB::table('chart_of_accounts')->whereNull('deleted_at')->get();
-        $accounts = DB::table('chart_of_accounts')
-            ->whereNull('deleted_at')
-            ->select('*')
-            ->get();
+    //     $fiscalYearStart = date('Y', strtotime($asOfDate)) . '-01-01';
+    //     // $accounts     = DB::table('chart_of_accounts')->whereNull('deleted_at')->get();
+    //     $accounts = DB::table('chart_of_accounts')
+    //         ->whereNull('deleted_at')
+    //         ->select('*')
+    //         ->get();
 
-        $accountsById = $accounts->keyBy('id');
-
-
-        $balanceSheetTotals = DB::table('account_transactions')
-            ->whereDate('created_at', '<=', $asOfDate)
-            ->select(
-                'account_id',
-                DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
-                DB::raw('COALESCE(SUM(credit), 0) as total_credit')
-            )
-            ->groupBy('account_id')
-            ->get()
-            ->keyBy('account_id');
+    //     $accountsById = $accounts->keyBy('id');
 
 
-        $periodTotals = DB::table('account_transactions')
-            ->whereDate('created_at', '>=', $fiscalYearStart)
-            ->whereDate('created_at', '<=', $asOfDate)
-            ->select(
-                'account_id',
-                DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
-                DB::raw('COALESCE(SUM(credit), 0) as total_credit')
-            )
-            ->groupBy('account_id')
-            ->get()
-            ->keyBy('account_id');
-
-        $balanceSheet = [
-            'current_assets'      => [],
-            'fixed_assets'        => [],
-            'advance_to_suppliers' => [],
-            'current_liabilities' => [],
-            'long_term_liabilities' => [],
-            'equity'              => [],
-            'advance_from_customers' => [],
-            'total_current_assets'        => 0,
-            'total_fixed_assets'          => 0,
-            'total_advance_to_suppliers'  => 0,
-            'total_assets'                => 0,
-            'total_current_liabilities'   => 0,
-            'total_long_term_liabilities' => 0,
-            'total_advance_from_customers' => 0,
-            'total_liabilities'           => 0,
-            'total_equity'                => 0,
-        ];
-
-        $currentYearProfit  = 0;
-        $priorYearAdjustment = 0;
-        $unresolvedAccounts = [];
-        $skipIds = [9, 25];
-
-        foreach ($accounts as $account) {
-
-            if (in_array($account->id, $skipIds)) {
-                continue;
-            }
-
-            $accountType = $this->resolveAccountType($account->id, $accountsById);
-
-            if ($accountType === null) {
-                $unresolvedAccounts[] = $account->account_name . ' (id: ' . $account->id . ')';
-                continue;
-            }
-
-            if (in_array($accountType, ['asset', 'liability', 'equity'])) {
-                $totals      = $balanceSheetTotals->get($account->id);
-                $totalDebit  = $totals ? (float)$totals->total_debit  : 0;
-                $totalCredit = $totals ? (float)$totals->total_credit : 0;
+    //     $balanceSheetTotals = DB::table('account_transactions')
+    //         ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $asOfDate)
+    //         ->select(
+    //             'account_id',
+    //             DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
+    //             DB::raw('COALESCE(SUM(credit), 0) as total_credit')
+    //         )
+    //         ->groupBy('account_id')
+    //         ->get()
+    //         ->keyBy('account_id');
 
 
-                $openingBalance = (float)$account->opening_balance;
-                if ($account->balance_type === 'credit') {
-                    $openingBalance = -$openingBalance;
-                }
+    //     $periodTotals = DB::table('account_transactions')
+    //         ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $fiscalYearStart)
+    //         ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $asOfDate)
+    //         ->select(
+    //             'account_id',
+    //             DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
+    //             DB::raw('COALESCE(SUM(credit), 0) as total_credit')
+    //         )
+    //         ->groupBy('account_id')
+    //         ->get()
+    //         ->keyBy('account_id');
+
+    //     $balanceSheet = [
+    //         'current_assets'      => [],
+    //         'fixed_assets'        => [],
+    //         'advance_to_suppliers' => [],
+    //         'current_liabilities' => [],
+    //         'long_term_liabilities' => [],
+    //         'equity'              => [],
+    //         'advance_from_customers' => [],
+    //         'total_current_assets'        => 0,
+    //         'total_fixed_assets'          => 0,
+    //         'total_advance_to_suppliers'  => 0,
+    //         'total_assets'                => 0,
+    //         'total_current_liabilities'   => 0,
+    //         'total_long_term_liabilities' => 0,
+    //         'total_advance_from_customers' => 0,
+    //         'total_liabilities'           => 0,
+    //         'total_equity'                => 0,
+    //     ];
+
+    //     $currentYearProfit  = 0;
+    //     $priorYearAdjustment = 0;
+    //     $unresolvedAccounts = [];
+    //     // $skipIds = [9, 25];
+    //     $skipIds = [9];
+
+    //     foreach ($accounts as $account) {
+
+    //         if (in_array($account->id, $skipIds)) {
+    //             continue;
+    //         }
+
+    //         $accountType = $this->resolveAccountType($account->id, $accountsById);
+
+    //         if ($accountType === null) {
+    //             $unresolvedAccounts[] = $account->account_name . ' (id: ' . $account->id . ')';
+    //             continue;
+    //         }
+
+    //         if (in_array($accountType, ['asset', 'liability', 'equity'])) {
+    //             $totals      = $balanceSheetTotals->get($account->id);
+    //             $totalDebit  = $totals ? (float)$totals->total_debit  : 0;
+    //             $totalCredit = $totals ? (float)$totals->total_credit : 0;
 
 
-                $runningBalance = $openingBalance + ($totalDebit - $totalCredit);
+    //             $openingBalance = (float)$account->opening_balance;
+    //             if ($account->balance_type === 'credit') {
+    //                 $openingBalance = -$openingBalance;
+    //             }
 
 
-                if ($accountType === 'asset') {
-                    $balance = $runningBalance; // Asset: debit = positive
-                } else {
-                    $balance = -$runningBalance; // Liability/Equity: credit = positive
-                }
+    //             $runningBalance = $openingBalance + ($totalDebit - $totalCredit);
 
-                if ($balance == 0) {
-                    continue; // zero balance account skip
-                }
 
-                $row = [
-                    'name'       => $account->account_name,
-                    'balance'    => $balance,
-                    'account_id' => $account->id,
+    //             if ($accountType === 'asset') {
+    //                 $balance = $runningBalance; // Asset: debit = positive
+    //             } else {
+    //                 $balance = -$runningBalance; // Liability/Equity: credit = positive
+    //             }
+
+    //             if ($balance == 0) {
+    //                 continue; // zero balance account skip
+    //             }
+
+    //             $row = [
+    //                 'name'       => $account->account_name,
+    //                 'balance'    => $balance,
+    //                 'account_id' => $account->id,
+    //             ];
+
+    //             // Added: 2026-07-02 — Current Assets vs Fixed Assets 
+    //             if ($accountType === 'asset') {
+
+    //                 // $subType = $this->resolveAssetSubType($account->id, $accountsById);
+    //                 // if ($subType === 'fixed') {
+    //                 //     $balanceSheet['fixed_assets'][] = $row;
+    //                 //     $balanceSheet['total_fixed_assets'] += $balance;
+    //                 // } else {
+    //                 //     $balanceSheet['current_assets'][] = $row;
+    //                 //     $balanceSheet['total_current_assets'] += $balance;
+    //                 // }
+    //                 // $balanceSheet['total_assets'] += $balance;
+
+    //                 $subType = $this->resolveAssetSubType($account->id, $accountsById);
+
+    //                 $isReceivable = $this->isUnderAnchor($account->id, 5, $accountsById);
+    //                 $isCustomerAccount = $account->accountable_type === 'App\\Models\\Customer';
+
+    //                 if ($isReceivable && $balance < 0 && $isCustomerAccount) {
+    //                     $advanceRow = [
+    //                         'name'       => $row['name'],
+    //                         'balance'    => abs($balance),
+    //                         'account_id' => $row['account_id'],
+    //                     ];
+    //                     $balanceSheet['advance_from_customers'][] = $advanceRow;
+    //                     $balanceSheet['total_advance_from_customers'] += abs($balance);
+    //                     $balanceSheet['total_liabilities'] += abs($balance);
+    //                     continue;
+    //                 }
+
+    //                 if ($subType === 'fixed') {
+    //                     $balanceSheet['fixed_assets'][] = $row;
+    //                     $balanceSheet['total_fixed_assets'] += $balance;
+    //                 } else {
+    //                     $balanceSheet['current_assets'][] = $row;
+    //                     $balanceSheet['total_current_assets'] += $balance;
+    //                 }
+    //                 $balanceSheet['total_assets'] += $balance;
+    //             } elseif ($accountType === 'liability') {
+
+    //                 // $parentId = $account->parent_id;
+    //                 // $isLongTerm = $this->isUnderAnchor($account->id, 14, $accountsById);
+    //                 // if ($isLongTerm) {
+    //                 //     $balanceSheet['long_term_liabilities'][] = $row;
+    //                 //     $balanceSheet['total_long_term_liabilities'] += $balance;
+    //                 // } else {
+    //                 //     $balanceSheet['current_liabilities'][] = $row;
+    //                 //     $balanceSheet['total_current_liabilities'] += $balance;
+    //                 // }
+    //                 // $balanceSheet['total_liabilities'] += $balance;
+
+    //                 $isPayable = $this->isUnderAnchor($account->id, 16, $accountsById);
+    //                 $isSupplierAccount = $account->accountable_type === 'App\\Models\\Supplier';
+
+    //                 if ($isPayable && $balance < 0 && $isSupplierAccount) {
+    //                     $advanceRow = [
+    //                         'name'       => $row['name'],
+    //                         'balance'    => abs($balance), // positive  asset
+    //                         'account_id' => $row['account_id'],
+    //                     ];
+    //                     $balanceSheet['advance_to_suppliers'][] = $advanceRow;
+    //                     $balanceSheet['total_advance_to_suppliers'] += abs($balance);
+    //                     $balanceSheet['total_assets'] += abs($balance); // Total Assets-
+    //                     continue; // 
+    //                 }
+
+    //                 // Added: 2026-07-02 — Current vs Long Term 
+    //                 $parentId = $account->parent_id;
+    //                 $isLongTerm = $this->isUnderAnchor($account->id, 14, $accountsById);
+    //                 if ($isLongTerm) {
+    //                     $balanceSheet['long_term_liabilities'][] = $row;
+    //                     $balanceSheet['total_long_term_liabilities'] += $balance;
+    //                 } else {
+    //                     $balanceSheet['current_liabilities'][] = $row;
+    //                     $balanceSheet['total_current_liabilities'] += $balance;
+    //                 }
+    //                 $balanceSheet['total_liabilities'] += $balance;
+    //             } else {
+    //                 $balanceSheet['equity'][] = $row;
+    //                 $balanceSheet['total_equity'] += $balance;
+    //             }
+    //         } elseif (in_array($accountType, ['income', 'expense'])) {
+
+
+    //             $allTimeTotals    = $balanceSheetTotals->get($account->id);
+    //             $allTimeDebit     = $allTimeTotals ? (float)$allTimeTotals->total_debit  : 0;
+    //             $allTimeCredit    = $allTimeTotals ? (float)$allTimeTotals->total_credit : 0;
+
+    //             // শুধু এই fiscal year-এর total
+    //             $periodTotal      = $periodTotals->get($account->id);
+    //             $periodDebit      = $periodTotal ? (float)$periodTotal->total_debit  : 0;
+    //             $periodCredit     = $periodTotal ? (float)$periodTotal->total_credit : 0;
+
+    //             // Prior-year part = all-time - current-year
+    //             $priorDebit  = $allTimeDebit  - $periodDebit;
+    //             $priorCredit = $allTimeCredit - $periodCredit;
+
+    //             $openingBalance = (float)$account->opening_balance;
+
+    //             if ($accountType === 'income') {
+    //                 // Current year profit-এ শুধু এই বছরের অংশ
+    //                 $currentYearProfit += ($periodCredit - $periodDebit);
+
+    //                 // Prior-year অংশ Retained Earnings adjustment-এ যাবে
+    //                 $priorYearAdjustment += ($priorCredit - $priorDebit);
+
+    //                 if ($account->balance_type === 'credit') {
+    //                     $priorYearAdjustment += $openingBalance;
+    //                 }
+    //             } else {
+    //                 $currentYearProfit -= ($periodDebit - $periodCredit);
+    //                 $priorYearAdjustment -= ($priorDebit - $priorCredit);
+
+    //                 if ($account->balance_type === 'debit') {
+    //                     $priorYearAdjustment -= $openingBalance;
+    //                 }
+    //             }
+    //         }
+    //     }
+
+    //     // Net Profit/Loss equity-তে যোগ করা — Added: 2026-07-02
+    //     // Net Profit/Loss equity-তে যোগ করা — Added: 2026-07-02
+    //     $balanceSheet['equity'][] = [
+    //         'name'       => 'Current Year ' . ($currentYearProfit >= 0 ? 'Profit' : 'Loss'),
+    //         'balance'    => $currentYearProfit,
+    //         'account_id' => null,
+    //     ];
+    //     $balanceSheet['total_equity'] += $currentYearProfit;
+
+    //     // Added: 2026-07-02 — Prior years-এর unclosed income/expense কে
+    //     // Retained Earnings adjustment হিসেবে দেখানো হচ্ছে, যাতে balance sheet balance হয়
+    //     if (abs($priorYearAdjustment) > 0.01) {
+    //         $balanceSheet['equity'][] = [
+    //             'name'       => 'Retained Earnings Adjustment (Prior Years)',
+    //             'balance'    => $priorYearAdjustment,
+    //             'account_id' => null,
+    //         ];
+    //         $balanceSheet['total_equity'] += $priorYearAdjustment;
+    //     }
+
+    //     $balanceSheet['total_liabilities_and_equity'] =
+    //         $balanceSheet['total_liabilities'] + $balanceSheet['total_equity'];
+
+    //     $balanceCheck = $this->verifyBalanceSheet($balanceSheet, $unresolvedAccounts);
+
+    //     $companyInfo = Company::latest('id')->first();
+
+    //     return view('backend.pages.reports.balancesheet', compact(
+    //         'title',
+    //         'asOfDate',
+    //         'balanceSheet',
+    //         'companyInfo',
+    //         'balanceCheck'
+    //     ));
+    // }
+
+        public function balancesheet(Request $request)
+            {
+                $title   = 'Balance Sheet Report';
+                $asOfDate = $request->as_of_date ?? date('Y-m-d');
+
+                $fiscalYearStart = date('Y', strtotime($asOfDate)) . '-01-01';
+                $accounts = DB::table('chart_of_accounts')
+                    ->whereNull('deleted_at')
+                    ->select('*')
+                    ->get();
+
+                $accountsById = $accounts->keyBy('id');
+
+                $balanceSheetTotals = DB::table('account_transactions')
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $asOfDate)
+                    ->select(
+                        'account_id',
+                        DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
+                        DB::raw('COALESCE(SUM(credit), 0) as total_credit')
+                    )
+                    ->groupBy('account_id')
+                    ->get()
+                    ->keyBy('account_id');
+
+                $periodTotals = DB::table('account_transactions')
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '>=', $fiscalYearStart)
+                    ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $asOfDate)
+                    ->select(
+                        'account_id',
+                        DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
+                        DB::raw('COALESCE(SUM(credit), 0) as total_credit')
+                    )
+                    ->groupBy('account_id')
+                    ->get()
+                    ->keyBy('account_id');
+
+                $balanceSheet = [
+                    'current_assets'      => [],
+                    'fixed_assets'        => [],
+                    'advance_to_suppliers' => [],
+                    'current_liabilities' => [],
+                    'long_term_liabilities' => [],
+                    'equity'              => [],
+                    'advance_from_customers' => [],
+                    'total_current_assets'        => 0,
+                    'total_fixed_assets'          => 0,
+                    'total_advance_to_suppliers'  => 0,
+                    'total_assets'                => 0,
+                    'total_current_liabilities'   => 0,
+                    'total_long_term_liabilities' => 0,
+                    'total_advance_from_customers' => 0,
+                    'total_liabilities'           => 0,
+                    'total_equity'                => 0,
                 ];
 
-                // Added: 2026-07-02 — Current Assets vs Fixed Assets 
-                if ($accountType === 'asset') {
+                $currentYearProfit  = 0;
+                $priorYearAdjustment = 0;
+                $unresolvedAccounts = [];
+                $skipIds = [9];
 
-                    // $subType = $this->resolveAssetSubType($account->id, $accountsById);
-                    // if ($subType === 'fixed') {
-                    //     $balanceSheet['fixed_assets'][] = $row;
-                    //     $balanceSheet['total_fixed_assets'] += $balance;
-                    // } else {
-                    //     $balanceSheet['current_assets'][] = $row;
-                    //     $balanceSheet['total_current_assets'] += $balance;
-                    // }
-                    // $balanceSheet['total_assets'] += $balance;
+                foreach ($accounts as $account) {
 
-                    $subType = $this->resolveAssetSubType($account->id, $accountsById);
-
-                    $isReceivable = $this->isUnderAnchor($account->id, 5, $accountsById);
-                    $isCustomerAccount = $account->accountable_type === 'App\\Models\\Customer';
-
-                    if ($isReceivable && $balance < 0 && $isCustomerAccount) {
-                        $advanceRow = [
-                            'name'       => $row['name'],
-                            'balance'    => abs($balance),
-                            'account_id' => $row['account_id'],
-                        ];
-                        $balanceSheet['advance_from_customers'][] = $advanceRow;
-                        $balanceSheet['total_advance_from_customers'] += abs($balance);
-                        $balanceSheet['total_liabilities'] += abs($balance);
+                    if (in_array($account->id, $skipIds)) {
                         continue;
                     }
 
-                    if ($subType === 'fixed') {
-                        $balanceSheet['fixed_assets'][] = $row;
-                        $balanceSheet['total_fixed_assets'] += $balance;
-                    } else {
-                        $balanceSheet['current_assets'][] = $row;
-                        $balanceSheet['total_current_assets'] += $balance;
+                    $accountType = $this->resolveAccountType($account->id, $accountsById);
+
+                    if ($accountType === null) {
+                        $unresolvedAccounts[] = $account->account_name . ' (id: ' . $account->id . ')';
+                        continue;
                     }
-                    $balanceSheet['total_assets'] += $balance;
-                } elseif ($accountType === 'liability') {
 
-                    // $parentId = $account->parent_id;
-                    // $isLongTerm = $this->isUnderAnchor($account->id, 14, $accountsById);
-                    // if ($isLongTerm) {
-                    //     $balanceSheet['long_term_liabilities'][] = $row;
-                    //     $balanceSheet['total_long_term_liabilities'] += $balance;
-                    // } else {
-                    //     $balanceSheet['current_liabilities'][] = $row;
-                    //     $balanceSheet['total_current_liabilities'] += $balance;
-                    // }
-                    // $balanceSheet['total_liabilities'] += $balance;
+                    if (in_array($accountType, ['asset', 'liability', 'equity'])) {
+                        $totals      = $balanceSheetTotals->get($account->id);
+                        $totalDebit  = $totals ? (float)$totals->total_debit  : 0;
+                        $totalCredit = $totals ? (float)$totals->total_credit : 0;
 
-                    $isPayable = $this->isUnderAnchor($account->id, 16, $accountsById);
-                    $isSupplierAccount = $account->accountable_type === 'App\\Models\\Supplier';
+                        $openingBalance = (float)$account->opening_balance;
+                        if ($account->balance_type === 'credit') {
+                            $openingBalance = -$openingBalance;
+                        }
 
-                    if ($isPayable && $balance < 0 && $isSupplierAccount) {
-                        $advanceRow = [
-                            'name'       => $row['name'],
-                            'balance'    => abs($balance), // positive  asset
-                            'account_id' => $row['account_id'],
+                        $runningBalance = $openingBalance + ($totalDebit - $totalCredit);
+
+                        if ($accountType === 'asset') {
+                            $balance = $runningBalance; // Asset: debit = positive
+                        } else {
+                            $balance = -$runningBalance; // Liability/Equity: credit = positive
+                        }
+
+                        if ($balance == 0) {
+                            continue; // zero balance account skip
+                        }
+
+                        $row = [
+                            'name'       => $account->account_name,
+                            'balance'    => $balance,
+                            'account_id' => $account->id,
                         ];
-                        $balanceSheet['advance_to_suppliers'][] = $advanceRow;
-                        $balanceSheet['total_advance_to_suppliers'] += abs($balance);
-                        $balanceSheet['total_assets'] += abs($balance); // Total Assets-
-                        continue; // 
-                    }
 
-                    // Added: 2026-07-02 — Current vs Long Term 
-                    $parentId = $account->parent_id;
-                    $isLongTerm = $this->isUnderAnchor($account->id, 14, $accountsById);
-                    if ($isLongTerm) {
-                        $balanceSheet['long_term_liabilities'][] = $row;
-                        $balanceSheet['total_long_term_liabilities'] += $balance;
-                    } else {
-                        $balanceSheet['current_liabilities'][] = $row;
-                        $balanceSheet['total_current_liabilities'] += $balance;
+                        if ($accountType === 'asset') {
+
+                            $subType = $this->resolveAssetSubType($account->id, $accountsById);
+
+                            $isReceivable = $this->isUnderAnchor($account->id, 5, $accountsById);
+                            $isCustomerAccount = $account->accountable_type === 'App\\Models\\Customer';
+
+                            if ($isReceivable && $balance < 0 && $isCustomerAccount) {
+                                $advanceRow = [
+                                    'name'       => $row['name'],
+                                    'balance'    => abs($balance),
+                                    'account_id' => $row['account_id'],
+                                ];
+                                $balanceSheet['advance_from_customers'][] = $advanceRow;
+                                $balanceSheet['total_advance_from_customers'] += abs($balance);
+                                $balanceSheet['total_liabilities'] += abs($balance);
+                                continue;
+                            }
+
+                            if ($subType === 'fixed') {
+                                $balanceSheet['fixed_assets'][] = $row;
+                                $balanceSheet['total_fixed_assets'] += $balance;
+                            } else {
+                                $balanceSheet['current_assets'][] = $row;
+                                $balanceSheet['total_current_assets'] += $balance;
+                            }
+                            $balanceSheet['total_assets'] += $balance;
+                        } elseif ($accountType === 'liability') {
+
+                            $isPayable = $this->isUnderAnchor($account->id, 16, $accountsById);
+                            $isSupplierAccount = $account->accountable_type === 'App\\Models\\Supplier';
+
+                            if ($isPayable && $balance < 0 && $isSupplierAccount) {
+                                $advanceRow = [
+                                    'name'       => $row['name'],
+                                    'balance'    => abs($balance), // positive asset
+                                    'account_id' => $row['account_id'],
+                                ];
+                                $balanceSheet['advance_to_suppliers'][] = $advanceRow;
+                                $balanceSheet['total_advance_to_suppliers'] += abs($balance);
+                                $balanceSheet['total_assets'] += abs($balance);
+                                continue;
+                            }
+
+                            $parentId = $account->parent_id;
+                            $isLongTerm = $this->isUnderAnchor($account->id, 14, $accountsById);
+                            if ($isLongTerm) {
+                                $balanceSheet['long_term_liabilities'][] = $row;
+                                $balanceSheet['total_long_term_liabilities'] += $balance;
+                            } else {
+                                $balanceSheet['current_liabilities'][] = $row;
+                                $balanceSheet['total_current_liabilities'] += $balance;
+                            }
+                            $balanceSheet['total_liabilities'] += $balance;
+                        } else {
+                            $balanceSheet['equity'][] = $row;
+                            $balanceSheet['total_equity'] += $balance;
+                        }
+                    } elseif (in_array($accountType, ['income', 'expense'])) {
+
+                        $allTimeTotals    = $balanceSheetTotals->get($account->id);
+                        $allTimeDebit     = $allTimeTotals ? (float)$allTimeTotals->total_debit  : 0;
+                        $allTimeCredit    = $allTimeTotals ? (float)$allTimeTotals->total_credit : 0;
+
+                        $periodTotal      = $periodTotals->get($account->id);
+                        $periodDebit      = $periodTotal ? (float)$periodTotal->total_debit  : 0;
+                        $periodCredit     = $periodTotal ? (float)$periodTotal->total_credit : 0;
+
+                        $priorDebit  = $allTimeDebit  - $periodDebit;
+                        $priorCredit = $allTimeCredit - $periodCredit;
+
+                        $openingBalance = (float)$account->opening_balance;
+
+                        if ($accountType === 'income') {
+                            $currentYearProfit += ($periodCredit - $periodDebit);
+                            $priorYearAdjustment += ($priorCredit - $priorDebit);
+
+                            if ($account->balance_type === 'credit') {
+                                $priorYearAdjustment += $openingBalance;
+                            }
+                        } else {
+                            $currentYearProfit -= ($periodDebit - $periodCredit);
+                            $priorYearAdjustment -= ($priorDebit - $priorCredit);
+
+                            if ($account->balance_type === 'debit') {
+                                $priorYearAdjustment -= $openingBalance;
+                            }
+                        }
                     }
-                    $balanceSheet['total_liabilities'] += $balance;
-                } else {
-                    $balanceSheet['equity'][] = $row;
-                    $balanceSheet['total_equity'] += $balance;
                 }
-            } elseif (in_array($accountType, ['income', 'expense'])) {
 
+                // Closing stock adjustment আগে হিসাব করে profit-এ মেশানো,
+                // যাতে BS-এ একটাই Current Year Profit line থাকে (IS-এর সাথে মিলবে)
+                $closingStockValue = $this->isStockValueAsOf($asOfDate, 'all');
 
-                $allTimeTotals    = $balanceSheetTotals->get($account->id);
-                $allTimeDebit     = $allTimeTotals ? (float)$allTimeTotals->total_debit  : 0;
-                $allTimeCredit    = $allTimeTotals ? (float)$allTimeTotals->total_credit : 0;
-
-                // শুধু এই fiscal year-এর total
-                $periodTotal      = $periodTotals->get($account->id);
-                $periodDebit      = $periodTotal ? (float)$periodTotal->total_debit  : 0;
-                $periodCredit     = $periodTotal ? (float)$periodTotal->total_credit : 0;
-
-                // Prior-year part = all-time - current-year
-                $priorDebit  = $allTimeDebit  - $periodDebit;
-                $priorCredit = $allTimeCredit - $periodCredit;
-
-                $openingBalance = (float)$account->opening_balance;
-
-                if ($accountType === 'income') {
-                    // Current year profit-এ শুধু এই বছরের অংশ
-                    $currentYearProfit += ($periodCredit - $periodDebit);
-
-                    // Prior-year অংশ Retained Earnings adjustment-এ যাবে
-                    $priorYearAdjustment += ($priorCredit - $priorDebit);
-
-                    if ($account->balance_type === 'credit') {
-                        $priorYearAdjustment += $openingBalance;
-                    }
-                } else {
-                    $currentYearProfit -= ($periodDebit - $periodCredit);
-                    $priorYearAdjustment -= ($priorDebit - $priorCredit);
-
-                    if ($account->balance_type === 'debit') {
-                        $priorYearAdjustment -= $openingBalance;
+                $stockInHandIds = \App\Models\ChartOfAccount::where('account_name', 'Stock in Hand')
+                    ->pluck('id')->toArray();
+                $stockGlBalance = 0;
+                foreach ($stockInHandIds as $sid) {
+                    $t = $balanceSheetTotals->get($sid);
+                    if ($t) {
+                        $stockGlBalance += (float) $t->total_debit - (float) $t->total_credit;
                     }
                 }
-            }
+                $stockAdjustment = round($closingStockValue - $stockGlBalance, 2);
+
+                if (abs($stockAdjustment) > 0.01) {
+                    $balanceSheet['current_assets'][] = [
+                        'name'       => 'Inventories (Closing Stock)',
+                        'balance'    => $stockAdjustment,
+                        'account_id' => null,
+                    ];
+                    $balanceSheet['total_current_assets'] += $stockAdjustment;
+                    $balanceSheet['total_assets'] += $stockAdjustment;
+                }
+
+                // Profit-এর সাথে stock adjustment মিশিয়ে একটাই line
+                $currentYearProfit += $stockAdjustment;
+
+                $balanceSheet['equity'][] = [
+                    'name'       => 'Current Year ' . ($currentYearProfit >= 0 ? 'Profit' : 'Loss'),
+                    'balance'    => $currentYearProfit,
+                    'account_id' => null,
+                ];
+                $balanceSheet['total_equity'] += $currentYearProfit;
+
+                // Prior years-এর unclosed income/expense Retained Earnings adjustment হিসেবে
+                if (abs($priorYearAdjustment) > 0.01) {
+                    $balanceSheet['equity'][] = [
+                        'name'       => 'Retained Earnings Adjustment (Prior Years)',
+                        'balance'    => $priorYearAdjustment,
+                        'account_id' => null,
+                    ];
+                    $balanceSheet['total_equity'] += $priorYearAdjustment;
+                }
+
+                $balanceSheet['total_liabilities_and_equity'] =
+                    $balanceSheet['total_liabilities'] + $balanceSheet['total_equity'];
+
+                $balanceCheck = $this->verifyBalanceSheet($balanceSheet, $unresolvedAccounts);
+
+                $companyInfo = Company::latest('id')->first();
+
+                return view('backend.pages.reports.balancesheet', compact(
+                    'title',
+                    'asOfDate',
+                    'balanceSheet',
+                    'companyInfo',
+                    'balanceCheck'
+                ));
         }
 
-        // Net Profit/Loss equity-তে যোগ করা — Added: 2026-07-02
-        // Net Profit/Loss equity-তে যোগ করা — Added: 2026-07-02
-        $balanceSheet['equity'][] = [
-            'name'       => 'Current Year ' . ($currentYearProfit >= 0 ? 'Profit' : 'Loss'),
-            'balance'    => $currentYearProfit,
-            'account_id' => null,
-        ];
-        $balanceSheet['total_equity'] += $currentYearProfit;
-
-        // Added: 2026-07-02 — Prior years-এর unclosed income/expense কে
-        // Retained Earnings adjustment হিসেবে দেখানো হচ্ছে, যাতে balance sheet balance হয়
-        // if (abs($priorYearAdjustment) > 0.01) {
-        //     $balanceSheet['equity'][] = [
-        //         'name'       => 'Retained Earnings Adjustment (Prior Years)',
-        //         'balance'    => $priorYearAdjustment,
-        //         'account_id' => null,
-        //     ];
-        //     $balanceSheet['total_equity'] += $priorYearAdjustment;
-        // }
-
-        $balanceSheet['total_liabilities_and_equity'] =
-            $balanceSheet['total_liabilities'] + $balanceSheet['total_equity'];
-
-        $balanceCheck = $this->verifyBalanceSheet($balanceSheet, $unresolvedAccounts);
-
-        $companyInfo = Company::latest('id')->first();
-
-        return view('backend.pages.reports.balancesheet', compact(
-            'title',
-            'asOfDate',
-            'balanceSheet',
-            'companyInfo',
-            'balanceCheck'
-        ));
-    }
-
+   
 
     private function resolveAssetSubType($accountId, $accountsById)
     {

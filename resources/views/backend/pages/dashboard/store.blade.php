@@ -4,16 +4,410 @@
     {{ $pgTitle }} - Admin Panel
 @endsection
 
+@section('styles')
 <link rel="stylesheet"
     href="{{ asset('css/dashboard-style.css') }}?v={{ filemtime(public_path('css/dashboard-style.css')) }}">
 
 <style>
     .dashboard-wrap .scroll-box {
         height: auto !important;
+        max-height: 380px;
         overflow-y: auto;
         padding-right: 6px;
     }
+
+    .dashboard-wrap .panel.panel-fullscreen {
+        inset: 12px;
+        z-index: 1060;
+    }
+
+    .dashboard-wrap .panel.panel-fullscreen .scroll-box {
+        max-height: none;
+        height: auto !important;
+    }
+
+    .dashboard-wrap .panel-fullscreen-backdrop {
+        z-index: 1059;
+    }
+
+    .dashboard-wrap .panel-expand-btn {
+        background: #f1f5f9;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 30px;
+        cursor: pointer;
+    }
+
+    .dashboard-wrap .panel-expand-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .panel-header-flex {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .panel-header-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .inv-summary-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .inv-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 999px;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    .inv-pill-neutral { background: #f1f5f9; color: #334155; }
+    .inv-pill-green   { background: #dcfce7; color: #166534; }
+    .inv-pill-red     { background: #fee2e2; color: #991b1b; }
+    .inv-pill-amber   { background: #fef3c7; color: #92400e; }
+
+    /* ---- Warehouse Stock Value Cards ---- */
+    .wh-stock-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 12px;
+    }
+
+    .wh-stock-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px;
+        cursor: pointer;
+        transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    }
+
+    .wh-stock-card:hover {
+        box-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+        transform: translateY(-2px);
+        border-color: #cbd5e1;
+    }
+
+    .wh-stock-metrics {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .wh-stock-stat-label { font-size: 11px; color: #64748b; }
+    .wh-stock-stat-val { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .wh-stock-progress-wrap { margin-bottom: 10px; }
+
+    .wh-stock-progress-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+
+    .wh-stock-progress {
+        height: 8px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden;
+    }
+
+    .wh-stock-progress-bar {
+        height: 100%;
+        border-radius: 999px;
+        transition: width .3s ease;
+    }
+
+    .wh-stock-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
+
+    /* ---- Low Stock Items ---- */
+    .low-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .low-filter-bar .form-control {
+        flex: 1 1 170px;
+        min-width: 0;
+    }
+
+    .low-pill-group {
+        display: inline-flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .low-pill-btn {
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        cursor: pointer;
+        transition: .15s;
+    }
+
+    .low-pill-btn.active {
+        background: #0f172a;
+        border-color: #0f172a;
+        color: #fff;
+    }
+
+    .low-item-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+    }
+
+    .low-item-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    .low-item-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .low-item-title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .low-item-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+        word-break: break-word;
+    }
+
+    .low-item-code {
+        font-size: 10.5px;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+        padding: 1px 6px;
+        border-radius: 6px;
+    }
+
+    .low-progress-wrap {
+        margin-top: 5px;
+    }
+
+    .low-progress-text {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #64748b;
+        margin-bottom: 3px;
+    }
+
+    .low-progress {
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .low-progress-bar {
+        height: 100%;
+        border-radius: 999px;
+    }
+
+    .low-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* ---- Stock Movement Today ---- */
+    .mov-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(130px, 1fr) minmax(105px, .85fr) minmax(145px, 1.3fr) auto;
+        gap: 8px;
+        margin-bottom: 12px;
+        align-items: center;
+    }
+
+    .mov-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+    }
+
+    .mov-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .mov-body {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .mov-title-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 2px;
+    }
+
+    .mov-right {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .mov-qty {
+        font-size: 13.5px;
+        font-weight: 700;
+    }
+
+    .mov-date {
+        font-size: 11px;
+        color: #64748b;
+    }
+
+    /* ---- Recent Stock Transactions ---- */
+    .txn-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+        gap: 8px;
+        align-items: end;
+        margin-bottom: 14px;
+    }
+
+    .txn-filter-field label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 3px;
+    }
+
+    @media (min-width: 769px) {
+        .dashboard-wrap .txn-row .txn-meta-grid {
+            display: contents;
+        }
+    }
+
+    @media (max-width: 991px) {
+        .txn-filter-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .mov-filter-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (max-width: 768px) and (min-width: 577px) {
+        .dashboard-wrap .txn-row .txn-meta-grid {
+            display: contents;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .dashboard-wrap .panel.panel-fullscreen {
+            inset: 6px;
+        }
+
+        .txn-filter-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .txn-filter-search {
+            grid-column: 1 / -1;
+        }
+
+        .txn-filter-reset {
+            grid-column: 1 / -1;
+        }
+
+        .txn-filter-reset .btn {
+            width: 100%;
+        }
+
+        .mov-filter-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .mov-filter-search {
+            grid-column: 1 / -1;
+        }
+
+        .mov-filter-reset {
+            grid-column: 1 / -1;
+        }
+
+        .mov-filter-reset .btn {
+            width: 100%;
+        }
+
+        .low-item-actions {
+            width: 100%;
+            justify-content: space-between;
+            padding-top: 6px;
+            border-top: 1px dashed #e2e8f0;
+        }
+    }
 </style>
+@endsection
 @section('navbar-content')
     <div class="content-header">
         <div class="container-fluid">
@@ -39,20 +433,15 @@
         <div class="row g-3 mb-4">
             <div class="col-lg-6">
                 <div class="panel h-100">
-                    <div class="panel-header"><i class="bi bi-building"></i> Warehouse-wise Stock Value</div>
+                    <div class="panel-header"><i class="fas fa-warehouse"></i> Warehouse-wise Stock Value</div>
                     <div class="panel-body">
                         <div class="scroll-box" id="warehouseDistribution"></div>
-                    </div>
-                    <hr class="my-2">
-                    <div class="panel-header"><i class="bi bi-diagram-3"></i> Branch-wise Stock Value</div>
-                    <div class="panel-body">
-                        <div class="scroll-box" id="branchWiseDistribution"></div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-6">
                 <div class="panel h-100">
-                    <div class="panel-header"><i class="bi bi-briefcase"></i> Quick Actions</div>
+                    <div class="panel-header"><i class="fas fa-bolt"></i> Quick Actions</div>
                     <div class="panel-body">
                         <div class="scroll-box" id="quickActions"></div>
                     </div>
@@ -63,23 +452,57 @@
         <div class="row g-3 mb-4">
             <div class="col-lg-6">
                 <div class="panel h-100">
-                    <div class="panel-header"><i class="bi bi-exclamation-triangle"></i> Low Stock Items</div>
+                    <div class="panel-header panel-header-flex">
+                        <span class="panel-header-title"><i class="fas fa-exclamation-triangle text-warning"></i> Low Stock Items</span>
+                        <div class="inv-summary-badges" id="lowStockSummary"></div>
+                    </div>
                     <div class="panel-body">
+                        <div class="low-filter-bar">
+                            <input type="text" id="lowStockSearch" class="form-control form-control-sm" placeholder="Search low stock product...">
+                            <div class="low-pill-group" id="lowStockPills">
+                                <button type="button" class="low-pill-btn active" data-severity="all">All</button>
+                                <button type="button" class="low-pill-btn" data-severity="low">Low</button>
+                                <button type="button" class="low-pill-btn" data-severity="out">Out</button>
+                            </div>
+                        </div>
                         <div class="scroll-box" id="lowStockList"></div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-6">
                 <div class="panel h-100">
-                    <div class="panel-header">
-                        <i class="bi bi-arrow-left-right"></i>
-                        @if ($isAdmin)
-                            Stock Movement Today
-                        @else
-                            Stock Movement (Last 30 Days)
-                        @endif
+                    <div class="panel-header panel-header-flex">
+                        <span class="panel-header-title">
+                            <i class="fas fa-exchange-alt text-info"></i>
+                            @if ($isAdmin)
+                                Stock Movement Today
+                            @else
+                                Stock Movement (Last 30 Days)
+                            @endif
+                        </span>
+                        <div class="inv-summary-badges" id="movSummary"></div>
                     </div>
                     <div class="panel-body">
+                        <div class="mov-filter-grid" id="movFilterBar">
+                            @if ($isAdmin)
+                                <select id="movBranch" class="form-control form-control-sm">
+                                    <option value="">All Warehouses</option>
+                                </select>
+                            @endif
+                            <select id="movDirection" class="form-control form-control-sm">
+                                <option value="">All Types</option>
+                                <option value="in">Stock In</option>
+                                <option value="out">Stock Out</option>
+                            </select>
+                            <div class="mov-filter-search">
+                                <input type="text" id="movSearch" class="form-control form-control-sm" placeholder="Search product or voucher...">
+                            </div>
+                            <div class="mov-filter-reset">
+                                <button type="button" id="movResetBtn" class="btn btn-sm btn-outline-secondary" title="Reset filters">
+                                    <i class="fas fa-undo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
                         <div class="scroll-box" id="stockMovement"></div>
                     </div>
                 </div>
@@ -89,14 +512,17 @@
         <div class="row g-3">
             <div class="col-lg-12">
                 <div class="panel h-100" id="recentTxnPanel">
-                    <div class="panel-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-clock-history"></i> Recent Stock Transactions</span>
-                        <button type="button" class="panel-expand-btn" id="recentTxnExpandBtn" title="Open full page">
-                            <i class="fas fa-expand-arrows-alt"></i>
-                        </button>
+                    <div class="panel-header panel-header-flex">
+                        <span class="panel-header-title"><i class="fas fa-history text-primary"></i> Recent Stock Transactions</span>
+                        <div class="d-flex align-items-center flex-wrap" style="gap:8px;">
+                            <div class="inv-summary-badges" id="txnSummary"></div>
+                            <button type="button" class="panel-expand-btn" id="recentTxnExpandBtn" title="Open full page">
+                                <i class="fas fa-expand-arrows-alt"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="panel-body">
-                        <div class="scroll-box" id="recentTransactions"></div>
+                        <div id="recentTransactions"></div>
                     </div>
                 </div>
             </div>
@@ -126,10 +552,10 @@
                     <h5 class="modal-title" id="branchStockModalTitle">Stock Breakdown</h5>
                     <div>
                         <button type="button" id="branchStockPrintBtn" class="btn btn-sm btn-outline-secondary">
-                            <i class="bi bi-printer"></i> Print
+                            <i class="fas fa-print"></i> Print
                         </button>
                         <button type="button" id="branchStockExcelBtn" class="btn btn-sm btn-outline-success">
-                            <i class="bi bi-file-earmark-excel"></i> Excel
+                            <i class="fas fa-file-excel"></i> Excel
                         </button>
                         <button type="button" class="close" data-dismiss="modal"
                             style="margin-left:10px;">&times;</button>
@@ -148,19 +574,27 @@
         const isAdmin = @json($isAdmin);
         const API_BASE = '/api/store-dashboard';
 
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
         function metricCard({
             title,
             value,
-            sub,
+            sub = '',
             icon,
             theme,
             type
         }) {
             return `<div class="col-6 col-lg-3">
       <div class="metric-card card-${theme} kpi-clickable" style="cursor:pointer" data-kpi-type="${type}">
-        <div class="metric-top"><div class="metric-title">${title}</div><i class="bi ${icon} metric-icon fs-5"></i></div>
+        <div class="metric-top"><div class="metric-title">${title}</div><i class="${icon} metric-icon fs-5"></i></div>
         <div class="metric-value">${value}</div>
-        <div class="metric-sub">${sub}</div>
+        <div class="metric-sub">${sub ?? ''}</div>
       </div></div>`;
         }
 
@@ -189,11 +623,11 @@
                                     <li class="list-group-item d-flex justify-content-between align-items-center">
                                         <span>${r.title}</span><span class="text-muted small">${r.subtitle}</span>
                                     </li>`).join('')}</ul>` :
-                        `<div class="empty-state"><i class="bi bi-inbox"></i><p>No records found</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-inbox"></i><p>No records found</p></div>`;
                 })
                 .catch(() => {
                     document.getElementById('kpiDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -205,7 +639,7 @@
                     title: 'Total SKU',
                     value: k.total_sku,
                     sub: '৳ ' + Number(k.total_stock_value).toLocaleString(),
-                    icon: 'bi-box-seam',
+                    icon: 'fas fa-boxes',
                     theme: 'blue',
                     type: ''
                 }),
@@ -213,7 +647,7 @@
                     title: 'Stock In Today',
                     value: k.stock_in_today,
                     sub: 'Units received',
-                    icon: 'bi-box-arrow-in-down',
+                    icon: 'fas fa-arrow-circle-down',
                     theme: 'green',
                     type: 'stock_in_today'
                 }),
@@ -221,7 +655,7 @@
                     title: 'Stock Out Today',
                     value: k.stock_out_today,
                     sub: 'Units issued',
-                    icon: 'bi-box-arrow-up',
+                    icon: 'fas fa-arrow-circle-up',
                     theme: 'teal',
                     type: 'stock_out_today'
                 }),
@@ -229,7 +663,7 @@
                     title: 'Low Stock',
                     value: k.low_stock_count,
                     sub: 'Need reorder',
-                    icon: 'bi-exclamation-triangle',
+                    icon: 'fas fa-exclamation-triangle',
                     theme: 'purple',
                     type: 'low_stock'
                 }),
@@ -237,21 +671,23 @@
                     title: 'Out of Stock',
                     value: k.out_of_stock_count,
                     sub: '',
-                    icon: 'bi-x-circle',
+                    icon: 'fas fa-times-circle',
                     theme: 'red',
                     type: 'out_of_stock'
                 }),
                 metricCard({
                     title: 'Branches',
                     value: k.branchs,
-                    icon: 'bi-diagram-3',
+                    sub: 'Active branches',
+                    icon: 'fas fa-sitemap',
                     theme: 'indigo',
                     type: 'branches'
                 }),
                 metricCard({
                     title: 'Warehouses',
                     value: k.warehouses,
-                    icon: 'bi-building',
+                    sub: 'Active warehouses',
+                    icon: 'fas fa-warehouse',
                     theme: 'indigo',
                     type: 'warehouses'
                 }),
@@ -259,29 +695,47 @@
             bindKpiClicks();
         }).catch(() => {
             document.getElementById('primaryMetrics').innerHTML =
-                `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
+                `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
         });
 
-        /* ---- Point 2: Warehouse & Branch Distribution ---- */
-        function renderDistribution(containerId, apiPath, type) {
-            fetch(`${API_BASE}/${apiPath}`).then(r => r.json()).then(data => {
-                const box = document.getElementById(containerId);
-                box.innerHTML = data.length ? `<div class="dept-grid">${data.map(d => {
-            const color = d.present_percent >= 40 ? '#16a34a' : d.present_percent >= 15 ? '#f59e0b' : '#94a3b8';
-            return `<div class="dept-card dept-card-clickable" style="cursor:pointer" data-branch-id="${d.id}" data-type="${type}" title="${d.name}: ৳${Number(d.total).toLocaleString()}">
-                                <div class="dept-circle" style="background:conic-gradient(${color} ${d.present_percent}%, #e5e7eb ${d.present_percent}% 100%);">
-                                    <div class="dept-circle-inner">${d.present_percent}%</div>
-                                </div>
-                                <div class="dept-card-name">${d.name}</div>
-                                <div class="dept-card-sub">৳${Number(d.total).toLocaleString()}</div>
-                            </div>`;
-        }).join('')}</div>` :
-                    `<div class="empty-state"><i class="bi bi-building"></i><p>No data found</p></div>`;
+        /* ---- Point 2: Warehouse Distribution ---- */
+        function renderWarehouseDistribution() {
+            fetch(`${API_BASE}/warehouse-distribution`).then(r => r.json()).then(data => {
+                const box = document.getElementById('warehouseDistribution');
+                box.innerHTML = data.length ? `<div class="wh-stock-grid">${data.map(d => {
+                    const color = d.present_percent >= 40 ? '#16a34a' : d.present_percent >= 15 ? '#f59e0b' : '#94a3b8';
+                    return `<div class="wh-stock-card dept-card-clickable" data-branch-id="${d.id}" data-type="warehouse" title="${d.name}: ৳${Number(d.total).toLocaleString()}">
+                        <div class="wh-stock-metrics">
+                            <div>
+                                <div class="wh-stock-stat-label">Products / Qty</div>
+                                <div class="wh-stock-stat-val">${Number(d.product_count)} Products · ${Number(d.total_qty).toLocaleString()} Qty</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="wh-stock-stat-label">Stock Value</div>
+                                <div class="wh-stock-stat-val">৳${Number(d.total).toLocaleString()}</div>
+                            </div>
+                        </div>
+                        <div class="wh-stock-progress-wrap">
+                            <div class="wh-stock-progress-head">
+                                <span>Total Stock Share</span>
+                                <strong>${d.present_percent}%</strong>
+                            </div>
+                            <div class="wh-stock-progress">
+                                <div class="wh-stock-progress-bar" style="width:${d.present_percent}%;background:${color};"></div>
+                            </div>
+                        </div>
+                        <div class="wh-stock-name">
+                            <i class="fas fa-warehouse text-primary"></i>
+                            <span>${d.name}</span>
+                        </div>
+                    </div>`;
+                }).join('')}</div>` :
+                    `<div class="empty-state"><i class="fas fa-warehouse"></i><p>No data found</p></div>`;
 
-                bindBranchCardClicks(containerId);
+                bindBranchCardClicks('warehouseDistribution');
             }).catch(() => {
-                document.getElementById(containerId).innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load</p></div>`;
+                document.getElementById('warehouseDistribution').innerHTML =
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>`;
             });
         }
 
@@ -293,8 +747,7 @@
             });
         }
 
-        renderDistribution('warehouseDistribution', 'warehouse-distribution', 'warehouse');
-        renderDistribution('branchWiseDistribution', 'branch-distribution', 'branch');
+        renderWarehouseDistribution();
 
         let currentBranchRows = [];
         let filteredBranchRows = [];
@@ -323,7 +776,7 @@
 
                     if (!data.rows.length) {
                         document.getElementById('branchStockModalBody').innerHTML =
-                            `<div class="empty-state"><i class="bi bi-inbox"></i><p>No stock found</p></div>`;
+                            `<div class="empty-state"><i class="fas fa-inbox"></i><p>No stock found</p></div>`;
                         return;
                     }
 
@@ -331,7 +784,7 @@
                 })
                 .catch(() => {
                     document.getElementById('branchStockModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -372,7 +825,7 @@
 
             if (!filteredBranchRows.length) {
                 wrap.innerHTML =
-                    `<div class="empty-state"><i class="bi bi-search"></i><p>No matching products found</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-search"></i><p>No matching products found</p></div>`;
                 return;
             }
 
@@ -557,105 +1010,226 @@
         fetch(`${API_BASE}/quick-actions`).then(r => r.json()).then(actions => {
             document.getElementById('quickActions').innerHTML = actions.length ?
                 actions.map(a =>
-                    `<button class="quick-btn" type="button" onclick="location.href='${a.url}'"><i class="bi ${a.icon}"></i> ${a.label}</button>`
+                    `<button class="quick-btn" type="button" onclick="location.href='${a.url}'"><i class="${a.icon}"></i> ${a.label}</button>`
                 ).join('') :
-                `<div class="empty-state"><i class="bi bi-briefcase"></i><p>No actions available</p></div>`;
+                `<div class="empty-state"><i class="fas fa-bolt"></i><p>No actions available</p></div>`;
         }).catch(() => {
             document.getElementById('quickActions').innerHTML =
-                `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load</p></div>`;
+                `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>`;
         });
 
-        /* ---- Point 4: Low Stock Items ---- */
-        fetch(`${API_BASE}/low-stock-items`).then(r => r.json()).then(data => {
+        /* ---- Point 4: Low Stock Items (filterable, progress + Restock action) ---- */
+        let lowStockItemsCache = [];
+        let lowSeverityFilter = 'all';
+
+        function renderLowStockList() {
             const box = document.getElementById('lowStockList');
-            box.innerHTML = data.length ? data.map((i) => `
-                <div class="person-row">
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="avatar" style="background:${i.severity === 'out' ? '#ef4444' : '#f59e0b'}"><i class="bi bi-box-seam"></i></div>
-                        <div><div class="person-name">${i.name}</div><div class="person-sub">${i.sub}</div></div>
+            const summary = document.getElementById('lowStockSummary');
+            const q = (document.getElementById('lowStockSearch')?.value || '').trim().toLowerCase();
+
+            const lowCount = lowStockItemsCache.filter(i => i.severity === 'low').length;
+            const outCount = lowStockItemsCache.filter(i => i.severity === 'out').length;
+            summary.innerHTML = `
+                <span class="inv-pill inv-pill-amber">${lowCount} Low</span>
+                <span class="inv-pill inv-pill-red">${outCount} Out</span>
+            `;
+
+            const filtered = lowStockItemsCache.filter(i => {
+                if (lowSeverityFilter !== 'all' && i.severity !== lowSeverityFilter) return false;
+                if (q && !i.name.toLowerCase().includes(q) && !(i.code || '').toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                box.innerHTML = `<div class="empty-state"><i class="fas fa-check-circle text-success"></i><p>${lowStockItemsCache.length ? 'No matching low stock items' : 'No low stock items'}</p></div>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(i => {
+                const isOut = i.severity === 'out';
+                const accent = isOut ? '#dc2626' : '#d97706';
+                const badgeCls = isOut ? 'inv-pill-red' : 'inv-pill-amber';
+                const badgeLabel = isOut ? 'OUT' : 'LOW';
+                const pct = Number(i.percent || 0);
+
+                return `<div class="low-item-card">
+                    <div class="low-item-main">
+                        <div class="avatar" style="background:${accent}"><i class="fas fa-box-open"></i></div>
+                        <div class="low-item-info">
+                            <div class="low-item-title-row">
+                                <span class="low-item-name">${escHtml(i.name)}</span>
+                                ${i.code ? `<span class="low-item-code">${escHtml(i.code)}</span>` : ''}
+                            </div>
+                            <div class="low-progress-wrap">
+                                <div class="low-progress-text">
+                                    <span>Stock: <strong>${Number(i.qty).toLocaleString()}</strong> / Min: ${Number(i.low_stock).toLocaleString()}</span>
+                                    <span>${pct}%</span>
+                                </div>
+                                <div class="low-progress">
+                                    <div class="low-progress-bar" style="width:${pct}%;background:${accent};"></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>`).join('') :
-                `<div class="empty-state"><i class="bi bi-check-circle"></i><p>No low stock items</p></div>`;
+                    <div class="low-item-actions">
+                        <span class="inv-pill ${badgeCls}">${badgeLabel}</span>
+                        ${i.restock_url ? `<a href="${i.restock_url}" class="btn btn-xs btn-outline-primary"><i class="fas fa-plus"></i> Restock</a>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('lowStockSearch').addEventListener('input', renderLowStockList);
+        document.querySelectorAll('#lowStockPills .low-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#lowStockPills .low-pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                lowSeverityFilter = btn.dataset.severity;
+                renderLowStockList();
+            });
+        });
+
+        fetch(`${API_BASE}/low-stock-items`).then(r => r.json()).then(data => {
+            lowStockItemsCache = Array.isArray(data) ? data : [];
+            renderLowStockList();
         }).catch(() => {
             document.getElementById('lowStockList').innerHTML =
-                `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load</p></div>`;
+                `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>`;
         });
 
-        /* ---- Point 5: Stock Movement ---- */
-        function loadStockMovement(params = {}) {
-            const query = new URLSearchParams(params).toString();
+        /* ---- Point 5: Stock Movement (debounced search + direction + warehouse + voucher) ---- */
+        let movFilters = {
+            warehouse_id: '',
+            direction: '',
+            search: ''
+        };
+
+        function loadStockMovement() {
+            const query = new URLSearchParams(movFilters).toString();
+            const box = document.getElementById('stockMovement');
+            const summary = document.getElementById('movSummary');
+
             fetch(`${API_BASE}/stock-movement` + (query ? '?' + query : ''))
                 .then(r => r.json())
                 .then(data => {
-                    const box = document.getElementById('stockMovement');
-                    box.innerHTML = data.length ? data.map(s => {
-                            const color = s.direction === 'in' ? '#16a34a' : s.direction === 'out' ? '#dc2626' :
-                                '#94a3b8';
-                            const icon = s.direction === 'in' ? 'bi-arrow-down' : s.direction === 'out' ?
-                                'bi-arrow-up' : 'bi-arrow-left-right';
-                            return `<div class="person-row">
-                                <div class="d-flex align-items-center gap-2">
-                                    <div class="avatar" style="background:${color}"><i class="bi ${icon}"></i></div>
-                                    <div><div class="person-name">${s.product}</div><div class="person-sub">${s.status} - ${s.branch} - Qty: ${s.quantity}</div></div>
+                    const rows = Array.isArray(data) ? data : [];
+                    const totalIn = rows.filter(r => r.direction === 'in').reduce((s, r) => s + Number(r.quantity || 0), 0);
+                    const totalOut = rows.filter(r => r.direction === 'out').reduce((s, r) => s + Number(r.quantity || 0), 0);
+
+                    summary.innerHTML = `
+                        <span class="inv-pill inv-pill-neutral">${rows.length} Entries</span>
+                        <span class="inv-pill inv-pill-green">+${totalIn.toLocaleString()} In</span>
+                        <span class="inv-pill inv-pill-red">-${totalOut.toLocaleString()} Out</span>
+                    `;
+
+                    box.innerHTML = rows.length ? rows.map(s => {
+                        const isIn = s.direction === 'in';
+                        const isOut = s.direction === 'out';
+                        const color = isIn ? '#16a34a' : isOut ? '#dc2626' : '#64748b';
+                        const icon = isIn ? 'fas fa-arrow-down' : isOut ? 'fas fa-arrow-up' : 'fas fa-exchange-alt';
+                        const sign = isIn ? '+' : isOut ? '-' : '';
+                        const locText = s.warehouse && s.warehouse !== 'N/A' ? `${s.branch} (${s.warehouse})` : s.branch;
+
+                        return `<div class="mov-row">
+                            <div class="mov-left">
+                                <div class="avatar" style="background:${color}"><i class="${icon}"></i></div>
+                                <div class="mov-body">
+                                    <div class="mov-title-line">
+                                        <span class="person-name mb-0">${escHtml(s.product)}</span>
+                                        ${s.voucher && s.voucher !== '-' ? `<span class="txn-voucher"><i class="fas fa-receipt"></i> ${escHtml(s.voucher)}</span>` : ''}
+                                    </div>
+                                    <div class="person-sub">${escHtml(s.status)} · ${escHtml(locText)}</div>
                                 </div>
-                                <div class="text-muted small">${s.date}</div>
-                            </div>`;
-                        }).join('') :
-                        `<div class="empty-state"><i class="bi bi-inbox"></i><p>No movement found</p></div>`;
+                            </div>
+                            <div class="mov-right">
+                                <div class="mov-qty" style="color:${color}">${sign}${Number(s.quantity).toLocaleString()}</div>
+                                <div class="mov-date">${escHtml(s.date)}</div>
+                            </div>
+                        </div>`;
+                    }).join('') :
+                        `<div class="empty-state"><i class="fas fa-inbox"></i><p>No movement found</p></div>`;
                 })
                 .catch(() => {
                     document.getElementById('stockMovement').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>`;
                 });
         }
+
+        document.getElementById('movBranch')?.addEventListener('change', e => {
+            movFilters.warehouse_id = e.target.value;
+            loadStockMovement();
+        });
+        document.getElementById('movDirection').addEventListener('change', e => {
+            movFilters.direction = e.target.value;
+            loadStockMovement();
+        });
+        document.getElementById('movSearch').addEventListener('input', debounce(e => {
+            movFilters.search = e.target.value;
+            loadStockMovement();
+        }, 350));
+        document.getElementById('movResetBtn').addEventListener('click', () => {
+            movFilters = { warehouse_id: '', direction: '', search: '' };
+            if (document.getElementById('movBranch')) document.getElementById('movBranch').value = '';
+            document.getElementById('movDirection').value = '';
+            document.getElementById('movSearch').value = '';
+            loadStockMovement();
+        });
+
         loadStockMovement();
 
-        if (isAdmin) {
-            fetch(`${API_BASE}/warehouse-options`).then(r => r.json()).then(branches => {
-                const filterHtml = `<div class="d-flex gap-2 mb-2">
-                    <select id="movBranch" class="form-control form-control-sm">
-                        <option value="">All Branches</option>
-                        ${branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
-                    </select>
-                    <input type="text" id="movSearch" class="form-control form-control-sm" placeholder="Search product...">
-                </div>`;
-                document.getElementById('stockMovement').insertAdjacentHTML('beforebegin', filterHtml);
+        /* ---- Point 6: Recent Transactions -- labeled responsive filters + warehouse + mobile meta grid + working fullscreen ---- */
+        const defaultTxnFrom = '{{ Carbon\Carbon::now()->startOfMonth()->format('Y-m-d') }}';
+        const defaultTxnTo = '{{ Carbon\Carbon::now()->endOfMonth()->format('Y-m-d') }}';
 
-                const applyFilter = () => loadStockMovement({
-                    warehouse_id: document.getElementById('movBranch').value,
-                    search: document.getElementById('movSearch').value
-                });
-                document.getElementById('movBranch').addEventListener('change', applyFilter);
-                document.getElementById('movSearch').addEventListener('input', applyFilter);
-            }).catch(() => {});
-        }
-
-        /* ---- Point 6: Recent Transactions -- filter bar + fullscreen + responsive rows ---- */
         let txnFilters = {
-            from_date: '{{ Carbon\Carbon::now()->startOfMonth()->format('Y-m-d') }}',
-            to_date: '{{ Carbon\Carbon::now()->endOfMonth()->format('Y-m-d') }}',
+            from_date: defaultTxnFrom,
+            to_date: defaultTxnTo,
+            warehouse_id: '',
             type: '',
             search: ''
         };
 
         function renderTxnFilterBar() {
             return `
-                <div class="txn-filter-bar">
-                    <input type="date" id="txnFrom" class="form-control form-control-sm" value="${txnFilters.from_date}">
-                    <input type="date" id="txnTo" class="form-control form-control-sm" value="${txnFilters.to_date}">
-                    <select id="txnType" class="form-control form-control-sm">
-                        <option value="">All Types</option>
-                        <option value="in">Stock In</option>
-                        <option value="out">Stock Out</option>
-                    </select>
-                    <input type="text" id="txnSearch" class="form-control form-control-sm" placeholder="Search product or voucher no...">
+                <div class="txn-filter-grid">
+                    <div class="txn-filter-field">
+                        <label for="txnFrom">From Date</label>
+                        <input type="date" id="txnFrom" class="form-control form-control-sm" value="${txnFilters.from_date}">
+                    </div>
+                    <div class="txn-filter-field">
+                        <label for="txnTo">To Date</label>
+                        <input type="date" id="txnTo" class="form-control form-control-sm" value="${txnFilters.to_date}">
+                    </div>
+                    <div class="txn-filter-field">
+                        <label for="txnWarehouse">Warehouse</label>
+                        <select id="txnWarehouse" class="form-control form-control-sm">
+                            <option value="">All Warehouses</option>
+                        </select>
+                    </div>
+                    <div class="txn-filter-field">
+                        <label for="txnType">Type</label>
+                        <select id="txnType" class="form-control form-control-sm">
+                            <option value="">All Types</option>
+                            <option value="in">Stock In</option>
+                            <option value="out">Stock Out</option>
+                        </select>
+                    </div>
+                    <div class="txn-filter-field txn-filter-search">
+                        <label for="txnSearch">Search</label>
+                        <input type="text" id="txnSearch" class="form-control form-control-sm" placeholder="Product or voucher no...">
+                    </div>
+                    <div class="txn-filter-field txn-filter-reset">
+                        <button type="button" id="txnResetBtn" class="btn btn-sm btn-outline-secondary" title="Reset filters">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
+                    </div>
                 </div>`;
         }
 
         function loadRecentTransactions() {
             const box = document.getElementById('recentTransactions');
             box.innerHTML = renderTxnFilterBar() +
-                `<div id="txnListWrap"><div class="text-center text-muted py-3">Loading...</div></div>`;
+                `<div class="scroll-box" id="txnListWrap"><div class="text-center text-muted py-3">Loading...</div></div>`;
 
             document.getElementById('txnFrom').addEventListener('change', e => {
                 txnFilters.from_date = e.target.value;
@@ -665,6 +1239,10 @@
                 txnFilters.to_date = e.target.value;
                 fetchTxnList();
             });
+            document.getElementById('txnWarehouse').addEventListener('change', e => {
+                txnFilters.warehouse_id = e.target.value;
+                fetchTxnList();
+            });
             document.getElementById('txnType').addEventListener('change', e => {
                 txnFilters.type = e.target.value;
                 fetchTxnList();
@@ -672,7 +1250,22 @@
             document.getElementById('txnSearch').addEventListener('input', debounce(e => {
                 txnFilters.search = e.target.value;
                 fetchTxnList();
-            }, 400));
+            }, 350));
+            document.getElementById('txnResetBtn').addEventListener('click', () => {
+                txnFilters = {
+                    from_date: defaultTxnFrom,
+                    to_date: defaultTxnTo,
+                    warehouse_id: '',
+                    type: '',
+                    search: ''
+                };
+                document.getElementById('txnFrom').value = defaultTxnFrom;
+                document.getElementById('txnTo').value = defaultTxnTo;
+                document.getElementById('txnWarehouse').value = '';
+                document.getElementById('txnType').value = '';
+                document.getElementById('txnSearch').value = '';
+                fetchTxnList();
+            });
 
             fetchTxnList();
         }
@@ -688,14 +1281,25 @@
         function fetchTxnList() {
             const query = new URLSearchParams(txnFilters).toString();
             const wrap = document.getElementById('txnListWrap');
+            const summary = document.getElementById('txnSummary');
             wrap.innerHTML = `<div class="text-center text-muted py-3">Loading...</div>`;
 
             fetch(`${API_BASE}/recent-transactions?${query}`)
                 .then(r => r.json())
                 .then(data => {
-                    if (!data.length) {
+                    const rowsData = Array.isArray(data) ? data : [];
+                    const totalIn = rowsData.filter(t => t.direction === 'in').reduce((s, t) => s + Number(t.quantity || 0), 0);
+                    const totalOut = rowsData.filter(t => t.direction === 'out').reduce((s, t) => s + Number(t.quantity || 0), 0);
+
+                    summary.innerHTML = `
+                        <span class="inv-pill inv-pill-neutral">${rowsData.length} Entries</span>
+                        <span class="inv-pill inv-pill-green">+${totalIn.toLocaleString()} In</span>
+                        <span class="inv-pill inv-pill-red">-${totalOut.toLocaleString()} Out</span>
+                    `;
+
+                    if (!rowsData.length) {
                         wrap.innerHTML =
-                            `<div class="empty-state"><i class="bi bi-clock-history"></i><p>No transactions found</p></div>`;
+                            `<div class="empty-state"><i class="fas fa-history"></i><p>No transactions found</p></div>`;
                         return;
                     }
 
@@ -703,38 +1307,41 @@
                         <div class="txn-table-header">
                             <div></div>
                             <div>Product</div>
-                            <div>Branch</div>
+                            <div>Branch / Warehouse</div>
                             <div style="text-align:right">Qty</div>
                             <div style="text-align:right">Date</div>
                         </div>`;
 
-                    const rows = data.map(t => {
-                        const color = t.direction === 'in' ? '#16a34a' : t.direction === 'out' ? '#dc2626' :
-                            '#94a3b8';
-                        const icon = t.direction === 'in' ? 'bi-arrow-down' : t.direction === 'out' ?
-                            'bi-arrow-up' : 'bi-arrow-left-right';
-                        const qtySign = t.direction === 'in' ? '+' : t.direction === 'out' ? '-' : '';
+                    const rows = rowsData.map(t => {
+                        const isIn = t.direction === 'in';
+                        const isOut = t.direction === 'out';
+                        const color = isIn ? '#16a34a' : isOut ? '#dc2626' : '#64748b';
+                        const icon = isIn ? 'fas fa-arrow-down' : isOut ? 'fas fa-arrow-up' : 'fas fa-exchange-alt';
+                        const qtySign = isIn ? '+' : isOut ? '-' : '';
+                        const branchWh = t.warehouse && t.warehouse !== 'N/A' ? `${t.branch} · ${t.warehouse}` : t.branch;
 
                         return `
                             <div class="txn-row">
                                 <div class="txn-top">
-                                    <div class="txn-icon" style="background:${color}"><i class="bi ${icon}"></i></div>
+                                    <div class="txn-icon" style="background:${color}"><i class="${icon}"></i></div>
                                     <div style="min-width:0; flex:1">
-                                        <div class="txn-title">${t.title}</div>
+                                        <div class="txn-title">${escHtml(t.title)}</div>
                                         <div class="txn-sub">
-                                            <span>${t.status}</span>
-                                            <span class="txn-voucher"><i class="bi bi-receipt"></i> ${t.voucher}</span>
+                                            <span>${escHtml(t.status)}</span>
+                                            <span class="txn-voucher"><i class="fas fa-receipt"></i> ${escHtml(t.voucher)}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="txn-branch">
-                                    <span class="txn-field-label">Branch</span>${t.branch}
-                                </div>
-                                <div class="txn-qty" style="color:${color}">
-                                    <span class="txn-field-label">Quantity</span>${qtySign}${t.quantity}
-                                </div>
-                                <div class="txn-date">
-                                    <span class="txn-field-label">Date</span>${t.date}
+                                <div class="txn-meta-grid">
+                                    <div class="txn-branch" title="${escHtml(branchWh)}">
+                                        <span class="txn-field-label">Branch / Warehouse</span>${escHtml(branchWh)}
+                                    </div>
+                                    <div class="txn-qty" style="color:${color}">
+                                        <span class="txn-field-label">Quantity</span>${qtySign}${Number(t.quantity).toLocaleString()}
+                                    </div>
+                                    <div class="txn-date">
+                                        <span class="txn-field-label">Date</span>${escHtml(t.date)}
+                                    </div>
                                 </div>
                             </div>`;
                     }).join('');
@@ -743,13 +1350,26 @@
                 })
                 .catch(() => {
                     wrap.innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load</p></div>`;
                 });
         }
 
         loadRecentTransactions();
 
-        // Generic fullscreen toggle (reusable pattern for any panel)
+        // Populate shared Warehouse dropdowns (Stock Movement + Recent Transactions)
+        fetch(`${API_BASE}/warehouse-options`).then(r => r.json()).then(warehouses => {
+            if (!Array.isArray(warehouses)) return;
+            const optsHtml = `<option value="">All Warehouses</option>` +
+                warehouses.map(w => `<option value="${w.id}">${escHtml(w.name)}</option>`).join('');
+
+            const movSelect = document.getElementById('movBranch');
+            if (movSelect) movSelect.innerHTML = optsHtml;
+
+            const txnSelect = document.getElementById('txnWarehouse');
+            if (txnSelect) txnSelect.innerHTML = optsHtml;
+        }).catch(() => {});
+
+        // Generic fullscreen toggle (FontAwesome 5 icons matching loaded CSS)
         let txnFullscreenBackdrop = null;
 
         document.getElementById('recentTxnExpandBtn').addEventListener('click', function() {
@@ -760,14 +1380,14 @@
                 panel.classList.remove('panel-fullscreen');
                 txnFullscreenBackdrop?.remove();
                 txnFullscreenBackdrop = null;
-                this.querySelector('i').className = 'bi bi-arrows-fullscreen';
+                this.querySelector('i').className = 'fas fa-expand-arrows-alt';
                 this.title = 'Open full page';
             } else {
                 panel.classList.add('panel-fullscreen');
                 txnFullscreenBackdrop = document.createElement('div');
                 txnFullscreenBackdrop.className = 'panel-fullscreen-backdrop';
                 document.body.appendChild(txnFullscreenBackdrop);
-                this.querySelector('i').className = 'bi bi-fullscreen-exit';
+                this.querySelector('i').className = 'fas fa-compress-arrows-alt';
                 this.title = 'Exit full page';
 
                 txnFullscreenBackdrop.addEventListener('click', () => this.click());

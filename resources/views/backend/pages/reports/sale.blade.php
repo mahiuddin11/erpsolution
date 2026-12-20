@@ -170,6 +170,7 @@
         // PHP static calculation ignoring skipped types
         $totalQty = 0;
         $totalAmount = 0;
+        $totalDiscount = 0;
         $actualSalesCount = 0;
 
         foreach ($rows as $item) {
@@ -183,10 +184,12 @@
             if ($validDetails->isNotEmpty()) {
                 $totalQty += $validDetails->sum('qty');
                 $totalAmount += $validDetails->sum('price');
+                $totalDiscount += (float) ($item->discount ?? 0);
                 $actualSalesCount++;
             }
         }
         $totalSales = $actualSalesCount;
+        $totalNet = $totalAmount - $totalDiscount;
 
         // DB theke sob employee/user der niye asha hocche Sales Rep filter er jonno
         $allEmployees = class_exists('\App\Models\User') ? \App\Models\User::all() : collect();
@@ -354,13 +357,15 @@
                                     <th>Sales Rep</th>
                                     <th>Customer</th>
                                     <th>Product</th>
+                                    <th>Type</th>
                                     <th class="col-qty text-right">Qty</th>
                                     <th class="text-right">Rate</th>
                                     <th class="text-right">Total Price</th>
                                     @if ($isAdmin)
                                         <th class="col-grand-total text-right">Grand Total</th>
                                     @endif
-                                    <th>Type</th>
+                                    <th class="text-right">Discount</th>
+                                    <th class="text-right">Net Amount</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -395,6 +400,8 @@
 
                                             $groupQty = $detailsGroup->sum('qty');
                                             $groupTotal = $detailsGroup->sum('price');
+                                            $groupDiscount = (float) ($item->discount ?? 0);
+                                            $groupNet = $groupTotal - $groupDiscount;
 
                                             $purchaseTypeLabel = ucfirst($type ?: '-');
 
@@ -422,6 +429,7 @@
                                             <td>{{ $salesRepName }}</td>
                                             <td>{{ optional($item->customer)->account_name ?? '' }}</td>
                                             <td>{!! $productNames !!}</td>
+                                            <td>{{ $purchaseTypeLabel }}</td>
                                             <td class="col-qty text-right font-weight-bold"
                                                 data-order="{{ $groupQty }}">{!! $qtys !!}</td>
                                             <td class="text-right">{!! $rates !!}</td>
@@ -430,7 +438,10 @@
                                                 <td class="col-grand-total text-right" data-order="{{ $groupTotal }}">
                                                     {{ number_format($groupTotal, 2) }}</td>
                                             @endif
-                                            <td>{{ $purchaseTypeLabel }}</td>
+                                            <td class="text-right" data-order="{{ $groupDiscount }}">
+                                                {{ number_format($groupDiscount, 2) }}</td>
+                                            <td class="text-right" data-order="{{ $groupNet }}">
+                                                {{ number_format($groupNet, 2) }}</td>
                                         </tr>
                                     @endforeach
                                 @endforeach
@@ -445,13 +456,15 @@
                                     <th></th>
                                     <th></th>
                                     <th class="text-right">Total</th>
+                                    <th></th>
                                     <th class="col-qty text-right">{{ $totalQty }}</th>
                                     <th></th>
                                     <th></th>
                                     @if ($isAdmin)
                                         <th class="col-grand-total text-right">{{ number_format($totalAmount, 0) }}</th>
                                     @endif
-                                    <th></th>
+                                    <th class="text-right">{{ number_format($totalDiscount, 2) }}</th>
+                                    <th class="text-right">{{ number_format($totalNet, 2) }}</th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -673,6 +686,91 @@
             setTimeout(() => window.print(), 150);
         }
 
+        // function exportSalesToExcel() {
+        //     const table = $('#salesSummaryTable').DataTable();
+        //     const heads = [];
+        //     const numeric = [];
+
+        //     $('#salesSummaryTable thead th').each(function() {
+        //         heads.push($(this).text().trim());
+        //         numeric.push($(this).hasClass('text-right'));
+        //     });
+
+        //     // একটা sale-এ multiple product থাকলে blade-এ এক cell-এ <hr> দিয়ে stacked থাকে।
+        //     // Excel-এ ওইভাবে এক cell-এ রাখলে quantity গুলো text হয়ে একসাথে merge হয়ে যায়।
+        //     // তাই Excel-এ এক product = এক row (sale-এর info repeat হবে, quantity আসল number হবে)।
+        //     const idxProduct = heads.indexOf('Product');
+        //     const idxQty = heads.indexOf('Qty');
+        //     const idxRate = heads.indexOf('Rate');
+        //     const idxTotal = heads.indexOf('Total Price');
+        //     const idxGrand = heads.indexOf('Grand Total'); // admin ছাড়া -1
+        //     const idxDiscount = heads.indexOf('Discount');
+        //     const idxNet = heads.indexOf('Net Amount');
+        //     const multiCols = [idxProduct, idxQty, idxRate, idxTotal].filter(i => i >= 0);
+
+        //     const splitCell = function(html) {
+        //         return $('<div>').html(html.replace(/<hr[^>]*>|<br[^>]*>/gi, '\n')).text()
+        //             .split('\n').map(s => s.trim());
+        //     };
+
+        //     const toNumberOrText = function(text, isNumeric) {
+        //         if (isNumeric) {
+        //             const n = parseFloat(String(text).replace(/,/g, ''));
+        //             return isNaN(n) ? text : n;
+        //         }
+        //         return text;
+        //     };
+
+        //     const data = [heads];
+        //     table.rows({
+        //         search: 'applied',
+        //         order: 'applied'
+        //     }).every(function() {
+        //         const cells = [];
+        //         $(this.node()).children('td').each(function() {
+        //             cells.push($(this).html());
+        //         });
+
+        //         const split = {};
+        //         multiCols.forEach(i => {
+        //             split[i] = splitCell(cells[i]);
+        //         });
+        //         const count = Math.max(...multiCols.map(i => split[i].length), 1);
+
+        //         for (let j = 0; j < count; j++) {
+        //             const row = [];
+        //             for (let i = 0; i < heads.length; i++) {
+        //                 if (i === idxGrand || i === idxDiscount || i === idxNet) {
+        //                     // Group total / Discount / Net শুধু প্রথম product row-এ, বাকিগুলো blank — নাহলে SUM করলে double count হবে
+        //                     row.push(j === 0 ? toNumberOrText(cellText(cells[i]), numeric[i]) : '');
+        //                 } else if (multiCols.includes(i)) {
+        //                     row.push(toNumberOrText(split[i][j] ?? '', numeric[i]));
+        //                 } else {
+        //                     row.push(toNumberOrText(cellText(cells[i]), numeric[i]));
+        //                 }
+        //             }
+        //             data.push(row);
+        //         }
+        //     });
+
+        //     const footRow = [];
+        //     $('#salesSummaryTable tfoot th').each(function(i) {
+        //         let text = $(this).text().trim();
+        //         if (numeric[i]) {
+        //             let n = parseFloat(text.replace(/,/g, ''));
+        //             footRow.push(isNaN(n) ? text : n);
+        //         } else {
+        //             footRow.push(text);
+        //         }
+        //     });
+        //     data.push(footRow);
+
+        //     const ws = XLSX.utils.aoa_to_sheet(data);
+        //     const wb = XLSX.utils.book_new();
+        //     XLSX.utils.book_append_sheet(wb, ws, 'Sales Reports');
+        //     XLSX.writeFile(wb, `sales-summary-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        // }
+
         function exportSalesToExcel() {
             const table = $('#salesSummaryTable').DataTable();
             const heads = [];
@@ -683,24 +781,84 @@
                 numeric.push($(this).hasClass('text-right'));
             });
 
+            // একটা sale-এ multiple product থাকলে blade-এ এক cell-এ <hr> দিয়ে stacked থাকে।
+            // Excel-এ ওইভাবে এক cell-এ রাখলে quantity গুলো text হয়ে একসাথে merge হয়ে যায়।
+            // তাই Excel-এ এক product = এক row (sale-এর info repeat হবে, quantity আসল number হবে)।
+            const idxProduct = heads.indexOf('Product');
+            const idxQty = heads.indexOf('Qty');
+            const idxRate = heads.indexOf('Rate');
+            const idxTotal = heads.indexOf('Total Price');
+            const idxGrand = heads.indexOf('Grand Total'); // admin ছাড়া -1
+            const idxDiscount = heads.indexOf('Discount');
+            const idxNet = heads.indexOf('Net Amount');
+            const multiCols = [idxProduct, idxQty, idxRate, idxTotal].filter(i => i >= 0);
+
+            const splitCell = function(html) {
+                return $('<div>').html(html.replace(/<hr[^>]*>|<br[^>]*>/gi, '\n')).text()
+                    .split('\n').map(s => s.trim());
+            };
+
+            const toNumberOrText = function(text, isNumeric) {
+                if (isNumeric) {
+                    const n = parseFloat(String(text).replace(/,/g, ''));
+                    return isNaN(n) ? text : n;
+                }
+                return text;
+            };
+
             const data = [heads];
+            const merges = [];
             table.rows({
                 search: 'applied',
                 order: 'applied'
             }).every(function() {
-                const row = [];
-                $(this.node()).children('td').each(function(i) {
-                    let html = $(this).html();
-                    let text = $('<div>').html(html.replace(/<hr[^>]*>|<br[^>]*>/gi, '\n')).text().trim();
-
-                    if (numeric[i] && !text.includes('\n')) {
-                        let n = parseFloat(text.replace(/,/g, ''));
-                        row.push(isNaN(n) ? text : n);
-                    } else {
-                        row.push(text);
-                    }
+                const cells = [];
+                $(this.node()).children('td').each(function() {
+                    cells.push($(this).html());
                 });
-                data.push(row);
+
+                const split = {};
+                multiCols.forEach(i => {
+                    split[i] = splitCell(cells[i]);
+                });
+                const count = Math.max(...multiCols.map(i => split[i].length), 1);
+                const firstRowIndex = data.length;
+
+                for (let j = 0; j < count; j++) {
+                    const row = [];
+                    for (let i = 0; i < heads.length; i++) {
+                        if (i === idxGrand || i === idxDiscount || i === idxNet) {
+                            // Group total / Discount / Net শুধু প্রথম product row-এ, বাকিগুলো blank — নাহলে SUM করলে double count হবে
+                            row.push(j === 0 ? toNumberOrText(cellText(cells[i]), numeric[i]) : '');
+                        } else if (multiCols.includes(i)) {
+                            row.push(toNumberOrText(split[i][j] ?? '', numeric[i]));
+                        } else {
+                            row.push(toNumberOrText(cellText(cells[i]), numeric[i]));
+                        }
+                    }
+                    data.push(row);
+                }
+
+                // একই invoice-এর একাধিক product row থাকলে invoice-level সব column
+                // (SL, Date, Invoice, Branch, Warehouse, Sales Rep, Customer, Type,
+                // Grand Total, Discount, Net Amount) vertically merge হবে — শুধু
+                // Product / Qty / Rate / Total Price আলাদা row-এ থাকবে, report clean দেখাবে।
+                if (count > 1) {
+                    for (let ci = 0; ci < heads.length; ci++) {
+                        if (!multiCols.includes(ci)) {
+                            merges.push({
+                                s: {
+                                    r: firstRowIndex,
+                                    c: ci
+                                },
+                                e: {
+                                    r: firstRowIndex + count - 1,
+                                    c: ci
+                                }
+                            });
+                        }
+                    }
+                }
             });
 
             const footRow = [];
@@ -716,8 +874,9 @@
             data.push(footRow);
 
             const ws = XLSX.utils.aoa_to_sheet(data);
+            if (merges.length > 0) ws['!merges'] = merges;
             const wb = XLSX.utils.book_new();
-            // XLSX.utils.book_append_sheet(wb, ws, 'Sales Reports');
+            XLSX.utils.book_append_sheet(wb, ws, 'Sales Reports');
             XLSX.writeFile(wb, `sales-summary-${new Date().toISOString().slice(0, 10)}.xlsx`);
         }
     </script>

@@ -64,32 +64,17 @@
                                 <label>Invoice Number :</label>
                                 <input type="text" name="invoice_no"
                                     style="padding: 5px; font-weight: bold; width: 100%;" class=" form-control"
-                                    id="invoice_no" value="{{ $invoice_no }}" oninput="removeSpaces(this)">
+                                    id="invoice_no" value="{{ $invoice_no }}" readonly>
                             </div>
 
 
                             <div class="col-md-4 mb-3">
                                 <label>Date:</label>
-                                <div class="input-group date" id="reservationdate" data-target-input="nearest">
-                                    <input type="text" id="date" name="date" data-toggle="datetimepicker"
-                                        value="{{ date('Y-m-d') }}" class="form-control datetimepicker-input"
-                                        data-target="#reservationdate" />
-                                    <div class="input-group-append" data-target="#reservationdate"
-                                        data-toggle="datetimepicker">
-                                        <div class="input-group-text"><i class="fa fa-calendar"></i></div>
-                                    </div>
-                                </div>
+                                <input type="date" id="date" name="date" value="{{ date('Y-m-d') }}"
+                                    class="form-control" />
                                 <span class=" error text-red text-bold"></span>
                             </div>
 
-                        </div>
-                        <div class="row justify-content-center">
-                            <div class="col-md-6 mb-3 d-none" id="purchasevoucher">
-                                <label for="validationCustom01" class="lebel_name">:</label>
-                                <select class="form-control select2 prvoucher">
-                                </select>
-                                <span class="error text-red text-bold"></span>
-                            </div>
                         </div>
                     </div>
                     <!-- /.card-body -->
@@ -100,8 +85,8 @@
                                     <th colspan="8">Journal Voucher</th>
                                 </tr>
                                 <tr>
-                                    <td width="50%"><strong>Account Name </strong></td>
-                                    <td width="10%"><strong>Invoice</strong></td>
+                                    <td width="45%"><strong>Account Name </strong></td>
+                                    <td width="15%"><strong>Invoice</strong></td>
                                     <td width="15%"><strong>Debit</strong></td>
                                     <td width="15%"><strong>Credit</strong></td>
                                     <td width="10%"><strong>Action</strong></td>
@@ -164,16 +149,23 @@
 @endsection
 @section('scripts')
     <script>
-        function removeSpaces(input) {
-            input.value = input.value.replace(/\s+/g, '');
-        }
-
-
         $(document).on('click', '.remove_item', function() {
-            if (confirm('Are You Sure')) {
-                $(this).closest('tr').remove();
-                totalAmount();
-            }
+            let row = $(this).closest('tr');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'This line will be removed.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, remove it',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    row.remove();
+                    totalAmount();
+                    renderInvoiceOptions
+                        (); // [JV FIX 2026-11-28] remove করলে freed amount আবার dropdown-এ আসবে
+                }
+            });
         })
         $(document).on("input", 'input[name="debit[]"],input[name="credit[]"]', function() {
             totalAmount();
@@ -215,6 +207,26 @@
                 $('#debit').closest('td').find('.error').text('');
             }
 
+            let enteredAmount = Number(debit ? debit : credit);
+            if (isNaN(enteredAmount) || enteredAmount <= 0) {
+                $('#credit').closest('td').find('.error').text('Amount must be greater than zero');
+                $('#debit').closest('td').find('.error').text('Amount must be greater than zero');
+                return false;
+            }
+
+            // [JV FIX 2026-11-28] select করা invoice-র remaining due-র বেশি amount দেওয়া যাবে না (partial amount allowed, over-allocation নয়)
+            if (payment_invoice) {
+                let selected = currentInvoices.find(inv => inv.invoice === payment_invoice);
+                if (selected) {
+                    let remaining = parseFloat(selected.amount) - allocatedForInvoice(payment_invoice);
+                    if (enteredAmount > remaining + 0.01) {
+                        alertMessage.error('Amount exceeds remaining due (' + remaining.toFixed(2) + ') for ' +
+                            payment_invoice);
+                        return false;
+                    }
+                }
+            }
+
             let html = `<tr>
 
 <td>
@@ -234,7 +246,7 @@
   </div>
 
   <div class="d-none">
-    <select name="branch_id[]" class="form-control select2 form-control-sm branch-section " style="min-width: 150px;">
+    <select name="branch_id[]" class="form-control select2 form-control-sm branch-section " style="min-width: 150px;" disabled>
       <option value="">Select Branch</option>
       @foreach ($branches as $branch)
         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -243,7 +255,7 @@
   </div>
 
   <div class="d-none">
-    <select name="project_id[]" class="form-control select2 form-control-sm project-section " style="min-width: 150px;">
+    <select name="project_id[]" class="form-control select2 form-control-sm project-section " style="min-width: 150px;" disabled>
       <option value="">Select Project</option>
       @foreach ($projects as $project)
         <option value="{{ $project->id }}">{{ $project->name }}</option>
@@ -273,20 +285,15 @@
                 theme: 'bootstrap4', // Optional, depends on your theme
                 width: '100%'
             });
-            $('#account_id').select2().val(null);
-            $('#credit').val('');
-            $('#debit').val('');
+            // [JV FIX 2026-11-28] একই account-এর আরেকটা invoice add করার জন্য account select-টা রেখে দাও, শুধু invoice dropdown refresh করো (remaining due সহ)
+            $('select[name="type"]').val('DR');
+            $('#credit').prop('disabled', true).val('');
+            $('#debit').prop('disabled', false).val('');
             $('#showamount').html('');
-            $('#payment-options-container').html("");
+            renderInvoiceOptions();
 
             totalAmount();
 
-        })
-
-        $(document).on('click', '#add_item', function() {
-            if (confirm('Are You Sure')) {
-                $(this).closest('tr').remove();
-            }
         })
 
         $('#main-table').on('change', '.cost_center_type', function() {
@@ -294,13 +301,18 @@
             let row = $(this).closest('td');
 
             if (type === 'branch') {
-                row.find('.branch-section').closest("div").removeClass('d-none').prop('disabled', false);
-                row.find('.project-section').closest("div").addClass('d-none').prop('disabled', true);
+                row.find('.branch-section').closest("div").removeClass('d-none');
+                row.find('.branch-section').prop('disabled', false);
+                row.find('.project-section').closest("div").addClass('d-none');
+                row.find('.project-section').prop('disabled', true).val('');
             } else if (type === 'project') {
-                row.find('.project-section').closest("div").removeClass('d-none').prop('disabled', false);
-                row.find('.branch-section').closest("div").addClass('d-none').prop('disabled', true);
+                row.find('.project-section').closest("div").removeClass('d-none');
+                row.find('.project-section').prop('disabled', false);
+                row.find('.branch-section').closest("div").addClass('d-none');
+                row.find('.branch-section').prop('disabled', true).val('');
             } else {
-                row.find('.branch-section, .project-section').addClass('d-none').prop('disabled', true);
+                row.find('.branch-section, .project-section').closest("div").addClass('d-none');
+                row.find('.branch-section, .project-section').prop('disabled', true).val('');
             }
         });
 
@@ -316,57 +328,10 @@
             }
         });
 
-        function getSubCat(catId) {
-            $.ajax({
-                url: "/admin/getSubCategory/", // path to function
-                method: "GET",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    catId: catId
-                },
-                success: function(val) {
-                    $("#showsubhead").html(val);
-                },
-                error: function() {
-                    alert('Error while request..');
-                }
-            });
-        }
-
-        function getAccountBalance(account_id) {
-            $.ajax({
-                url: "/admin/getAccountBalance/", // path to function
-                method: "GET",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    account_id: account_id
-                },
-                success: function(val) {
-                    let totalamount = 0;
-                    $.each($("input[name='amount[]']"), function() {
-                        amount = Number($(this).val());
-                        totalamount += amount;
-                    });
-                    alert(totalamount);
-                    let newamount = val - totalamount
-                    $("#showamount").html('<span>Cureent Balance : ' + newamount + '</span>');
-                    $("#showamount").attr('data-id', newamount);
-                    $("#currentBalance").val(newamount);
-
-                },
-                error: function() {
-                    // alert('Error while request..');
-                    alertMessage.error('Error while request..');
-
-                }
-            });
-        }
-
         $(document).on('click', '#getsubmit', function(e) {
             e.preventDefault();
             let creditamount = 0;
             let debitamount = 0;
-            // let hasError = false;
 
             $('input[name="credit[]"]').each(function() {
                 creditamount += Number($(this).val());
@@ -376,58 +341,89 @@
                 debitamount += Number($(this).val());
             })
 
-            // Cost Center mandatory check
-            // $('#main-table tr').each(function() {
-            //     let $costCenterType = $(this).find('select.cost_center_type');
-            //     if ($costCenterType.length) {
-            //         let type = $costCenterType.val();
-            //         if (!type) {
-            //             $(this).find('.cost-center-error').text('Cost Center is required');
-            //             hasError = true;
-            //         } else {
-            //             $(this).find('.cost-center-error').text('');
-            //             let $target = type === 'branch' ? $(this).find('.branch-section') : $(this).find(
-            //                 '.project-section');
-            //             if (!$target.val()) {
-            //                 $(this).find('.cost-center-error').text(type === 'branch' ?
-            //                     'Branch is required' : 'Project is required');
-            //                 hasError = true;
-            //             }
-            //         }
-            //     }
-            // });
+            // Cost Center is optional, but if a type is chosen its Branch/Project must be selected
+            let costCenterError = false;
+            $('#main-table tr').each(function() {
+                let $type = $(this).find('select.cost_center_type');
+                if ($type.length) {
+                    let type = $type.val();
+                    if (type) {
+                        let $target = type === 'branch' ? $(this).find('.branch-section') : $(this).find(
+                            '.project-section');
+                        if (!$target.val()) {
+                            $(this).find('.cost-center-error').text(type === 'branch' ?
+                                'Branch is required' : 'Project is required');
+                            costCenterError = true;
+                        } else {
+                            $(this).find('.cost-center-error').text('');
+                        }
+                    }
+                }
+            });
 
-            // if (hasError) {
-            //     alert('Please select Cost Center (Branch/Project) for all rows');
-            //     return false;
-            // }
-
+            if (costCenterError) {
+                alertMessage.error('Please select Branch / Project for the lines where Cost Center is chosen');
+                return false;
+            }
 
             if (creditamount != debitamount) {
-                alert('Debit and Credit Amount Not Same');
+                alertMessage.error('Debit and Credit Amount Not Same');
             } else {
                 $('#getform').submit();
             }
         })
 
-        function cehckBalance(amount) {
+        // [JV FIX 2026-11-28] এক account-এর against-এ multiple invoice + partial amount (Payment/Receive Voucher-এর মতো)
+        let currentInvoices = []; // account select করলে আসা invoice-গুলো (full due সহ)
 
-            var reminingAmount = $("#showamount").attr('data-id');
-
-            if (reminingAmount == undefined) {
-                $("#amount").val('');
-                // alert('Please select Account Name*')
-                alertMessage.error('Please select Account Name*');
-
-            }
-
-            if (reminingAmount < parseFloat(amount)) {
-                // lert('Opps !! Your desired amount of money is not in the Account...');
-                alertMessage.error('Your desired amount of money is not in the Account...');
-
-                $("#amount").val('');
-            }
+        // এই invoice-তে form-এ already কত allocate করা হয়েছে (added line গুলো থেকে)
+        function allocatedForInvoice(inv) {
+            let total = 0;
+            $('#main-table tr').each(function() {
+                let rowInv = $(this).find('input[name="payment_invoice[]"]').val();
+                if (rowInv === inv) {
+                    total += Number($(this).find('input[name="debit[]"]').val() || 0) +
+                        Number($(this).find('input[name="credit[]"]').val() || 0);
+                }
+            });
+            return total;
         }
+
+        // dropdown rebuild করো — remaining due দেখাবে, fully allocated invoice hide করবে
+        function renderInvoiceOptions() {
+            if (!currentInvoices.length) {
+                $('#payment-options-container').html("");
+                return;
+            }
+            let options = '<option value="">Select Invoice</option>';
+            currentInvoices.forEach(function(invoice) {
+                let remaining = parseFloat(invoice.amount) - allocatedForInvoice(invoice.invoice);
+                if (remaining > 0.01) {
+                    options +=
+                        `<option value="${invoice.invoice}" data-amount="${remaining.toFixed(2)}">${invoice.invoice} (${remaining.toFixed(2)}) ${invoice.date}</option>`;
+                }
+            });
+            $('#payment-options-container').html(`
+               <select class="form-control select2" id="payment_invoice">
+                   ${options}
+               </select>
+           `);
+            $('#payment_invoice').select2({
+                theme: 'bootstrap4',
+                width: '100%'
+            });
+        }
+
+        // [JV FIX 2026-11-28] Invoice select করলে amount auto-fill হবে (Payment/Receive Voucher-এর মতো) — user চাইলে change করতে পারবে
+        $(document).on('change', '#payment_invoice', function() {
+            let amount = parseFloat($(this).find('option:selected').attr('data-amount')) || 0;
+            if (!amount || amount <= 0) return;
+            if ($('select[name="type"]').val() === 'CR') {
+                $('#credit').val(amount.toFixed(2));
+            } else {
+                $('#debit').val(amount.toFixed(2));
+            }
+        });
 
         $(document).ready(function() {
             $('#account_id').change(function() {
@@ -441,23 +437,15 @@
                         url: '{{ route('settings.dabit.voucher.checkBillByBill') }}', // Route to check bill-by-bill flag
                         type: 'GET',
                         data: {
-                            account_id: accountId
+                            account_id: accountId,
+                            context: 'journal' // [JV FIX 2026-11-28] Journal থেকে call করলে advance DV-ও আসবে
                         },
                         success: function(response) {
                             if (response.bill_by_bill) {
-                                // Show payment options
-                                $('#payment-options-container').html(`
-                                   <select class="form-control select2" id="payment_invoice">
-                                       <option value="">Select Invoice</option>
-                                       ${response.payment_invoices.map(invoice => `<option value="${invoice.invoice}">${invoice.invoice} (${invoice.amount}) ${invoice.date}</option>`).join('')}
-                                   </select>
-                               `);
-
-                                $('#payment_invoice').select2({
-                                    theme: 'bootstrap4',
-                                    width: '100%'
-                                });
+                                currentInvoices = response.payment_invoices || [];
+                                renderInvoiceOptions();
                             } else {
+                                currentInvoices = [];
                                 $('#payment-options-container').html("")
                             }
                         },
@@ -467,25 +455,6 @@
                     });
                 }
             });
-        });
-
-
-        $(document).on('change', "#cost_center", function() {
-            var value = this.value;
-            // Hide both the project and branch divs initially
-            $('#project_div').hide();
-            $('#branch_div').hide();
-
-            // Reset selected options for both project and branch
-            $('#project_id').val('0').trigger('change'); // trigger change event if using select2
-            $('#branch_id').val('0').trigger('change'); // trigger change event if using select2
-
-            // Show the relevant div based on the selected value
-            if (value === 'project') {
-                $('#project_div').show();
-            } else if (value === 'branch') {
-                $('#branch_div').show();
-            }
         });
     </script>
 @endsection

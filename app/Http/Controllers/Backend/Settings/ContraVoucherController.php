@@ -55,12 +55,34 @@ class ContraVoucherController extends Controller
     /**
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
-    public function create()
+    // public function create()
+    // {
+    //     $title = 'Add New Contra Voucher';
+    //     $branch = Branch::get()->where('status', 'Active');
+    //     $accounts = ChartOfAccount::whereIN('parent_id', [6,14,15])->get();
+    //     $creditvoucher = ContraVoucher::get();
+    //     $creditvoucherLastData = ContraVoucher::latest('id')->first();
+    //     if ($creditvoucherLastData) :
+    //         $creditvoucherData = $creditvoucherLastData->id + 1;
+    //     else :
+    //         $creditvoucherData = 1;
+    //     endif;
+    //     $invoice_no = 'CON' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
+    //     return view('backend.pages.settings.contra_voucher.create', get_defined_vars());
+    // }
+
+     public function create()
     {
         $title = 'Add New Contra Voucher';
-        $branch = Branch::get()->where('status', 'Active');
-        $accounts = ChartOfAccount::whereIN('parent_id', [6,14,15])->get();
-        $creditvoucher = ContraVoucher::get();
+        $branch = Branch::where([
+                ['status', '=', 'Active'],
+                ['parent_id', '=', 0],
+            ])->get();
+
+        $accounts = ChartOfAccount::whereIn('parent_id', [6, 396])
+            ->where('status', 'Active')
+            ->orderBy('account_name')
+            ->get();
         $creditvoucherLastData = ContraVoucher::latest('id')->first();
         if ($creditvoucherLastData) :
             $creditvoucherData = $creditvoucherLastData->id + 1;
@@ -70,10 +92,24 @@ class ContraVoucherController extends Controller
         $invoice_no = 'CON' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
         return view('backend.pages.settings.contra_voucher.create', get_defined_vars());
     }
+    
     /**
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
+    // public function store(Request $request)
+    // {
+    //     try {
+    //         $this->validate($request, $this->systemService->storeValidation($request));
+    //     } catch (ValidationException $e) {
+    //         session()->flash('error', 'Validation error !!');
+    //         return redirect()->back()->withErrors($e->errors())->withInput();
+    //     }
+    //     $this->systemService->store($request);
+    //     session()->flash('success', 'Data successfully save!!');
+    //     return redirect()->route('settings.contra.voucher.index');
+    // }
+
     public function store(Request $request)
     {
         // dd($request->all());
@@ -83,7 +119,12 @@ class ContraVoucherController extends Controller
             session()->flash('error', 'Validation error !!');
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
-        $this->systemService->store($request);
+        try {
+            $this->systemService->store($request);
+        } catch (\InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+            return redirect()->back()->withInput();
+        }
         session()->flash('success', 'Data successfully save!!');
         return redirect()->route('settings.contra.voucher.index');
     }
@@ -91,22 +132,42 @@ class ContraVoucherController extends Controller
      * @param $slug
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
+    // public function edit($id)
+    // {
+    //     if (!is_numeric($id)) {
+    //         session()->flash('error', 'Edit id must be numeric!!');
+    //         return redirect()->back();
+    //     }
+    //     $editInfo =   $this->systemService->details($id);
+    //     if (!$editInfo) {
+    //         session()->flash('error', 'Edit info is invalid!!');
+    //         return redirect()->back();
+    //     }
+    //     $title = 'Edit Contra Voucher';
+    //     $branch = Branch::get()->where('status', 'Active');
+    //     $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
+    //     $accounts = ChartOfAccount::where('parent_id', 6)->get();
+
+    //     return view('backend.pages.settings.contra_voucher.edit', get_defined_vars());
+    // }
+
     public function edit($id)
     {
-        if (!is_numeric($id)) {
-            session()->flash('error', 'Edit id must be numeric!!');
-            return redirect()->back();
-        }
-        $editInfo =   $this->systemService->details($id);
+        $editInfo = ContraVoucher::find($id);
         if (!$editInfo) {
             session()->flash('error', 'Edit info is invalid!!');
             return redirect()->back();
         }
         $title = 'Edit Contra Voucher';
-        $branch = Branch::get()->where('status', 'Active');
-        $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
-        $accounts = ChartOfAccount::where('parent_id', 6)->get();
-
+        $branch = Branch::where([
+                ['status', '=', 'Active'],
+                ['parent_id', '=', 0],
+            ])->get();
+        $accounts = ChartOfAccount::whereIn('parent_id', [6, 396])
+            ->where('status', 'Active')
+            ->orderBy('account_name')
+            ->get();
+       
         return view('backend.pages.settings.contra_voucher.edit', get_defined_vars());
     }
 
@@ -123,6 +184,28 @@ class ContraVoucherController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
+    // public function update(Request $request, $id)
+    // {
+    //     if (!is_numeric($id)) {
+    //         session()->flash('error', 'Edit id must be numeric!!');
+    //         return redirect()->back();
+    //     }
+    //     $editInfo = $this->systemService->details($id);
+    //     if (!$editInfo) {
+    //         session()->flash('error', 'Edit info is invalid!!');
+    //         return redirect()->back();
+    //     }
+    //     try {
+    //         $this->validate($request, $this->systemService->updateValidation($request, $id));
+    //     } catch (ValidationException $e) {
+    //         session()->flash('error', 'Validation error !!');
+    //         return redirect()->back()->withErrors($e->errors())->withInput();
+    //     }
+    //     $this->systemService->update($request, $id);
+    //     session()->flash('success', 'Data successfully updated!!');
+    //     return redirect()->route('settings.contra.voucher.index');
+    // }
+
     public function update(Request $request, $id)
     {
         if (!is_numeric($id)) {
@@ -140,10 +223,16 @@ class ContraVoucherController extends Controller
             session()->flash('error', 'Validation error !!');
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
-        $this->systemService->update($request, $id);
+        try {
+            $this->systemService->update($request, $id);
+        } catch (\InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+            return redirect()->back()->withInput();
+        }
         session()->flash('success', 'Data successfully updated!!');
         return redirect()->route('settings.contra.voucher.index');
     }
+
     /**
      * @param $slug
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View

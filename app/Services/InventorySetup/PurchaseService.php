@@ -168,7 +168,7 @@ class PurchaseService
      * @param $request
      * @param $id
      */
-    public function destroy($id)
+    public function destroy($id )
     {
         return $this->systemRepositories->destroy($id);
     }

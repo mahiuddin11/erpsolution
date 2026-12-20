@@ -17,4 +17,9 @@ class ContraVoucherDetails extends Model
     {
         return $this->belongsTo(ChartOfAccount::class, 'to_account_id');
     }
+
+     function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
 }

@@ -1,6 +1,6 @@
 @extends('backend.layouts.master')
 @section('title')
-Delivery Challan - {{ $title }}
+    Delivery Challan - {{ $title }}
 @endsection
 
 @section('styles')
@@ -515,7 +515,7 @@ Delivery Challan - {{ $title }}
                     <div class="customer">
                         <h5>Supplied For:</h5>
                         <p><strong>Customer:</strong>
-                          {{ optional(optional($invoice->customer)->accountable)->co_name ?? ($invoice->customer->account_name ?? "") }}
+                            {{ optional(optional($invoice->customer)->accountable)->co_name ?? ($invoice->customer->account_name ?? '') }}
                         </p>
                         <p><strong>Address:</strong>{{ optional(optional($invoice->customer)->accountable)->address ?? '' }}
                         </p>
@@ -545,7 +545,7 @@ Delivery Challan - {{ $title }}
                                 @endphp
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
-                                    <td>{{ optional($detail->product)->getRawOriginal("name") ?? 'N/A' }}</td>
+                                    <td>{{ optional($detail->product)->getRawOriginal('name') ?? 'N/A' }}</td>
                                     <td class="text-right">
                                         @php
                                             $unit = DB::table('products')
@@ -554,7 +554,7 @@ Delivery Challan - {{ $title }}
                                                 ->join('product_units', 'product_units.id', '=', 'products.unit_id')
                                                 ->first();
                                         @endphp
-                                        {{ $unit->name??"N/A" }}
+                                        {{ $unit->name ?? 'N/A' }}
                                     </td>
                                     <td class="text-right">{{ ($detail->qty ?? 0) / ($detail->product->box ?? 1) }}</td>
                                     <td class="text-right">{{ $detail->qty ?? 'N/A' }}</td>
@@ -610,7 +610,7 @@ Delivery Challan - {{ $title }}
 
 
                 <footer class="custom-footer">
-                    <div class="footer-container" >
+                    <div class="footer-container">
                         <div class="footer-section" style="padding-right: 80px;">
                             <p> <b> Operational Headquarter: </b>{{ $companyInfo->address }} <b> Cell:</b>
                                 {{ $companyInfo->phone }}</p>

@@ -640,15 +640,22 @@
             return true;
         }
 
-        // Disabled fields are NOT posted, so re-enable them right before a valid submit.
+
+
         $(document).on('submit', '#saleForm', function(e) {
             if (!validateHeaderFields()) {
                 e.preventDefault();
+                setTimeout(function() {
+                    $('#subMitButton').prop('disabled', false);
+                }, 50);
                 return false;
             }
             if ($(ADDED_ROWS).length === 0) {
                 e.preventDefault();
                 alertMessage.error('Please add at least one item.');
+                setTimeout(function() {
+                    $('#subMitButton').prop('disabled', false);
+                }, 50);
                 return false;
             }
             unlockHeaderFields();
@@ -801,6 +808,11 @@
                 if (proId == '' || proId == null) {
                     alertMessage.error("Product can't be empty.");
 
+                    return false;
+                }
+
+                if (unitprice == '' || unitprice == null || parseFloat(unitprice) <= 0) {
+                    alertMessage.error("Unit price can't be empty or zero.");
                     return false;
                 }
 

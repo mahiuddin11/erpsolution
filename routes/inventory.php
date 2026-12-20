@@ -268,7 +268,10 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Backend'], function () {
 
 
         Route::post('/inventory-purchase-update/{id}', [PurchaseController::class, 'update'])->name('inventorySetup.purchase.update');
-        Route::get('/inventory-purchase-delete/{id}', [PurchaseController::class, 'destroy'])->name('inventorySetup.purchase.destroy');
+        // Route::get('/inventory-purchase-delete/{id}', [PurchaseController::class, 'destroy'])->name('inventorySetup.purchase.destroy');
+
+        Route::post('/inventory-purchase-delete/{id}', [PurchaseController::class, 'destroy'])->name('inventorySetup.purchase.destroy');
+
 
 
         Route::get('/inventory-purchase-status/{id}/{status}', [PurchaseController::class, 'statusUpdate'])->name('inventorySetup.purchase.status');

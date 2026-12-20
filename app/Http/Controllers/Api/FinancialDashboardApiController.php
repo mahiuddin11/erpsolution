@@ -78,44 +78,126 @@ class FinancialDashboardApiController extends Controller
         ];
     }
 
-    private function financialSummary($from, $to)
+    private function applyEffectiveDateRange($query, $from, $to)
     {
-        $g = $this->accountGroups();
-
-        $revenue = AccountTransaction::whereIn('account_id', $g['revenue_ids'])
-            ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to)
-            ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')
-            ->first();
-
-        $cogs = AccountTransaction::whereIn('account_id', $g['cogs_ids'])
-            ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to)
-            ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')
-            ->first();
-
-        $opex = AccountTransaction::whereIn('account_id', $g['opex_ids'])
-            ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to)
-            ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')
-            ->first();
-
-        $nonOpIncome = AccountTransaction::whereIn('account_id', $g['non_op_income_ids'])
-            ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to)
-            ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')
-            ->first();
-
-        $totalRevenue = $revenue->total_credit - $revenue->total_debit;
-        $totalCOGS    = $cogs->total_debit - $cogs->total_credit;
-        $grossProfit  = $totalRevenue - $totalCOGS;
-        $totalOpex    = $opex->total_debit - $opex->total_credit;
-        $operatingIncome = $grossProfit - $totalOpex;
-        $totalNonOp   = $nonOpIncome->total_credit - $nonOpIncome->total_debit;
-        $netIncome    = $operatingIncome + $totalNonOp;
-
-        return [
-            'total_income'   => round($totalRevenue, 2),
-            'total_expenses' => round($totalCOGS + $totalOpex, 2),
-            'net_profit'     => round($netIncome, 2),
-        ];
+        return $query->whereRaw('DATE(COALESCE(voucher_date, created_at)) BETWEEN ? AND ?', [$from, $to]);
     }
+
+    /**
+     * Offset any negative (credit/payment/return) aging buckets against positive
+     * debt buckets FIFO (oldest first) so overdue never exceeds net unpaid total.
+     */
+    private function normalizeAgingBucketsFIFO(array $buckets): array
+    {
+        $creditPool = 0.0;
+        foreach ($buckets as $k => $val) {
+            if ($val < 0) {
+                $creditPool += abs($val);
+                $buckets[$k] = 0.0;
+            }
+        }
+
+        foreach (['d91_plus', 'd61_90', 'd31_60', 'd1_30', 'current'] as $k) {
+            if ($creditPool <= 0) {
+                break;
+            }
+            if ($buckets[$k] > 0) {
+                $deduct = min($buckets[$k], $creditPool);
+                $buckets[$k] -= $deduct;
+                $creditPool -= $deduct;
+            }
+        }
+
+        return $buckets;
+    }
+
+    // private function financialSummary($from, $to)
+    // {
+    //     $g = $this->accountGroups();
+
+    //     $revenue = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', $g['revenue_ids']),
+    //         $from,
+    //         $to
+    //     )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    //     $cogs = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', $g['cogs_ids']),
+    //         $from,
+    //         $to
+    //     )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    //     $opex = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', $g['opex_ids']),
+    //         $from,
+    //         $to
+    //     )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    //     $nonOpIncome = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', $g['non_op_income_ids']),
+    //         $from,
+    //         $to
+    //     )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    //     $totalRevenue = $revenue->total_credit - $revenue->total_debit;
+    //     $totalCOGS    = $cogs->total_debit - $cogs->total_credit;
+    //     $grossProfit  = $totalRevenue - $totalCOGS;
+    //     $totalOpex    = $opex->total_debit - $opex->total_credit;
+    //     $operatingIncome = $grossProfit - $totalOpex;
+    //     $totalNonOp   = $nonOpIncome->total_credit - $nonOpIncome->total_debit;
+    //     $netIncome    = $operatingIncome + $totalNonOp;
+
+    //     return [
+    //         'total_income'   => round($totalRevenue + $totalNonOp, 2),
+    //         'total_expenses' => round($totalCOGS + $totalOpex, 2),
+    //         'net_profit'     => round($netIncome, 2),
+    //     ];
+    // }
+
+    private function financialSummary($from, $to)
+{
+    $g = $this->accountGroups();
+
+    $revenue = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', $g['revenue_ids']),
+        $from,
+        $to
+    )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    $cogs = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', $g['cogs_ids']),
+        $from,
+        $to
+    )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    $opex = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', $g['opex_ids']),
+        $from,
+        $to
+    )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    $nonOpIncome = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', $g['non_op_income_ids']),
+        $from,
+        $to
+    )->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')->first();
+
+    $totalRevenue = $revenue->total_credit - $revenue->total_debit;
+    // Closing stock adjustment: গুদামে থাকা মাল খরচ না
+    $totalCOGS    = ($cogs->total_debit - $cogs->total_credit)
+        - $this->stockAdjustment($from, $to);
+    $grossProfit  = $totalRevenue - $totalCOGS;
+    $totalOpex    = $opex->total_debit - $opex->total_credit;
+    $operatingIncome = $grossProfit - $totalOpex;
+    $totalNonOp   = $nonOpIncome->total_credit - $nonOpIncome->total_debit;
+    $netIncome    = $operatingIncome + $totalNonOp;
+
+    return [
+        'total_income'   => round($totalRevenue + $totalNonOp, 2),
+        'total_expenses' => round($totalCOGS + $totalOpex, 2),
+        'net_profit'     => round($netIncome, 2),
+    ];
+}
 
     public function kpis(Request $request)
     {
@@ -131,9 +213,12 @@ class FinancialDashboardApiController extends Controller
             return round((($current - $previous) / abs($previous)) * 100, 1);
         };
 
-        // FIX: "Pending Payments" এখন aging-এর "Unpaid Invoices Amount"-এর সাথে হুবহু মিলবে —
-        // শুধু true receivables (advance বাদ), buildAgingReport-এর split logic reuse করে
-        $pendingPayments = $this->buildAgingReport(5, true, 'all')['kpis']['unpaid_amount'];
+        // Pending Payments reflects unpaid Accounts Payable (parent 16) + count of overdue suppliers.
+        $apAging = $this->buildAgingReport(16, false, 'all');
+        $pendingPayments = $apAging['kpis']['unpaid_amount'];
+        $overdueCount = collect($apAging['rows'] ?? [])
+            ->filter(fn($r) => ($r['d1_30'] + $r['d31_60'] + $r['d61_90'] + $r['d91_plus']) > 0)
+            ->count();
 
         return response()->json([
             'total_income'       => $current['total_income'],
@@ -143,7 +228,7 @@ class FinancialDashboardApiController extends Controller
             'net_profit'         => $current['net_profit'],
             'net_profit_change'  => $pctChange($current['net_profit'], $previous['net_profit']),
             'pending_payments'   => $pendingPayments,
-            'overdue_count'      => 0, // TODO-CONFIRM: invoice/overdue table na thakle 0
+            'overdue_count'      => $overdueCount,
         ]);
     }
 
@@ -162,7 +247,7 @@ class FinancialDashboardApiController extends Controller
 
         switch ($type) {
             case 'total_income':
-                $accountIds = $g['revenue_ids'];
+                $accountIds = array_merge($g['revenue_ids'], $g['non_op_income_ids']);
                 $from = $rangeFrom;
                 $to = $rangeTo;
                 $direction = 'income';
@@ -188,8 +273,8 @@ class FinancialDashboardApiController extends Controller
                 break;
 
             case 'pending_payments':
-                $accountIds = getOldAccount(0, 5)->pluck('id')->toArray(); // AR
-                $direction = 'ar';
+                $accountIds = getOldAccount(0, 16)->pluck('id')->toArray(); // AP Payables
+                $direction = 'ap';
                 break;
 
             default:
@@ -200,10 +285,10 @@ class FinancialDashboardApiController extends Controller
             ->whereIn('account_id', $accountIds);
 
         if ($from && $to) {
-            $query->whereBetween('voucher_date', [$from, $to]);
+            $this->applyEffectiveDateRange($query, $from->format('Y-m-d'), $to->format('Y-m-d'));
         }
 
-        $query->orderByDesc('voucher_date');
+        $query->orderByRaw('COALESCE(voucher_date, DATE(created_at)) DESC')->orderByDesc('id');
 
         if ($all) {
             $collection = $query->get();
@@ -219,9 +304,15 @@ class FinancialDashboardApiController extends Controller
                 $isIncome = $direction === 'income';
             }
 
-            $amount = $direction === 'ar'
-                ? ($t->debit - $t->credit)
-                : ($isIncome ? ($t->credit - $t->debit) : ($t->debit - $t->credit));
+            if ($direction === 'ap') {
+                $amount = $t->credit - $t->debit;
+            } elseif ($direction === 'ar') {
+                $amount = $t->debit - $t->credit;
+            } else {
+                $amount = $isIncome ? ($t->credit - $t->debit) : ($t->debit - $t->credit);
+            }
+
+            $effDate = $t->voucher_date ?? $t->created_at;
 
             return [
                 'title'   => optional($t->account)->account_name
@@ -230,7 +321,7 @@ class FinancialDashboardApiController extends Controller
                 'branch'  => optional($t->branch)->name ?? '-',
                 'voucher' => $t->invoice ?? '-',
                 'amount'  => round($amount, 2),
-                'date'    => $t->voucher_date ? Carbon::parse($t->voucher_date)->format('d M Y') : '-',
+                'date'    => $effDate ? Carbon::parse($effDate)->format('d M Y') : '-',
             ];
         })->values();
 
@@ -284,7 +375,7 @@ class FinancialDashboardApiController extends Controller
         $txnQuery = AccountTransaction::whereIn('account_id', $allIds)
             ->select('account_id', 'debit', 'credit', 'voucher_date', 'created_at');
         if ($from && $to) {
-            $txnQuery->whereBetween('voucher_date', [$from, $to]);
+            $this->applyEffectiveDateRange($txnQuery, $from->format('Y-m-d'), $to->format('Y-m-d'));
         }
         $txnsByAccount = $txnQuery->get()->groupBy('account_id');
 
@@ -336,27 +427,36 @@ class FinancialDashboardApiController extends Controller
             $total = array_sum($buckets);
             if (round($total, 2) == 0) continue; // fully settled
 
-            $row = [
-                'id'       => $acc->id, // NEW: drill-down modal-এর জন্য
-                'name'     => $acc->account_name,
-                'current'  => round($buckets['current'], 2),
-                'd1_30'    => round($buckets['d1_30'], 2),
-                'd31_60'   => round($buckets['d31_60'], 2),
-                'd61_90'   => round($buckets['d61_90'], 2),
-                'd91_plus' => round($buckets['d91_plus'], 2),
-                'total'    => round($total, 2),
-            ];
-
             if ($total > 0) {
-                $rows[] = $row;
+                $normalized = $this->normalizeAgingBucketsFIFO($buckets);
+                $rows[] = [
+                    'id'       => $acc->id,
+                    'name'     => $acc->account_name,
+                    'current'  => round($normalized['current'], 2),
+                    'd1_30'    => round($normalized['d1_30'], 2),
+                    'd31_60'   => round($normalized['d31_60'], 2),
+                    'd61_90'   => round($normalized['d61_90'], 2),
+                    'd91_plus' => round($normalized['d91_plus'], 2),
+                    'total'    => round($total, 2),
+                ];
             } else {
                 // BS-style classification: advance আলাদা section-এ যাবে।
                 // Bucket-wise negate (শুধু abs নয়) যাতে bucket-যোগফল total-এর সাথে মেলে।
+                $rowsNeg = [];
                 foreach (['current', 'd1_30', 'd31_60', 'd61_90', 'd91_plus'] as $b) {
-                    $row[$b] = -$row[$b];
+                    $rowsNeg[$b] = -$buckets[$b];
                 }
-                $row['total'] = -$row['total'];
-                $advanceRows[] = $row;
+                $normalizedAdv = $this->normalizeAgingBucketsFIFO($rowsNeg);
+                $advanceRows[] = [
+                    'id'       => $acc->id,
+                    'name'     => $acc->account_name,
+                    'current'  => round($normalizedAdv['current'], 2),
+                    'd1_30'    => round($normalizedAdv['d1_30'], 2),
+                    'd31_60'   => round($normalizedAdv['d31_60'], 2),
+                    'd61_90'   => round($normalizedAdv['d61_90'], 2),
+                    'd91_plus' => round($normalizedAdv['d91_plus'], 2),
+                    'total'    => round(-$total, 2),
+                ];
             }
         }
 
@@ -438,10 +538,10 @@ class FinancialDashboardApiController extends Controller
         // UPDATED: account_id সহ select — per-ledger breakdown-এর জন্য
         $query = AccountTransaction::whereIn('account_id', $ids)
             ->select('id', 'account_id', 'voucher_date', 'created_at', 'invoice', 'type', 'remark', 'debit', 'credit')
-            ->orderByDesc('voucher_date')
+            ->orderByRaw('COALESCE(voucher_date, DATE(created_at)) DESC')
             ->orderByDesc('id');
         if ($from && $to) {
-            $query->whereBetween('voucher_date', [$from, $to]);
+            $this->applyEffectiveDateRange($query, $from->format('Y-m-d'), $to->format('Y-m-d'));
         }
         $txns = $query->get();
 
@@ -497,9 +597,10 @@ class FinancialDashboardApiController extends Controller
                 $bk = 'd91_plus';
             }
 
+            $effDate = $t->voucher_date ?? $t->created_at;
             $buckets[$bk]['total'] += $amount;
             $buckets[$bk]['transactions'][] = [
-                'date'    => $t->voucher_date ? Carbon::parse($t->voucher_date)->format('d M Y') : '-',
+                'date'    => $effDate ? Carbon::parse($effDate)->format('d M Y') : '-',
                 'voucher' => $t->invoice ?? '-',
                 'type'    => ucwords(str_replace('_', ' ', $t->type ?? '')),
                 'remark'  => $t->remark ?? '-',
@@ -582,7 +683,7 @@ class FinancialDashboardApiController extends Controller
         );
 
         $todayTxns = AccountTransaction::whereIn('account_id', $allIds)
-            ->whereDate('voucher_date', Carbon::today())
+            ->whereRaw('DATE(COALESCE(voucher_date, created_at)) = ?', [Carbon::today()->format('Y-m-d')])
             ->selectRaw('COUNT(*) as cnt, COALESCE(SUM(debit),0)+COALESCE(SUM(credit),0) as amt')
             ->first();
 
@@ -634,95 +735,402 @@ class FinancialDashboardApiController extends Controller
         });
     }
 
+    // public function cashFlow(Request $request)
+    // {
+    //     $range = $request->input('range', 'this_year');
+
+    //     if ($range === 'last_year') {
+    //         $year = Carbon::now()->subYear()->year;
+    //         $start = Carbon::create($year, 1, 1)->startOfDay();
+    //         $end   = Carbon::create($year, 12, 31)->endOfDay();
+    //     } elseif ($range === 'last_6_months') {
+    //         $start = Carbon::now()->subMonths(5)->startOfMonth();
+    //         $end   = Carbon::now()->endOfMonth();
+    //     } else { // this_year
+    //         $start = Carbon::now()->startOfYear();
+    //         $end   = Carbon::now()->endOfYear();
+    //     }
+
+    //     $g = $this->accountGroups();
+    //     $startStr = $start->format('Y-m-d');
+    //     $endStr   = $end->format('Y-m-d');
+
+    //     $income = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', array_merge($g['revenue_ids'], $g['non_op_income_ids'])),
+    //         $startStr,
+    //         $endStr
+    //     )->selectRaw('YEAR(COALESCE(voucher_date, created_at)) as y, MONTH(COALESCE(voucher_date, created_at)) as m, COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) as val')
+    //         ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
+
+    //     $expense = $this->applyEffectiveDateRange(
+    //         AccountTransaction::whereIn('account_id', array_merge($g['cogs_ids'], $g['opex_ids'])),
+    //         $startStr,
+    //         $endStr
+    //     )->selectRaw('YEAR(COALESCE(voucher_date, created_at)) as y, MONTH(COALESCE(voucher_date, created_at)) as m, COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')
+    //         ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
+
+    //     $labels = [];
+    //     $incomeData = [];
+    //     $expenseData = [];
+    //     $netData = [];
+
+    //     $cursor = $start->copy()->startOfMonth();
+    //     while ($cursor <= $end) {
+    //         $key = $cursor->year . '-' . $cursor->month;
+    //         $inc = round($income[$key]->val ?? 0, 2);
+    //         $exp = round($expense[$key]->val ?? 0, 2);
+
+    //         $labels[] = $cursor->format('M');
+    //         $incomeData[] = $inc;
+    //         $expenseData[] = $exp;
+    //         $netData[] = round($inc - $exp, 2);
+
+    //         $cursor->addMonth();
+    //     }
+
+    //     return response()->json([
+    //         'labels'   => $labels,
+    //         'income'   => $incomeData,
+    //         'expenses' => $expenseData,
+    //         'net'      => $netData,
+    //     ]);
+    // }
+
     public function cashFlow(Request $request)
-    {
-        $range = $request->input('range', 'this_year');
+{
+    $range = $request->input('range', 'this_year');
 
-        if ($range === 'last_year') {
-            $year = Carbon::now()->subYear()->year;
-            $start = Carbon::create($year, 1, 1)->startOfDay();
-            $end   = Carbon::create($year, 12, 31)->endOfDay();
-        } elseif ($range === 'last_6_months') {
-            $start = Carbon::now()->subMonths(5)->startOfMonth();
-            $end   = Carbon::now()->endOfMonth();
-        } else { // this_year
-            $start = Carbon::now()->startOfYear();
-            $end   = Carbon::now()->endOfYear();
-        }
-
-        $g = $this->accountGroups();
-
-        $income = AccountTransaction::whereIn('account_id', $g['revenue_ids'])
-            ->whereBetween('voucher_date', [$start, $end])
-            ->selectRaw('YEAR(voucher_date) as y, MONTH(voucher_date) as m, COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) as val')
-            ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
-
-        $expense = AccountTransaction::whereIn('account_id', array_merge($g['cogs_ids'], $g['opex_ids']))
-            ->whereBetween('voucher_date', [$start, $end])
-            ->selectRaw('YEAR(voucher_date) as y, MONTH(voucher_date) as m, COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')
-            ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
-
-        $labels = [];
-        $incomeData = [];
-        $expenseData = [];
-        $netData = [];
-
-        $cursor = $start->copy()->startOfMonth();
-        while ($cursor <= $end) {
-            $key = $cursor->year . '-' . $cursor->month;
-            $inc = round($income[$key]->val ?? 0, 2);
-            $exp = round($expense[$key]->val ?? 0, 2);
-
-            $labels[] = $cursor->format('M');
-            $incomeData[] = $inc;
-            $expenseData[] = $exp;
-            $netData[] = round($inc - $exp, 2);
-
-            $cursor->addMonth();
-        }
-
-        return response()->json([
-            'labels'   => $labels,
-            'income'   => $incomeData,
-            'expenses' => $expenseData,
-            'net'      => $netData,
-        ]);
+    if ($range === 'last_year') {
+        $year = Carbon::now()->subYear()->year;
+        $start = Carbon::create($year, 1, 1)->startOfDay();
+        $end   = Carbon::create($year, 12, 31)->endOfDay();
+    } elseif ($range === 'last_6_months') {
+        $start = Carbon::now()->subMonths(5)->startOfMonth();
+        $end   = Carbon::now()->endOfMonth();
+    } else { // this_year
+        $start = Carbon::now()->startOfYear();
+        $end   = Carbon::now()->endOfYear();
     }
+
+    $g = $this->accountGroups();
+    $startStr = $start->format('Y-m-d');
+    $endStr   = $end->format('Y-m-d');
+
+    $income = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', array_merge($g['revenue_ids'], $g['non_op_income_ids'])),
+        $startStr,
+        $endStr
+    )->selectRaw('YEAR(COALESCE(voucher_date, created_at)) as y, MONTH(COALESCE(voucher_date, created_at)) as m, COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) as val')
+        ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
+
+    $expense = $this->applyEffectiveDateRange(
+        AccountTransaction::whereIn('account_id', array_merge($g['cogs_ids'], $g['opex_ids'])),
+        $startStr,
+        $endStr
+    )->selectRaw('YEAR(COALESCE(voucher_date, created_at)) as y, MONTH(COALESCE(voucher_date, created_at)) as m, COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')
+        ->groupBy('y', 'm')->get()->keyBy(fn($r) => $r->y . '-' . $r->m);
+
+    $labels = [];
+    $incomeData = [];
+    $expenseData = [];
+    $netData = [];
+
+    $cursor = $start->copy()->startOfMonth();
+    while ($cursor <= $end) {
+        $key = $cursor->year . '-' . $cursor->month;
+        $inc = round($income[$key]->val ?? 0, 2);
+        $exp = round($expense[$key]->val ?? 0, 2);
+
+        // ওই মাসের closing stock adjustment expense থেকে বাদ
+        $monthFrom = $cursor->copy()->startOfMonth()->format('Y-m-d');
+        $monthTo   = $cursor->copy()->endOfMonth()->format('Y-m-d');
+        $exp = round($exp - $this->stockAdjustment($monthFrom, $monthTo), 2);
+
+        $labels[] = $cursor->format('M');
+        $incomeData[] = $inc;
+        $expenseData[] = $exp;
+        $netData[] = round($inc - $exp, 2);
+
+        $cursor->addMonth();
+    }
+
+    return response()->json([
+        'labels'   => $labels,
+        'income'   => $incomeData,
+        'expenses' => $expenseData,
+        'net'      => $netData,
+    ]);
+}
+
+    // public function expenseBreakdown(Request $request)
+    // {
+    //     $range = $request->input('range');
+
+    //     if ($range) {
+    //         ['from' => $fromDate, 'to' => $toDate] = $this->resolveRange($range);
+    //         $from = $fromDate->format('Y-m-d');
+    //         $to   = $toDate->format('Y-m-d');
+    //     } else {
+    //         $from = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+    //         $to   = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+    //     }
+
+    //     $colors = ['#059669', '#a3e635', '#ef4444', '#7c3aed', '#f59e0b', '#3b82f6', '#ec4899'];
+
+    //     // Include Indirect Expenses children + Direct Expenses (22) + Purchase/COGS (24)
+    //     // so Expense Breakdown matches the Total Expenses KPI card.
+    //     $sumRange = function (array $ids) use ($from, $to) {
+    //         if (empty($ids)) return 0.0;
+    //         $sum = $this->applyEffectiveDateRange(
+    //             AccountTransaction::whereIn('account_id', $ids),
+    //             $from,
+    //             $to
+    //         )->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')->first();
+    //         return round((float) ($sum->val ?? 0), 2);
+    //     };
+
+    //     $entries = collect();
+
+    //     $opexChildren = \App\Models\Accounts::where('parent_id', 23)->get(['id', 'account_name']);
+    //     foreach ($opexChildren as $acc) {
+    //         $amt = $sumRange(getOldAccount(0, $acc->id)->pluck('id')->toArray());
+    //         if ($amt > 0) {
+    //             $entries->push(['label' => $acc->account_name, 'amount' => $amt]);
+    //         }
+    //     }
+
+    //     $directExpAmt = $sumRange(getOldAccount(0, 22)->pluck('id')->toArray());
+    //     if ($directExpAmt > 0) {
+    //         $entries->push(['label' => 'Direct Expenses', 'amount' => $directExpAmt]);
+    //     }
+
+    //     $purchaseAmt = $sumRange(getOldAccount(0, 24)->pluck('id')->toArray());
+    //     if ($purchaseAmt > 0) {
+    //         $entries->push(['label' => 'Purchase / COGS', 'amount' => $purchaseAmt]);
+    //     }
+
+    //     $data = $entries->sortByDesc('amount')->values()->map(function ($entry, $i) use ($colors) {
+    //         return [
+    //             'label'  => $entry['label'],
+    //             'amount' => $entry['amount'],
+    //             'color'  => $colors[$i % count($colors)],
+    //         ];
+    //     });
+
+    //     return response()->json($data);
+    // }
+
+    // public function expenseBreakdown(Request $request)
+    // {
+    //     $range = $request->input('range');
+
+    //     if ($range) {
+    //         ['from' => $fromDate, 'to' => $toDate] = $this->resolveRange($range);
+    //         $from = $fromDate->format('Y-m-d');
+    //         $to   = $toDate->format('Y-m-d');
+    //     } else {
+    //         $from = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+    //         $to   = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+    //     }
+
+    //     $colors = ['#059669', '#a3e635', '#ef4444', '#7c3aed', '#f59e0b', '#3b82f6', '#ec4899'];
+
+    //     // Include Indirect Expenses children + Direct Expenses (22) + Purchase/COGS (24)
+    //     // so Expense Breakdown matches the Total Expenses KPI card.
+    //     $sumRange = function (array $ids) use ($from, $to) {
+    //         if (empty($ids)) return 0.0;
+    //         $sum = $this->applyEffectiveDateRange(
+    //             AccountTransaction::whereIn('account_id', $ids),
+    //             $from,
+    //             $to
+    //         )->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')->first();
+    //         return round((float) ($sum->val ?? 0), 2);
+    //     };
+
+    //     $entries = collect();
+
+    //     $opexChildren = \App\Models\Accounts::where('parent_id', 23)->get(['id', 'account_name']);
+    //     foreach ($opexChildren as $acc) {
+    //         $amt = $sumRange(getOldAccount(0, $acc->id)->pluck('id')->toArray());
+    //         if ($amt > 0) {
+    //             $entries->push(['label' => $acc->account_name, 'amount' => $amt]);
+    //         }
+    //     }
+
+    //     // Purchase Return Direct Expenses (22)-এর child, কিন্তু breakdown-এ
+    //     // Purchase থেকে বাদ দিয়ে Net Purchase দেখাতে হবে
+    //     $purchaseReturnIds = \App\Models\Accounts::where('account_name', 'Purchase Return')
+    //         ->pluck('id')->toArray();
+
+    //     $directExpIds = array_values(array_diff(
+    //         getOldAccount(0, 22)->pluck('id')->toArray(),
+    //         $purchaseReturnIds
+    //     ));
+    //     $directExpAmt = $sumRange($directExpIds);
+    //     if ($directExpAmt > 0) {
+    //         $entries->push(['label' => 'Direct Expenses', 'amount' => $directExpAmt]);
+    //     }
+
+    //     $purchaseAmt = $sumRange(getOldAccount(0, 24)->pluck('id')->toArray());
+    //     $purchaseReturnAmt = -$sumRange($purchaseReturnIds); // credit balance, তাই minus করে positive
+    //     $netPurchaseAmt = $purchaseAmt - $purchaseReturnAmt;
+    //     if ($netPurchaseAmt > 0) {
+    //         $entries->push(['label' => 'Net Purchase', 'amount' => $netPurchaseAmt]);
+    //     }
+
+    //     $data = $entries->sortByDesc('amount')->values()->map(function ($entry, $i) use ($colors) {
+    //         return [
+    //             'label'  => $entry['label'],
+    //             'amount' => $entry['amount'],
+    //             'color'  => $colors[$i % count($colors)],
+    //         ];
+    //     });
+
+    //     return response()->json($data);
+    // }
+
+    // public function expenseBreakdown(Request $request)
+    // {
+    //     $range = $request->input('range');
+
+    //     if ($range) {
+    //         ['from' => $fromDate, 'to' => $toDate] = $this->resolveRange($range);
+    //         $from = $fromDate->format('Y-m-d');
+    //         $to   = $toDate->format('Y-m-d');
+    //     } else {
+    //         $from = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+    //         $to   = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
+    //     }
+
+    //     $colors = ['#059669', '#a3e635', '#ef4444', '#7c3aed', '#f59e0b', '#3b82f6', '#ec4899'];
+
+    //     $sumRange = function (array $ids) use ($from, $to) {
+    //         if (empty($ids)) return 0.0;
+    //         $sum = $this->applyEffectiveDateRange(
+    //             AccountTransaction::whereIn('account_id', $ids),
+    //             $from,
+    //             $to
+    //         )->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')->first();
+    //         return round((float) ($sum->val ?? 0), 2);
+    //     };
+
+    //     $entries = collect();
+
+    //     $opexChildren = \App\Models\Accounts::where('parent_id', 23)->get(['id', 'account_name']);
+    //     foreach ($opexChildren as $acc) {
+    //         $amt = $sumRange(getOldAccount(0, $acc->id)->pluck('id')->toArray());
+    //         if ($amt > 0) {
+    //             $entries->push(['label' => $acc->account_name, 'amount' => $amt]);
+    //         }
+    //     }
+
+    //     $purchaseReturnIds = \App\Models\Accounts::where('account_name', 'Purchase Return')
+    //         ->pluck('id')->toArray();
+
+    //     $directExpIds = array_values(array_diff(
+    //         getOldAccount(0, 22)->pluck('id')->toArray(),
+    //         $purchaseReturnIds
+    //     ));
+    //     $directExpAmt = $sumRange($directExpIds);
+    //     if ($directExpAmt > 0) {
+    //         $entries->push(['label' => 'Direct Expenses', 'amount' => $directExpAmt]);
+    //     }
+
+    //     $purchaseAmt = $sumRange(getOldAccount(0, 24)->pluck('id')->toArray());
+    //     $purchaseReturnAmt = -$sumRange($purchaseReturnIds);
+    //     $netPurchaseAmt = $purchaseAmt - $purchaseReturnAmt;
+    //     if ($netPurchaseAmt > 0) {
+    //         $entries->push(['label' => 'Net Purchase', 'amount' => $netPurchaseAmt]);
+    //     }
+
+    //     // Closing stock বাদ: breakdown total যেন expense card-এর সাথে মেলে
+    //     $stockAdj = $this->stockAdjustment($from, $to);
+    //     if (abs($stockAdj) > 0.01) {
+    //         $entries->push([
+    //             'label'  => $stockAdj > 0 ? 'Less: Closing Stock' : 'Add: Stock Decrease',
+    //             'amount' => -$stockAdj,
+    //         ]);
+    //     }
+
+    //     $data = $entries->sortByDesc('amount')->values()->map(function ($entry, $i) use ($colors) {
+    //         return [
+    //             'label'  => $entry['label'],
+    //             'amount' => $entry['amount'],
+    //             'color'  => $colors[$i % count($colors)],
+    //         ];
+    //     });
+
+    //     return response()->json($data);
+    // }
 
     public function expenseBreakdown(Request $request)
-    {
-        $range = $request->input('range');
+{
+    $range = $request->input('range');
 
-        if ($range) {
-            ['from' => $fromDate, 'to' => $toDate] = $this->resolveRange($range);
-            $from = $fromDate->format('Y-m-d');
-            $to   = $toDate->format('Y-m-d');
-        } else {
-            $from = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
-            $to   = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
-        }
-
-        $opexChildren = \App\Models\Accounts::where('parent_id', 23)->get(['id', 'account_name']);
-
-        $colors = ['#059669', '#a3e635', '#ef4444', '#7c3aed', '#f59e0b', '#3b82f6', '#ec4899'];
-
-        $data = $opexChildren->map(function ($acc, $i) use ($from, $to, $colors) {
-            $ids = getOldAccount(0, $acc->id)->pluck('id')->toArray();
-
-            $sum = AccountTransaction::whereIn('account_id', $ids)
-                ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to)
-                ->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')
-                ->first();
-
-            return [
-                'label'  => $acc->account_name,
-                'amount' => round($sum->val ?? 0, 2),
-                'color'  => $colors[$i % count($colors)],
-            ];
-        })->filter(fn($d) => $d['amount'] > 0)->values();
-
-        return response()->json($data);
+    if ($range) {
+        ['from' => $fromDate, 'to' => $toDate] = $this->resolveRange($range);
+        $from = $fromDate->format('Y-m-d');
+        $to   = $toDate->format('Y-m-d');
+    } else {
+        $from = $request->input('from_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $to   = $request->input('to_date', Carbon::now()->endOfMonth()->format('Y-m-d'));
     }
+
+    $colors = ['#059669', '#a3e635', '#ef4444', '#7c3aed', '#f59e0b', '#3b82f6', '#ec4899'];
+
+    $sumRange = function (array $ids) use ($from, $to) {
+        if (empty($ids)) return 0.0;
+        $sum = $this->applyEffectiveDateRange(
+            AccountTransaction::whereIn('account_id', $ids),
+            $from,
+            $to
+        )->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as val')->first();
+        return round((float) ($sum->val ?? 0), 2);
+    };
+
+    $entries = collect();
+
+    $opexChildren = \App\Models\Accounts::where('parent_id', 23)->get(['id', 'account_name']);
+    foreach ($opexChildren as $acc) {
+        $amt = $sumRange(getOldAccount(0, $acc->id)->pluck('id')->toArray());
+        if ($amt > 0) {
+            $entries->push(['label' => $acc->account_name, 'amount' => $amt]);
+        }
+    }
+
+    $purchaseReturnIds = \App\Models\Accounts::where('account_name', 'Purchase Return')
+        ->pluck('id')->toArray();
+
+    $directExpIds = array_values(array_diff(
+        getOldAccount(0, 22)->pluck('id')->toArray(),
+        $purchaseReturnIds
+    ));
+    $directExpAmt = $sumRange($directExpIds);
+    if ($directExpAmt > 0) {
+        $entries->push(['label' => 'Direct Expenses', 'amount' => $directExpAmt]);
+    }
+
+    // Net Purchase থেকে closing stock বাদ দিয়ে একটাই COGS entry
+    // (আলাদা negative entry থাকলে frontend percentage অদ্ভুত দেখায়: 164% / -64%)
+    $purchaseAmt = $sumRange(getOldAccount(0, 24)->pluck('id')->toArray());
+    $purchaseReturnAmt = -$sumRange($purchaseReturnIds);
+    $netPurchaseAmt = $purchaseAmt - $purchaseReturnAmt;
+    $stockAdj = $this->stockAdjustment($from, $to);
+    $cogsAmt = round($netPurchaseAmt - $stockAdj, 2);
+    if ($cogsAmt > 0) {
+        $entries->push(['label' => 'COGS', 'amount' => $cogsAmt]);
+    }
+
+    $data = $entries->sortByDesc('amount')->values()->map(function ($entry, $i) use ($colors) {
+        return [
+            'label'  => $entry['label'],
+            'amount' => $entry['amount'],
+            'color'  => $colors[$i % count($colors)],
+        ];
+    });
+
+    return response()->json($data);
+}
 
     public function revenueComparison()
     {
@@ -730,9 +1138,9 @@ class FinancialDashboardApiController extends Controller
         $thisYear = Carbon::now()->year;
         $lastYear = $thisYear - 1;
 
-        $rows = AccountTransaction::whereIn('account_id', $g['revenue_ids'])
-            ->whereIn(DB::raw('YEAR(voucher_date)'), [$thisYear, $lastYear])
-            ->selectRaw('YEAR(voucher_date) as y, MONTH(voucher_date) as m, COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) as val')
+        $rows = AccountTransaction::whereIn('account_id', array_merge($g['revenue_ids'], $g['non_op_income_ids']))
+            ->whereIn(DB::raw('YEAR(COALESCE(voucher_date, created_at))'), [$thisYear, $lastYear])
+            ->selectRaw('YEAR(COALESCE(voucher_date, created_at)) as y, MONTH(COALESCE(voucher_date, created_at)) as m, COALESCE(SUM(credit),0)-COALESCE(SUM(debit),0) as val')
             ->groupBy('y', 'm')->get();
 
         $byYearMonth = [];
@@ -763,19 +1171,20 @@ class FinancialDashboardApiController extends Controller
         $search = $request->input('search');
         $g = $this->accountGroups();
 
-        $query = AccountTransaction::with(
-            'account',
-            'branch',
-            'project'
-        )
-            ->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to);
+        $allIncomeIds = array_merge($g['revenue_ids'], $g['non_op_income_ids']);
+
+        $query = $this->applyEffectiveDateRange(
+            AccountTransaction::with('account', 'branch', 'project'),
+            $from,
+            $to
+        );
 
         if ($type === 'income') {
-            $query->whereIn('account_id', $g['revenue_ids']);
+            $query->whereIn('account_id', $allIncomeIds);
         } elseif ($type === 'expense') {
             $query->whereIn('account_id', array_merge($g['cogs_ids'], $g['opex_ids']));
         } else {
-            $query->whereIn('account_id', array_merge($g['revenue_ids'], $g['cogs_ids'], $g['opex_ids']));
+            $query->whereIn('account_id', array_merge($allIncomeIds, $g['cogs_ids'], $g['opex_ids']));
         }
 
         if ($search) {
@@ -785,9 +1194,10 @@ class FinancialDashboardApiController extends Controller
             });
         }
 
-        $data = $query->latest('voucher_date')->take(200)->get()->map(function ($t) use ($g) {
-            $isIncome = in_array($t->account_id, $g['revenue_ids']);
+        $data = $query->orderByRaw('COALESCE(voucher_date, DATE(created_at)) DESC')->orderByDesc('id')->take(200)->get()->map(function ($t) use ($allIncomeIds) {
+            $isIncome = in_array($t->account_id, $allIncomeIds);
             $amount = $isIncome ? ($t->credit - $t->debit) : ($t->debit - $t->credit);
+            $effDate = $t->voucher_date ?? $t->created_at;
 
             return [
                 'type'      => $t->type,
@@ -799,7 +1209,7 @@ class FinancialDashboardApiController extends Controller
                     ?? $t->project?->name
                     ?? '-',
                 'amount'    => $amount ?? '',
-                'date'      => $t->voucher_date ? Carbon::parse($t->voucher_date)->format('d M Y') : '-',
+                'date'      => $effDate ? Carbon::parse($effDate)->format('d M Y') : '-',
             ];
         });
 
@@ -810,6 +1220,71 @@ class FinancialDashboardApiController extends Controller
     {
         return response()->json([]);
     }
+
+private function stockValueAsOf($date)
+{
+    $inStatuses  = ['Opening', 'Purchase', 'Manual Purchase', 'Production',
+                    'Sale Return', 'Project Transfer In', 'Project to Branch', 'Gain'];
+    $outStatuses = ['Sale', 'Purchase Return', 'Damage', 'Lost',
+                    'Project Out', 'Project Use', 'Project To Project Out', 'Project Transfer Out'];
+    $costStatuses = ['Opening', 'Purchase', 'Manual Purchase', 'Production'];
+
+    $rows = DB::table('stocks')
+        ->whereNull('deleted_at')
+        ->where(function ($q) {
+            $q->whereNull('project_id')->orWhere('project_id', 0);
+        })
+        ->whereDate('date', '<=', $date)
+        ->selectRaw("
+            product_id,
+            SUM(CASE WHEN status IN ('" . implode("','", $inStatuses) . "') THEN quantity ELSE 0 END) as qty_in,
+            SUM(CASE WHEN status IN ('" . implode("','", $outStatuses) . "') THEN quantity ELSE 0 END) as qty_out,
+            SUM(CASE WHEN status IN ('" . implode("','", $costStatuses) . "') AND unit_price IS NOT NULL THEN quantity ELSE 0 END) as cost_qty,
+            SUM(CASE WHEN status IN ('" . implode("','", $costStatuses) . "') AND unit_price IS NOT NULL THEN quantity * unit_price ELSE 0 END) as cost_value,
+            SUM(CASE WHEN status = 'Purchase Return' AND unit_price IS NOT NULL THEN quantity ELSE 0 END) as return_qty,
+            SUM(CASE WHEN status = 'Purchase Return' AND unit_price IS NOT NULL THEN quantity * unit_price ELSE 0 END) as return_value
+        ")
+        ->groupBy('product_id')
+        ->get();
+
+    $total = 0;
+    foreach ($rows as $r) {
+        $balanceQty = (float) $r->qty_in - (float) $r->qty_out;
+        if ($balanceQty <= 0) {
+            continue;
+        }
+        $netCostQty   = (float) $r->cost_qty - (float) $r->return_qty;
+        $netCostValue = (float) $r->cost_value - (float) $r->return_value;
+        $avg = $netCostQty > 0 ? $netCostValue / $netCostQty : 0;
+        $total += $balanceQty * $avg;
+    }
+
+    return round($total, 2);
+}
+
+private function stockAdjustment($from, $to)
+{
+    $stockInHandIds = ChartOfAccount::where('account_name', 'Stock in Hand')
+        ->pluck('id')->toArray();
+
+    $glAsOf = function ($date) use ($stockInHandIds) {
+        if (empty($stockInHandIds)) {
+            return 0;
+        }
+        $gl = AccountTransaction::whereIn('account_id', $stockInHandIds)
+            ->whereDate(DB::raw('COALESCE(voucher_date, created_at)'), '<=', $date)
+            ->selectRaw('COALESCE(SUM(debit),0)-COALESCE(SUM(credit),0) as bal')
+            ->first();
+        return (float) ($gl->bal ?? 0);
+    };
+
+    $dayBeforeFrom = date('Y-m-d', strtotime($from . ' -1 day'));
+    $opening = $this->stockValueAsOf($dayBeforeFrom) - $glAsOf($dayBeforeFrom);
+    $closing = $this->stockValueAsOf($to) - $glAsOf($to);
+
+    return round($closing - $opening, 2);
+}
+
 }
 
 // class FinancialDashboardApiController extends Controller

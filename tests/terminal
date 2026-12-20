@@ -1,0 +1,47 @@
+[web@hs ~]$ ps -eo pid,user,%mem,rss,cmd --sort=-%mem | head -20
+    PID USER     %MEM   RSS CMD
+1419039 web   4.0 961728 next-server (v16.2.6)
+2005280 web   0.3 91440 /opt/alt/php82/usr/bin/php artisan attendance:sync
+1997118 web   0.3 91436 /opt/alt/php82/usr/bin/php artisan attendance:sync
+1993098 web   0.3 91264 /opt/alt/php82/usr/bin/php artisan attendance:sync
+1971321 web   0.3 91124 /opt/alt/php82/usr/bin/php artisan attendance:sync
+1946628 web   0.3 91084 /opt/alt/php82/usr/bin/php artisan attendance:sync
+2001194 web   0.3 91072 /opt/alt/php82/usr/bin/php artisan attendance:sync
+1909654 web   0.3 89408 /opt/alt/php82/usr/bin/php artisan attendance:sync
+2001058 web   0.3 88888 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+1909506 web   0.3 88760 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+1996994 web   0.3 88700 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+2005138 web   0.3 88628 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+1971185 web   0.3 88580 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+1992998 web   0.3 88548 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+1946486 web   0.3 88268 /opt/cpanel/ea-php81/root/usr/bin/php /home/web/soft.wtbl.com.bd/artisan schedule:run
+2043228 web   0.2 58284 lsphp
+2044951 web   0.0  4296 /bin/bash -l
+2045028 web   0.0  3904 ps -eo pid,user,%mem,rss,cmd --sort=-%mem
+1909653 web   0.0  3200 sh -c '/opt/alt/php82/usr/bin/php' 'artisan' attendance:sync > '/dev/null' 2>&1
+[web@hs ~]$ ^C
+
+
+
+[wtblcom@hs ~]$ pkill -f "artisan attendance:sync"
+[wtblcom@hs ~]$ pgrep -af "artisan attendance:sync" | wc -l
+
+
+bash: ./hello: No such file or directory
+[wtblcom@hs ~]$ nohup ./hello > log.txt 2>&1 &
+[1] 1023060
+[wtblcom@hs ~]$ ps aux | grep hello
+wtblcom  1023062  0.0  0.0 222020  1096 pts/0    S+   14:40   0:00 grep --color=auto hello
+[1]+  Exit 127                nohup ./hello > log.txt 2>&1
+[wtblcom@hs ~]$ cat log.txt
+nohup: ignoring input
+nohup: failed to run command './hello': No such file or directory
+webweb[wtblcom@hs ~]$
+
+
+
+
+ps -eo pid,user,%mem,rss,cmd --sort=-%mem | head -20
+pkill -f "artisan attendance:sync"
+pgrep -af "artisan attendance:sync" | wc -l
+

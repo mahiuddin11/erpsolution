@@ -95,6 +95,9 @@ class ContraVoucherRepositories
                 $nestedData['voucher_no'] = $item->voucher_no;
                 // $nestedData['account_id'] = $item->account->account_name ?? "N/A";
                 $nestedData['date'] = $item->date;
+                $nestedData['cheque_no'] = $item->check_number ?? '';
+                $nestedData['cheque_date'] = $item->check_date ?? $item->date;
+
                 $nestedData['note'] = $item->note;
 
                 if ($ced != 0) :
@@ -137,110 +140,290 @@ class ContraVoucherRepositories
         return $result;
     }
 
-    public function store($request)
-    {
-        DB::beginTransaction();
-        try {
-            $contravoucher = new ContraVoucher();
-            $contravoucher->voucher_no = $request->invoice_no;
-            $contravoucher->date = $request->date;
-            $contravoucher->note = $request->note;
-            $contravoucher->created_by = Auth::user()->id;
-            $contravoucher->save();
+    // public function store($request)
+    // {
+    //     DB::beginTransaction();
+    //     try {
+    //         $contravoucher = new ContraVoucher();
+    //         $contravoucher->voucher_no = $request->invoice_no;
+    //         $contravoucher->date = $request->date;
+    //         $contravoucher->note = $request->note;
+    //         $contravoucher->created_by = Auth::user()->id;
+    //         $contravoucher->save();
 
 
-            for ($i = 0; $i < count($request->account_id); $i++) {
-                $contravoucherdetails = new ContraVoucherDetails();
-                $contravoucherdetails->contra_voucher_id = $contravoucher->id;
-                $contravoucherdetails->account_id = $request->account_id[$i];
-                $contravoucherdetails->to_account_id = $request->to_account_id[$i];
-                $contravoucherdetails->amount = $request->amount[$i];
-                $contravoucherdetails->save();
+    //         for ($i = 0; $i < count($request->account_id); $i++) {
+    //             $contravoucherdetails = new ContraVoucherDetails();
+    //             $contravoucherdetails->contra_voucher_id = $contravoucher->id;
+    //             $contravoucherdetails->account_id = $request->account_id[$i];
+    //             $contravoucherdetails->to_account_id = $request->to_account_id[$i];
+    //             $contravoucherdetails->amount = $request->amount[$i];
+    //             $contravoucherdetails->save();
 
-                $lastaccount = getFirstAccount($request->account_id[$i]);
+    //             $lastaccount = getFirstAccount($request->account_id[$i]);
 
-                $transaction['invoice'] = $contravoucher->voucher_no;
-                $transaction['table_id'] = $contravoucherdetails->id;
-                $transaction['account_id'] = $request->account_id[$i]; // from account
-                $transaction['type'] = 7;
-                $transaction["credit"] = $request->amount[$i];
-                $transaction['remark'] = $request->note;
-                $transaction['created_by'] = Auth::id();
-                $transaction['created_at'] = $request->date;
-                // $transaction['supplier_id'] = $request->supplier_id;
-                AccountTransaction::create($transaction);
+    //             $transaction['invoice'] = $contravoucher->voucher_no;
+    //             $transaction['table_id'] = $contravoucherdetails->id;
+    //             $transaction['account_id'] = $request->account_id[$i]; // from account
+    //             $transaction['type'] = 7;
+    //             $transaction["credit"] = $request->amount[$i];
+    //             $transaction['remark'] = $request->note;
+    //             $transaction['created_by'] = Auth::id();
+    //             $transaction['created_at'] = $request->date;
+    //             // $transaction['supplier_id'] = $request->supplier_id;
+    //             AccountTransaction::create($transaction);
 
-                $transactionPay['invoice'] = $contravoucher->voucher_no;
-                $transactionPay['table_id'] = $contravoucherdetails->id;
-                $transactionPay['account_id'] = $request->to_account_id[$i]; // to account
-                $transactionPay['type'] = 7;
-                $transactionPay["debit"] =   $request->amount[$i];
-                $transactionPay['remark'] = $request->note;
-                $transactionPay['created_by'] = Auth::id();
-                $transactionPay['created_at'] = $request->date;
-                // $transactionPay['supplier_id'] = $request->supplier_id;
-                // dd($transactionPay);
-                AccountTransaction::create($transactionPay);
+    //             $transactionPay['invoice'] = $contravoucher->voucher_no;
+    //             $transactionPay['table_id'] = $contravoucherdetails->id;
+    //             $transactionPay['account_id'] = $request->to_account_id[$i]; // to account
+    //             $transactionPay['type'] = 7;
+    //             $transactionPay["debit"] =   $request->amount[$i];
+    //             $transactionPay['remark'] = $request->note;
+    //             $transactionPay['created_by'] = Auth::id();
+    //             $transactionPay['created_at'] = $request->date;
+    //             // $transactionPay['supplier_id'] = $request->supplier_id;
+    //             // dd($transactionPay);
+    //             AccountTransaction::create($transactionPay);
+    //         }
+    //         DB::commit();
+    //         return $contravoucher;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         dd($th->getMessage());
+    //         session()->flash('error', $th->getMessage());
+    //         return redirect()->route('settings.contra.voucher.index');
+    //     }
+    // }
+
+        public function store($request)
+        {
+            DB::beginTransaction();
+            try {
+                // Numbering with lock — duplicate CON number হবে না।
+                $last = ContraVoucher::lockForUpdate()->orderBy('id', 'desc')->first();
+                $nextId = $last ? ((int) $last->id + 1) : 1;
+
+                $contravoucher = new ContraVoucher();
+                $contravoucher->voucher_no = 'CON' . str_pad($nextId, 5, '0', STR_PAD_LEFT);
+                $contravoucher->date = $request->date;
+                $contravoucher->check_number = $request->check_number ?? null;
+                $contravoucher->check_date = $request->check_date ?? null;
+                $contravoucher->note = $request->note;
+                $contravoucher->created_by = Auth::user()->id;
+                $contravoucher->save();
+
+
+                for ($i = 0; $i < count($request->account_id); $i++) {
+                    $fromId = (int) $request->account_id[$i];
+                    $toId = (int) $request->to_account_id[$i];
+                    $amount = (float) $request->amount[$i];
+                    // Per-line branch (table-এর Branch column থেকে আসে; না দিলে 0 = Unassigned)।
+                    $lineBranchId = (int) ($request->branch_id[$i] ?? 0);
+
+                    // Guard 1: From আর To একই account হতে পারবে না।
+                    if ($fromId === $toId) {
+                        throw new \InvalidArgumentException('From and To account cannot be the same.');
+                    }
+
+                    // Guard 2: amount 0 বা negative হতে পারবে না।
+                    if ($amount <= 0) {
+                        throw new \InvalidArgumentException('Amount must be greater than zero.');
+                    }
+
+                    // Guard 3: From account-এর balance check (overdraft হবে না)।
+                    $fromAccount = ChartOfAccount::find($fromId);
+                    if ($fromAccount && in_array((int) $fromAccount->parent_id, [6, 396], true)) {
+                        $balance = (float) ($fromAccount->opening_balance ?? 0);
+                        if (($fromAccount->balance_type ?? 'debit') === 'credit') {
+                            $balance = -$balance;
+                        }
+                        $sums = AccountTransaction::where('account_id', $fromAccount->id)
+                            ->selectRaw('COALESCE(SUM(debit), 0) as total_debit, COALESCE(SUM(credit), 0) as total_credit')
+                            ->first();
+                        $balance += (float) ($sums->total_debit ?? 0) - (float) ($sums->total_credit ?? 0);
+                        if ($amount > $balance + 0.01) {
+                            throw new \InvalidArgumentException('Insufficient balance in ' . $fromAccount->account_name . '. Available: ' . number_format($balance, 2) . ', requested: ' . number_format($amount, 2) . '.');
+                        }
+                    }
+
+                    $contravoucherdetails = new ContraVoucherDetails();
+                    $contravoucherdetails->contra_voucher_id = $contravoucher->id;
+                    $contravoucherdetails->account_id = $fromId;
+                    $contravoucherdetails->to_account_id = $toId;
+                    $contravoucherdetails->branch_id = $lineBranchId;
+                    $contravoucherdetails->amount = $amount;
+                    $contravoucherdetails->save();
+
+                    $transaction['invoice'] = $contravoucher->voucher_no;
+                    $transaction['table_id'] = $contravoucherdetails->id;
+                    $transaction['account_id'] = $fromId; // from account
+                    $transaction['type'] = 7;
+                    $transaction['voucher_date'] = $request->date;
+                    $transaction['branch_id'] = $lineBranchId;
+                    $transaction["credit"] = $amount;
+                    $transaction['remark'] = $request->note;
+                    $transaction['created_by'] = Auth::user()->id;
+                    $transaction['created_at'] = $request->date;
+                    AccountTransaction::create($transaction);
+
+                    $transactionPay['invoice'] = $contravoucher->voucher_no;
+                    $transactionPay['table_id'] = $contravoucherdetails->id;
+                    $transactionPay['account_id'] = $toId; // to account
+                    $transactionPay['type'] = 7;
+                    $transactionPay['voucher_date'] = $request->date;
+                    $transactionPay['branch_id'] = $lineBranchId;
+                    $transactionPay["debit"] = $amount;
+                    $transactionPay['remark'] = $request->note;
+                    $transactionPay['created_by'] = Auth::user()->id;
+                    $transactionPay['created_at'] = $request->date;
+                    AccountTransaction::create($transactionPay);
+                }
+                DB::commit();
+                return $contravoucher;
+            } catch (\Throwable $th) {
+                DB::rollBack();
+                throw $th;
             }
-            DB::commit();
-            return $contravoucher;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            dd($th->getMessage());
-            session()->flash('error', $th->getMessage());
-            return redirect()->route('settings.contra.voucher.index');
         }
-    }
-
-    public function update($request, $id)
-    {
-        DB::beginTransaction();
-        try {
-            $contravoucher = ContraVoucher::find($id);
-            $contravoucher->date = $request->date;
-            $contravoucher->note = $request->note;
-            $contravoucher->save();
+    // public function update($request, $id)
+    // {
+    //     DB::beginTransaction();
+    //     try {
+    //         $contravoucher = ContraVoucher::find($id);
+    //         $contravoucher->date = $request->date;
+    //         $contravoucher->note = $request->note;
+    //         $contravoucher->save();
 
 
-            for ($i = 0; $i < count($request->account_id); $i++) {
-                $contravoucherdetails = new ContraVoucherDetails();
-                $contravoucherdetails->contra_voucher_id = $contravoucher->id;
-                $contravoucherdetails->account_id = $request->account_id[$i];
-                $contravoucherdetails->to_account_id = $request->to_account_id[$i];
-                $contravoucherdetails->amount = $request->amount[$i];
-                $contravoucherdetails->save();
+    //         for ($i = 0; $i < count($request->account_id); $i++) {
+    //             $contravoucherdetails = new ContraVoucherDetails();
+    //             $contravoucherdetails->contra_voucher_id = $contravoucher->id;
+    //             $contravoucherdetails->account_id = $request->account_id[$i];
+    //             $contravoucherdetails->to_account_id = $request->to_account_id[$i];
+    //             $contravoucherdetails->amount = $request->amount[$i];
+    //             $contravoucherdetails->save();
 
-                $transaction['invoice'] = $contravoucher->voucher_no;
-                $transaction['table_id'] = $contravoucherdetails->id;
-                $transaction['account_id'] = $request->account_id[$i]; // from account
-                $transaction['type'] = 7;
-                $transaction['branch_id'] = $request->branch_id ?? 0;
-                $transaction['credit'] = $request->amount[$i];
-                $transaction['remark'] = $request->note;
-                $transaction['created_by'] = Auth::id();
-                $transaction['created_at'] = $request->date;
-                AccountTransaction::create($transaction);
+    //             $transaction['invoice'] = $contravoucher->voucher_no;
+    //             $transaction['table_id'] = $contravoucherdetails->id;
+    //             $transaction['account_id'] = $request->account_id[$i]; // from account
+    //             $transaction['type'] = 7;
+    //             $transaction['branch_id'] = $request->branch_id ?? 0;
+    //             $transaction['credit'] = $request->amount[$i];
+    //             $transaction['remark'] = $request->note;
+    //             $transaction['created_by'] = Auth::id();
+    //             $transaction['created_at'] = $request->date;
+    //             AccountTransaction::create($transaction);
 
-                $transactionPay['invoice'] = $contravoucher->voucher_no;
-                $transactionPay['table_id'] = $contravoucherdetails->id;
-                $transactionPay['account_id'] = $request->to_account_id[$i]; // to account
-                $transactionPay['type'] = 7;
-                $transactionPay['branch_id'] = $request->branch_id ?? 0;
-                $transactionPay['debit'] =   $request->amount[$i];
-                $transactionPay['remark'] = $request->note;
-                $transactionPay['created_by'] = Auth::id();
-                $transactionPay['created_at'] = $request->date;
-                AccountTransaction::create($transactionPay);
+    //             $transactionPay['invoice'] = $contravoucher->voucher_no;
+    //             $transactionPay['table_id'] = $contravoucherdetails->id;
+    //             $transactionPay['account_id'] = $request->to_account_id[$i]; // to account
+    //             $transactionPay['type'] = 7;
+    //             $transactionPay['branch_id'] = $request->branch_id ?? 0;
+    //             $transactionPay['debit'] =   $request->amount[$i];
+    //             $transactionPay['remark'] = $request->note;
+    //             $transactionPay['created_by'] = Auth::id();
+    //             $transactionPay['created_at'] = $request->date;
+    //             AccountTransaction::create($transactionPay);
+    //         }
+    //         DB::commit();
+    //         return $contravoucher;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         dd($th->getMessage(), $th->getLine(), $th->getFile());
+    //         return 0;
+    //     }
+    // }
+
+        public function update($request, $id)
+        {
+            DB::beginTransaction();
+            try {
+                $contravoucher = ContraVoucher::find($id);
+                $contravoucher->date = $request->date;
+                $contravoucher->note = $request->note;
+                $contravoucher->check_number = $request->check_number ?? null;
+                $contravoucher->check_date = $request->check_date ?? null;
+                $contravoucher->save();
+
+              
+                $oldDetailIds = ContraVoucherDetails::where('contra_voucher_id', $contravoucher->id)->pluck('id');
+                AccountTransaction::where('type', 7)->whereIn('table_id', $oldDetailIds)->delete();
+                ContraVoucherDetails::where('contra_voucher_id', $contravoucher->id)->delete();
+
+                for ($i = 0; $i < count($request->account_id); $i++) {
+                    $fromId = (int) $request->account_id[$i];
+                    $toId = (int) $request->to_account_id[$i];
+                    $amount = (float) $request->amount[$i];
+                   
+                    $lineBranchId = (int) ($request->branch_id[$i] ?? 0);
+
+                    
+                    if ($fromId === $toId) {
+                        throw new \InvalidArgumentException('From and To account cannot be the same.');
+                    }
+
+                   
+                    if ($amount <= 0) {
+                        throw new \InvalidArgumentException('Amount must be greater than zero.');
+                    }
+
+                   
+                    $fromAccount = ChartOfAccount::find($fromId);
+                    if ($fromAccount && in_array((int) $fromAccount->parent_id, [6, 396], true)) {
+                        $balance = (float) ($fromAccount->opening_balance ?? 0);
+                        if (($fromAccount->balance_type ?? 'debit') === 'credit') {
+                            $balance = -$balance;
+                        }
+                        $sums = AccountTransaction::where('account_id', $fromAccount->id)
+                            ->selectRaw('COALESCE(SUM(debit), 0) as total_debit, COALESCE(SUM(credit), 0) as total_credit')
+                            ->first();
+                        $balance += (float) ($sums->total_debit ?? 0) - (float) ($sums->total_credit ?? 0);
+                        if ($amount > $balance + 0.01) {
+                            throw new \InvalidArgumentException('Insufficient balance in ' . $fromAccount->account_name . '. Available: ' . number_format($balance, 2) . ', requested: ' . number_format($amount, 2) . '.');
+                        }
+                    }
+
+                    $contravoucherdetails = new ContraVoucherDetails();
+                    $contravoucherdetails->contra_voucher_id = $contravoucher->id;
+                    $contravoucherdetails->account_id = $fromId;
+                    $contravoucherdetails->to_account_id = $toId;
+                    $contravoucherdetails->branch_id = $lineBranchId;
+                    $contravoucherdetails->amount = $amount;
+                    $contravoucherdetails->save();
+
+                    $transaction['invoice'] = $contravoucher->voucher_no;
+                    $transaction['table_id'] = $contravoucherdetails->id;
+                    $transaction['account_id'] = $fromId; // from account
+                    $transaction['type'] = 7;
+                    $transaction['voucher_date'] = $request->date;
+                    $transaction['branch_id'] = $lineBranchId;
+                    $transaction["credit"] = $amount;
+                    $transaction['remark'] = $request->note;
+                    $transaction['created_by'] = Auth::user()->id;
+                    $transaction['created_at'] = $request->date;
+                    AccountTransaction::create($transaction);
+
+                    $transactionPay['invoice'] = $contravoucher->voucher_no;
+                    $transactionPay['table_id'] = $contravoucherdetails->id;
+                    $transactionPay['account_id'] = $toId; // to account
+                    $transactionPay['type'] = 7;
+                    $transactionPay['voucher_date'] = $request->date;
+                    $transactionPay['branch_id'] = $lineBranchId;
+                    $transactionPay["debit"] = $amount;
+                    $transactionPay['remark'] = $request->note;
+                    $transactionPay['created_by'] = Auth::user()->id;
+                    $transactionPay['created_at'] = $request->date;
+                    AccountTransaction::create($transactionPay);
+                }
+                DB::commit();
+                return $contravoucher;
+            } catch (\Throwable $th) {
+                DB::rollBack();
+                throw $th;
             }
-            DB::commit();
-            return $contravoucher;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            dd($th->getMessage(), $th->getLine(), $th->getFile());
-            return 0;
         }
-    }
 
+        
     public function statusUpdate($id, $status)
     {
         $opening = $this->contraVoucher::find($id);

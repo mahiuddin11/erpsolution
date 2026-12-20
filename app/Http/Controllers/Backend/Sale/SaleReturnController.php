@@ -293,7 +293,6 @@ class SaleReturnController extends Controller
             $salesReturnAccount = ChartOfAccount::where('account_name', 'Sales Return')
                 ->where('parent_id', 18)->where('status', 'Active')->first();
             
-           
 
             AccountTransaction::create([
                 'invoice'    => $saleReturn->return_no,
@@ -303,7 +302,7 @@ class SaleReturnController extends Controller
                 'branch_id'  => $targetBranchId,
                 'debit'      => $returnAmount,
                 'remark'     =>  $saleReturn->return_no . ' against Invoice ' . optional($sale)->invoice_no . '--' . 'Note :' . $saleReturn->remarks,
-                'created_by' => Auth::user(),
+                'created_by' => Auth::user()->id,
                 'created_at' => $saleReturn->return_date,
             ]);
 
@@ -315,12 +314,12 @@ class SaleReturnController extends Controller
                 'branch_id'  => $targetBranchId,
                 'credit'     => $returnAmount,
                 'remark'     => $saleReturn->return_no . ' against Invoice ' . optional($sale)->invoice_no . '--' . 'Note :' . $saleReturn->remarks,
-                'created_by' => Auth::user(),
+                'created_by' => Auth::user()->id,
                 'created_at' => $saleReturn->return_date,
             ]);
 
             $saleReturn->status      = 'approved';
-            $saleReturn->approved_by = Auth::user();
+            $saleReturn->approved_by = Auth::user()->id;
             $saleReturn->approved_at = now();
             $saleReturn->save();
 

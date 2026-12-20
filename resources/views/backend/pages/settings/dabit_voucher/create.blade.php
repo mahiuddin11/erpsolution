@@ -190,7 +190,7 @@
                 }
             });
 
-            // Handle Keydown events for left and right arrow keys
+
             $('form.needs-validation').on('keydown', 'input, select', function(e) {
                 if (e.which === 39) { // Right arrow key
                     e.preventDefault();
@@ -299,8 +299,135 @@
 
             $("#creditTotal").text(creditamount);
             $("#debitTotal").text(debitamount);
+            $("#remainingAlloc").text((creditamount - debitamount).toFixed(2));
 
         }
+
+
+        function paymentTotal() {
+            let total = 0;
+            $('input[name="credit[]"]').each(function() {
+                total += Number($(this).val());
+            });
+            return total;
+        }
+
+
+        function allocatedDr() {
+            let total = 0;
+            $('input[name="debit[]"]').each(function() {
+                total += Number($(this).val());
+            });
+            return total;
+        }
+
+
+        function allocatedForInvoice(inv) {
+            let total = 0;
+            $('#main-table tr').each(function() {
+                let rowInv = $(this).find('input[name="payment_invoice[]"]').val();
+                if (rowInv && rowInv === inv) {
+                    total += Number($(this).find('input[name="debit[]"]').val()) || 0;
+                }
+            });
+            return total;
+        }
+
+
+        function remainingAlloc() {
+            return paymentTotal() - allocatedDr();
+        }
+
+
+        let currentInvoices = [];
+
+
+        function renderInvoiceOptions() {
+            if (!currentInvoices.length) {
+                $('#payment-options-container').html('');
+                return;
+            }
+            let added = {};
+            $('#main-table tr').each(function() {
+                let inv = $(this).find('input[name="payment_invoice[]"]').val();
+                if (inv) {
+                    added[inv] = true;
+                }
+            });
+            let visible = currentInvoices.filter(function(inv) {
+                return !added[inv.invoice];
+            });
+            if (!visible.length) {
+                $('#payment-options-container').html('<span class="text-muted">All bills have been allocated.</span>');
+                return;
+            }
+            let options = '<option value="">Select Payment Invoice</option>';
+            visible.forEach(function(invoice) {
+                options +=
+                    `<option value="${invoice.invoice}" data-amount="${invoice.amount}">${invoice.invoice} (${invoice.amount}) (${invoice.date})</option>`;
+            });
+            $('#payment-options-container').html(`
+                <select class="form-control select2" id="payment_invoice" name="payment_invoice_select">
+                    ${options}
+                </select>
+            `);
+            $('#payment_invoice').select2({
+                theme: 'bootstrap4',
+                width: '100%'
+            });
+        }
+
+
+        function refreshSelectedBills() {
+            let items = [];
+            $('#main-table tr').each(function() {
+                let inv = $(this).find('input[name="payment_invoice[]"]').val();
+                let amt = Number($(this).find('input[name="debit[]"]').val()) || 0;
+                if (inv && amt > 0) {
+                    items.push(inv + ': ' + amt.toFixed(2));
+                }
+            });
+            if (!items.length) {
+                $('#selected-bills').hide().html('');
+                return;
+            }
+            $('#selected-bills').show().html('<strong>Selected bills:</strong> ' + items.join(' &nbsp;|&nbsp; ') +
+                ' &nbsp;—&nbsp; Total Dr: ' + allocatedDr().toFixed(2) + ' / Payment (Cr): ' + paymentTotal().toFixed(2)
+            );
+        }
+
+
+        $(document).on('change', '#payment_invoice', function() {
+            let billAmount = parseFloat($(this).find('option:selected').attr('data-amount')) || 0;
+            let inv = $(this).val();
+            if (!inv || billAmount <= 0) {
+                return;
+            }
+            let effectiveDue = billAmount - allocatedForInvoice(inv);
+            if (effectiveDue <= 0) {
+                alert('All invoice has already been allocated.');
+                $(this).val('');
+                $('#debit').val('');
+                return;
+            }
+            let fill = effectiveDue;
+            if (paymentTotal() > 0) {
+                let remaining = remainingAlloc();
+                if (remaining <= 0) {
+                    alert('Full payment amount has already been allocated. No more invoices can be added.');
+                    $(this).val('');
+                    $('#debit').val('');
+                    return;
+                }
+                fill = Math.min(effectiveDue, remaining);
+            }
+            $('#debit').val(fill.toFixed(2));
+            if (fill < effectiveDue) {
+                alert('Partial payment will be applied to this invoice: ' + fill.toFixed(2) + ' (Due ' +
+                    effectiveDue.toFixed(2) +
+                    ') — the remaining ' + (effectiveDue - fill).toFixed(2) + ' will remain Due.');
+            }
+        });
 
         $('body').on('click', '#add_new', function() {
             let account_id = $('#account_id option:selected').val();
@@ -308,6 +435,38 @@
             let debit = $('#debit').val();
             let payment_invoice = $('#payment_invoice option:selected').val() == undefined ? "" : $(
                 '#payment_invoice option:selected').val();
+
+
+            let isDrLine = Number(debit) > 0;
+            let isCrLine = Number(credit) > 0;
+            if (isDrLine && paymentTotal() > 0) {
+
+                let remaining = remainingAlloc();
+                if (remaining <= 0) {
+                    alert('The full credit amount has already been allocated.');
+                    return false;
+                }
+                if (Number(debit) > remaining) {
+                    debit = remaining.toFixed(2);
+                    $('#debit').val(debit);
+                    alert('Partial payment will be applied to the final invoice: ' + debit +
+                        ' — this is the remaining amount.');
+                }
+            }
+            if (isCrLine && allocatedDr() > 0) {
+
+                let remainingCr = allocatedDr() - paymentTotal();
+                if (remainingCr <= 0) {
+                    alert('The full debit amount has already been allocated.');
+                    return false;
+                }
+                if (Number(credit) > remainingCr) {
+                    credit = remainingCr.toFixed(2);
+                    $('#credit').val(credit);
+                    alert('Credit amount has been adjusted to match the Debit: ' + credit +
+                        ' — this is the remaining amount.');
+                }
+            }
 
             (!account_id ? $('#account_id').closest('td').find('.error').text(`Account Can't Empty`) : $(
                 '#account_id').closest('td').find('.error').text(''));
@@ -333,42 +492,42 @@
               <input type="hidden" value="${account_id}" name="account_id[]">
             </div>
            ${!is_bank ? `
-                                                                                                                        <div class="mr-3">
-                                                                                                                          <select name="cost_center_type[]" class="form-control form-control-sm cost_center_type">
-                                                                                                                            <option value="">Select</option>
-                                                                                                                            <option value="branch">Branch</option>
-                                                                                                                            <option value="project">Project</option>
-                                                                                                                          </select>
-                                                                                                                          <span class="error text-red text-bold cost-center-error"></span>
-                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                    <div class="mr-3">
+                                                                                                                                                                                                                                                                                      <select name="cost_center_type[]" class="form-control form-control-sm cost_center_type">
+                                                                                                                                                                                                                                                                                        <option value="">Select</option>
+                                                                                                                                                                                                                                                                                        <option value="branch">Branch</option>
+                                                                                                                                                                                                                                                                                        <option value="project">Project</option>
+                                                                                                                                                                                                                                                                                      </select>
+                                                                                                                                                                                                                                                                                      <span class="error text-red text-bold cost-center-error"></span>
+                                                                                                                                                                                                                                                                                    </div>
 
-                                                                                                                        <div class="d-none">
-                                                                                                                          <select name="branch_id[]" class="form-control select2 form-control-sm branch-section " style="min-width: 150px;">
-                                                                                                                            <option value="">Select Branch</option>
-                                                                                                                            @foreach ($branches as $branch)
-                                                                                                                              <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                                                                                                                            @endforeach
-                                                                                                                          </select>
-                                                                                                                        </div>
+                                                                                                                                                                                                                                                                                    <div class="d-none">
+                                                                                                                                                                                                                                                                                      <select name="branch_id[]" class="form-control select2 form-control-sm branch-section " style="min-width: 150px;">
+                                                                                                                                                                                                                                                                                        <option value="">Select Branch</option>
+                                                                                                                                                                                                                                                                                        @foreach ($branches as $branch)
+                                                                                                                                                                                                                                                                                          <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                                                                                                                                                                                                                                                                                        @endforeach
+                                                                                                                                                                                                                                                                                      </select>
+                                                                                                                                                                                                                                                                                    </div>
 
-                                                                                                                        <div class="d-none">
-                                                                                                                          <select name="project_id[]" class="form-control select2 form-control-sm project-section " style="min-width: 150px;">
-                                                                                                                            <option value="">Select Project</option>
-                                                                                                                            @foreach ($projects as $project)
-                                                                                                                              <option value="{{ $project->id }}">{{ $project->name }}</option>
-                                                                                                                            @endforeach
-                                                                                                                          </select>
-                                                                                                                        </div>` : `
-                                                                                                                          <input type="hidden" name="project_id[]"/>
-                                                                                                                          <input type="hidden" name="branch_id[]"/>
-                                                                                                                          <input type="hidden" name="cost_center_type[]"/>
-                                                                                                                           <div class="mt-3 ml-3">
-                                                                                                                              <input type="text" class="form-control" placeholder="Voucher Number" name="voucher_number[${rowCount}]"/>
-                                                                                                                           </div>
-                                                                                                                           <div class="mt-3">
-                                                                                                                              <input type="date" class="form-control" placeholder="Voucher Date" name="voucher_date[${rowCount}]"/>
-                                                                                                                           </div>
-                                                                                                                        ` }
+                                                                                                                                                                                                                                                                                    <div class="d-none">
+                                                                                                                                                                                                                                                                                      <select name="project_id[]" class="form-control select2 form-control-sm project-section " style="min-width: 150px;">
+                                                                                                                                                                                                                                                                                        <option value="">Select Project</option>
+                                                                                                                                                                                                                                                                                        @foreach ($projects as $project)
+                                                                                                                                                                                                                                                                                          <option value="{{ $project->id }}">{{ $project->name }}</option>
+                                                                                                                                                                                                                                                                                        @endforeach
+                                                                                                                                                                                                                                                                                      </select>
+                                                                                                                                                                                                                                                                                    </div>` : `
+                                                                                                                                                                                                                                                                                      <input type="hidden" name="project_id[]"/>
+                                                                                                                                                                                                                                                                                      <input type="hidden" name="branch_id[]"/>
+                                                                                                                                                                                                                                                                                      <input type="hidden" name="cost_center_type[]"/>
+                                                                                                                                                                                                                                                                                       <div class="mt-3 ml-3">
+                                                                                                                                                                                                                                                                                          <input type="text" class="form-control" placeholder="Voucher Number" name="voucher_number[${rowCount}]"/>
+                                                                                                                                                                                                                                                                                       </div>
+                                                                                                                                                                                                                                                                                       <div class="mt-3">
+                                                                                                                                                                                                                                                                                          <input type="date" class="form-control" placeholder="Voucher Date" name="voucher_date[${rowCount}]"/>
+                                                                                                                                                                                                                                                                                       </div>
+                                                                                                                                                                                                                                                                                    ` }
 
        </div>
      </td>
@@ -393,18 +552,30 @@
                 theme: 'bootstrap4', // Optional, depends on your theme
                 width: '100%'
             });
-            $('#account_id').select2().val(null);
             $('#credit').val('');
             $('#debit').val('');
             $('#showamount').html('');
-            $('#payment-options-container').html("");
             totalAmount();
+            refreshSelectedBills();
+            if (Number(debit) > 0) {
+
+                renderInvoiceOptions();
+            } else {
+
+                $('#account_id').select2().val(null);
+                $('#payment-options-container').html('');
+                currentInvoices = [];
+            }
 
         })
 
         $(document).on('click', '.remove_item', function() {
             if (confirm('Are You Sure')) {
                 $(this).closest('tr').remove();
+                totalAmount();
+                refreshSelectedBills();
+
+                renderInvoiceOptions();
             }
         })
 
@@ -499,6 +670,8 @@
                 var accountId = $(this).val(); // Get the selected account ID
                 // Clear previous payment options
                 $('#payment-options-container').empty();
+                $('#debit').val('');
+                currentInvoices = [];
 
                 if (accountId) {
                     $.ajax({
@@ -509,26 +682,11 @@
                         },
                         success: function(response) {
                             if (response.bill_by_bill) {
-                                let options =
-                                    `<option value="">Select Payment Invoice</option>`;
-                                response.payment_invoices.forEach(function(invoice) {
-                                    options +=
-                                        `<option value="${invoice.invoice}">${invoice.invoice} (${invoice.amount}) (${invoice.date})</option>`;
-                                });
-
-                                $('#payment-options-container').html(`
-                                 <select class="form-control select2" id="payment_invoice" name="payment_invoice_select">
-                                     ${options}
-                                 </select>
-                             `);
-
-                                // Re-initialize select2 for the dynamically added select box
-                                $('#payment_invoice').select2({
-                                    theme: 'bootstrap4',
-                                    width: '100%'
-                                });
+                                currentInvoices = response.payment_invoices || [];
+                                renderInvoiceOptions();
                             } else {
-                                $('#payment-options-container').html("")
+                                currentInvoices = [];
+                                $('#payment-options-container').html('')
                             }
                         },
                         error: function(xhr) {

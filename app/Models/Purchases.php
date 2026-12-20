@@ -52,4 +52,9 @@ class Purchases extends Model
     {
         return $this->hasMany(PurchasesDetails::class, 'purchases_id', 'id');
     }
+
+     public function createBy()
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
+    }
 }

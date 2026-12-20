@@ -236,11 +236,41 @@
 
 
         .pos-wrap {
+            overflow-x: hidden;
             --fin-green: #10b981;
             --fin-green-dark: #059669;
             --fin-red: #ef4444;
             --fin-amber: #f59e0b;
             --fin-purple: #7c3aed;
+        }
+
+        .pos-wrap .row.g-3 {
+            row-gap: 1rem;
+        }
+
+        .pos-wrap .scroll-box {
+            height: auto !important;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+
+        .pos-wrap .person-row {
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .pos-wrap .person-row > div:first-child {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .pos-wrap .person-row > div:last-child {
+            flex-shrink: 0;
+        }
+
+        .pos-wrap .person-name,
+        .pos-wrap .person-sub {
+            overflow-wrap: anywhere;
         }
 
         /* ---- Toolbar controls, pill style (matches Financial dashboard tabs) ---- */
@@ -389,9 +419,16 @@
         }
 
         .fin-panel-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
             font-weight: 700;
             font-size: 1.05rem;
             color: var(--gray-900, #111827);
+        }
+
+        .fin-panel-title i {
+            color: var(--fin-green-dark, #059669);
         }
 
         /* ---- Paid/Due stat rows -- light chips instead of dark translucent ---- */
@@ -406,16 +443,87 @@
             color: var(--fin-green-dark, #059669);
         }
 
-
-
-        @media (max-width: 480px) {
+        @media (max-width: 768px) {
             .pos-toolbar {
                 flex-direction: column;
                 align-items: stretch;
             }
 
+            .pos-tabs {
+                display: flex;
+                flex-wrap: wrap;
+                width: 100%;
+                border-radius: 14px;
+            }
+
+            .pos-tab {
+                flex: 1 1 auto;
+                text-align: center;
+                padding: 7px 10px;
+                font-size: .8rem;
+            }
+
+            .pos-quick-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                width: 100%;
+            }
+
             .pos-quick-actions .btn {
+                width: 100%;
                 justify-content: center;
+                padding: 8px 10px;
+                font-size: .82rem;
+            }
+
+            .metric-card {
+                padding: 14px;
+            }
+
+            .metric-top {
+                gap: 6px;
+                margin-bottom: 10px;
+            }
+
+            .metric-value {
+                font-size: clamp(16px, 4.5vw, 22px);
+                white-space: normal;
+                word-break: break-word;
+            }
+
+            .panel-header.fin-panel-header .search-box {
+                width: 100% !important;
+                min-width: 0 !important;
+                flex: 1 1 100%;
+            }
+
+            .filter-inline .flex-1 {
+                min-width: 100%;
+            }
+
+            .filter-inline select {
+                max-width: 100% !important;
+                width: 100%;
+            }
+
+            .paid-due-wrap {
+                justify-content: center;
+            }
+
+            .detail-modal-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            #detailExportScope {
+                max-width: 100% !important;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .pos-quick-actions {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -460,7 +568,7 @@
             <div class="col-lg-8">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-bar-chart-line"></i> Sales vs Purchase (12
+                        <span class="fin-panel-title"><i class="fas fa-chart-bar"></i> Sales vs Purchase (12
                             Month)</span>
                     </div>
                     <div class="panel-body">
@@ -471,7 +579,7 @@
             <div class="col-lg-4">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-pie-chart"></i> Paid vs Due</span>
+                        <span class="fin-panel-title"><i class="fas fa-chart-pie"></i> Paid vs Due</span>
                     </div>
                     <div class="panel-body">
                         <div class="paid-due-wrap">
@@ -501,7 +609,7 @@
             <div class="col-lg-6">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-box-seam"></i> Top Selling Products</span>
+                        <span class="fin-panel-title"><i class="fas fa-box-open"></i> Top Selling Products</span>
                         <span class="text-muted small">Click for details</span>
                     </div>
                     <div class="panel-body">
@@ -512,9 +620,9 @@
             <div class="col-lg-6">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-receipt"></i> Recent Purchases & Sales</span>
+                        <span class="fin-panel-title"><i class="fas fa-receipt"></i> Recent Purchases & Sales</span>
                         <div class="search-box" style="min-width:190px">
-                            <i class="bi bi-search"></i>
+                            <i class="fas fa-search"></i>
                             <input type="text" id="recentTxnSearch" class="form-control form-control-sm"
                                 placeholder="Search invoice, party...">
                         </div>
@@ -531,12 +639,12 @@
             <div class="col-lg-12">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-boxes"></i> Product Consumption (Project-wise)</span>
+                        <span class="fin-panel-title"><i class="fas fa-boxes"></i> Product Consumption (Project-wise)</span>
                     </div>
                     <div class="panel-body">
                         <div class="filter-inline">
                             <div class="search-box flex-1">
-                                <i class="bi bi-search"></i>
+                                <i class="fas fa-search"></i>
                                 <input type="text" id="consumptionSearch" class="form-control form-control-sm"
                                     placeholder="Search product, code, project or invoice...">
                             </div>
@@ -560,11 +668,11 @@
             <div class="col-lg-4">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-trophy"></i> Top Seller</span>
+                        <span class="fin-panel-title"><i class="fas fa-trophy"></i> Top Seller</span>
                     </div>
                     <div class="panel-body">
                         <div class="scroll-box" id="salesPerformanceList"></div>
-                        <div class="coming-soon-note"><i class="bi bi-rocket-takeoff"></i> Target, commission & incentive
+                        <div class="coming-soon-note"><i class="fas fa-rocket"></i> Target, commission & incentive
                             analytics coming soon</div>
                     </div>
                 </div>
@@ -572,7 +680,7 @@
             <div class="col-lg-4">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-person-exclamation"></i> Top Receivables</span>
+                        <span class="fin-panel-title"><i class="fas fa-user-clock"></i> Top Receivables</span>
                         <span class="text-muted small">Click for details</span>
                     </div>
                     <div class="panel-body">
@@ -583,7 +691,7 @@
             <div class="col-lg-4">
                 <div class="panel h-100">
                     <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title"><i class="bi bi-truck"></i> Supplier Due</span>
+                        <span class="fin-panel-title"><i class="fas fa-truck"></i> Supplier Due</span>
                         <span class="text-muted small">Click for details</span>
                     </div>
                     <div class="panel-body">
@@ -611,9 +719,9 @@
                         </select>
                         <div class="detail-modal-actions">
                             <button class="btn btn-sm btn-outline-secondary" id="detailPrintBtn"><i
-                                    class="bi bi-printer"></i> Print</button>
+                                    class="fas fa-print"></i> Print</button>
                             <button class="btn btn-sm btn-outline-success" id="detailExportBtn"><i
-                                    class="bi bi-file-earmark-excel"></i> Excel</button>
+                                    class="fas fa-file-excel"></i> Excel</button>
                         </div>
                     </div>
                     <div id="detailListModalBody">
@@ -677,6 +785,13 @@
             hour: '2-digit',
             minute: '2-digit'
         });
+        const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[c]));
         const debounce = (fn, delay = 400) => {
             let t;
             return (...a) => {
@@ -695,7 +810,7 @@
             return `
   <div class="col-6 col-lg-4">
     <div class="metric-card card-${theme}">
-      <div class="metric-top"><div class="metric-title">${title}</div><i class="bi ${icon} metric-icon fs-5"></i></div>
+      <div class="metric-top"><div class="metric-title">${title}</div><i class="fas ${icon} metric-icon"></i></div>
       <div class="metric-value">${value}</div>
       <div class="metric-sub">${sub}</div>
     </div>
@@ -706,8 +821,8 @@
         function loadQuickActions() {
             fetch(`${API_BASE}/quick-actions`).then(r => r.json()).then(actions => {
                 document.getElementById('posQuickActions').innerHTML = actions.length ? actions.map(a =>
-                    `<button type="button" class="btn btn-sm btn-success" data-url="${a.url}" data-label="${a.label}">
-               <i class="bi ${a.icon}"></i> ${a.label}
+                    `<button type="button" class="btn btn-sm btn-success" data-url="${escHtml(a.url)}" data-label="${escHtml(a.label)}">
+               <i class="fas ${escHtml(a.icon)}"></i> ${escHtml(a.label)}
              </button>`
                 ).join('') : '';
 
@@ -751,7 +866,7 @@
                         title: 'Total Sales',
                         value: kpi.total_sales_count,
                         sub: `Amount: ${fmtMoney(kpi.total_sales_amount)}`,
-                        icon: 'bi-cart-check-fill',
+                        icon: 'fa-shopping-cart',
                         theme: 'blue'
                     }),
 
@@ -759,28 +874,28 @@
                         title: 'Paid',
                         value: fmtMoney(kpi.received_amount),
                         sub: 'Against sales',
-                        icon: 'bi-check-circle-fill',
+                        icon: 'fa-check-circle',
                         theme: 'green'
                     }),
                     metricCard({
                         title: 'Customer Due',
                         value: fmtMoney(kpi.receivable_amount),
                         sub: 'Outstanding due',
-                        icon: 'bi-exclamation-circle-fill',
+                        icon: 'fa-exclamation-circle',
                         theme: 'red'
                     }),
                     metricCard({
                         title: 'Total Purchase',
                         value: kpi.total_purchase_count,
                         sub: `Amount: ${fmtMoney(kpi.total_purchase_amount)}`,
-                        icon: 'bi-bag-check-fill',
+                        icon: 'fa-shopping-bag',
                         theme: 'purple'
                     }),
                     metricCard({
                         title: 'Supplier Paid',
                         value: fmtMoney(kpi.supplier_paid_amount),
                         sub: 'Paid to suppliers',
-                        icon: 'bi-cash-stack',
+                        icon: 'fa-money-bill-wave',
                         theme: 'green'
                     }),
 
@@ -788,7 +903,7 @@
                         title: 'Supplier Due',
                         value: fmtMoney(kpi.supplier_due_amount),
                         sub: 'Payable to suppliers',
-                        icon: 'bi-truck',
+                        icon: 'fa-truck',
                         theme: 'red'
                     }),
 
@@ -796,7 +911,7 @@
                 ].join('');
             }).catch(() => {
                 document.getElementById('posMetrics').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
             });
         }
 
@@ -925,7 +1040,7 @@
                 renderDetailPagination();
             }).catch(() => {
                 document.getElementById('detailListModalBody').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
             });
         }
 
@@ -933,7 +1048,7 @@
             const cols = detailModalState.columns;
             const body = document.getElementById('detailListModalBody');
             if (!rows.length) {
-                body.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i><p>No records found</p></div>`;
+                body.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No records found</p></div>`;
                 return;
             }
             body.innerHTML = `
@@ -1012,10 +1127,10 @@
             fetch(`${API_BASE}/top-products?filter=${currentFilter}`).then(r => r.json()).then(data => {
                 const box = document.getElementById('topProductsList');
                 box.innerHTML = data.length ? data.map(p => `
-  <div class="person-row clickable-row" data-product-id="${p.id}" data-product-name="${p.name}">
-    <div><div class="person-name">${p.name}</div><div class="person-sub">Qty: ${p.total_qty}</div></div>
+  <div class="person-row clickable-row" data-product-id="${escHtml(p.id)}" data-product-name="${escHtml(p.name)}">
+    <div><div class="person-name">${escHtml(p.name)}</div><div class="person-sub">Qty: ${p.total_qty}</div></div>
     <div class="text-muted small">${fmtMoney(p.total_amount)}</div>
-  </div>`).join('') : `<div class="empty-state"><i class="bi bi-box-seam"></i><p>No sales in this period</p></div>`;
+  </div>`).join('') : `<div class="empty-state"><i class="fas fa-box-open"></i><p>No sales in this period</p></div>`;
 
                 document.querySelectorAll('#topProductsList .clickable-row').forEach(row => {
                     row.addEventListener('click', () => {
@@ -1048,7 +1163,7 @@
                                 key: 'print_url',
                                 label: '',
                                 format: (v) => v ?
-                                    `<a href="${v}" target="_blank"><i class="bi bi-printer"></i></a>` :
+                                    `<a href="${escHtml(v)}" target="_blank"><i class="fas fa-print"></i></a>` :
                                     ''
                             }
                         ], `${row.dataset.productName} -- Sale Invoices`);
@@ -1056,7 +1171,7 @@
                 });
             }).catch(() => {
                 document.getElementById('topProductsList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load products</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load products</p></div>`;
             });
         }
 
@@ -1077,16 +1192,19 @@
         }
 
         function renderTxnRow(t) {
+            const statusClass = t.payment_status === 'Paid' ?
+                'badge-success' :
+                (t.payment_status === 'Partial' ? 'badge-warning' : 'badge-danger');
             return `
-  <div class="person-row clickable-row" data-print-url="${t.print_url ?? ''}" data-invoice-no="${t.invoice_no}" data-type="${t.type}">
+  <div class="person-row clickable-row" data-print-url="${escHtml(t.print_url ?? '')}" data-invoice-no="${escHtml(t.invoice_no)}" data-type="${escHtml(t.type)}">
     <div>
       <div class="person-name">
         <span class="badge ${t.type === 'purchase' ? 'badge-warning' : 'badge-primary'}" style="margin-right:6px">${t.type === 'purchase' ? 'Purchase' : 'Sale'}</span>
-        ${t.invoice_no}
+        ${escHtml(t.invoice_no)}
       </div>
-      <div class="person-sub">${t.party_name} &middot; ${fmtDateTime(t.created_at)}</div>
+      <div class="person-sub">${escHtml(t.party_name)} &middot; ${fmtDateTime(t.created_at)}</div>
     </div>
-    <div class="text-right"><div class="text-muted small mb-1">${fmtMoney(t.grand_total)}</div><span class="badge ${t.payment_status === 'Paid' ? 'badge-success' : 'badge-danger'}">${t.payment_status}</span></div>
+    <div class="text-right"><div class="text-muted small mb-1">${fmtMoney(t.grand_total)}</div><span class="badge ${statusClass}">${escHtml(t.payment_status)}</span></div>
   </div>`;
         }
 
@@ -1124,7 +1242,7 @@
 
                 if (!res.data.length && !append) {
                     box.innerHTML =
-                        `<div class="empty-state"><i class="bi bi-receipt"></i><p>No transactions found</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions found</p></div>`;
                 } else {
                     box.insertAdjacentHTML('beforeend', res.data.map(renderTxnRow).join(''));
                     bindTxnRowClicks(box);
@@ -1137,7 +1255,7 @@
                 document.querySelector('.recent-txn-loading-more')?.remove();
                 if (!append) {
                     box.innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load transactions</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load transactions</p></div>`;
                 }
                 recentTxnState.loading = false;
             });
@@ -1198,30 +1316,33 @@
 
             fetch(`${API_BASE}/sale-invoice/${saleId}`).then(r => r.json()).then(res => {
                 const s = res.sale;
+                const saleStatusClass = res.payment_status === 'Paid' ?
+                    'badge-success' :
+                    (res.payment_status === 'Partial' ? 'badge-warning' : 'badge-danger');
                 document.getElementById('saleInvoiceModalBody').innerHTML = `
   <div class="d-flex justify-content-between mb-3">
-    <div><strong>${s.invoice_no}</strong><div class="text-muted small">${fmtDateTime(s.created_at)}</div></div>
+    <div><strong>${escHtml(s.invoice_no)}</strong><div class="text-muted small">${fmtDateTime(s.created_at)}</div></div>
     <div class="text-right">
-      <div>${res.customer_name}</div>
-      <span class="badge ${res.payment_status === 'Paid' ? 'badge-success' : 'badge-danger'}">${res.payment_status}</span>
+      <div>${escHtml(res.customer_name)}</div>
+      <span class="badge ${saleStatusClass}">${escHtml(res.payment_status)}</span>
     </div>
   </div>
   <table class="table table-sm">
     <thead><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
     <tbody>
-      ${res.items.map(i => `<tr><td>${i.product_name ?? '-'}</td><td>${i.qty}</td><td>${fmtMoney(i.price)}</td><td>${fmtMoney(i.line_total)}</td></tr>`).join('')}
+      ${res.items.map(i => `<tr><td>${escHtml(i.product_name ?? '-')}</td><td>${i.qty}</td><td>${fmtMoney(i.price)}</td><td>${fmtMoney(i.line_total)}</td></tr>`).join('')}
     </tbody>
     <tfoot><tr><th colspan="3" class="text-right">Grand Total</th><th>${fmtMoney(s.grand_total)}</th></tr></tfoot>
   </table>`;
 
                 document.getElementById('saleInvoiceModalFooter').innerHTML = res.print_url ?
                     `
-  <a href="${res.print_url}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i> Print</a>
-  <a href="${res.print_url}" target="_blank" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Download</a>` :
+  <a href="${escHtml(res.print_url)}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="fas fa-print"></i> Print</a>
+  <a href="${escHtml(res.print_url)}" target="_blank" class="btn btn-sm btn-primary"><i class="fas fa-download"></i> Download</a>` :
                     '';
             }).catch(() => {
                 document.getElementById('saleInvoiceModalBody').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load invoice</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load invoice</p></div>`;
             });
         }
 
@@ -1253,20 +1374,20 @@
                     </thead>
                 <tbody>
                         ${data.map(r => `
-                                                                                                                                                                                                                                 <tr>
-                                                                                                                                                                                                                                <td>${r.invoice_no ?? '-'}</td>
-                                                                                                                                                                                                                                  <td>${r.project_name ?? '-'}</td>
-                                                                                                                                                                                                                                  <td>${r.product_code ?? ''} - ${r.product_name ?? '-'}</td>
-                                                                                                                                                                                                                                  <td>${r.total_qty}</td>
-                                                                                                                                                                                                                                  <td>${fmtMoney(r.total_amount)}</td>
-                                                                                                                                                                                                                            </tr>`
+                                <tr>
+                                    <td>${escHtml(r.invoice_no ?? '-')}</td>
+                                    <td>${escHtml(r.project_name ?? '-')}</td>
+                                    <td>${escHtml(r.product_code ?? '')} - ${escHtml(r.product_name ?? '-')}</td>
+                                    <td>${r.total_qty}</td>
+                                    <td>${fmtMoney(r.total_amount)}</td>
+                                </tr>`
                   ).join('')}
     </tbody>
   </table>
-  </div>` : `<div class="empty-state"><i class="bi bi-boxes"></i><p>No consumption data found</p></div>`;
+  </div>` : `<div class="empty-state"><i class="fas fa-boxes"></i><p>No consumption data found</p></div>`;
             }).catch(() => {
                 document.getElementById('productConsumptionList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load consumption data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load consumption data</p></div>`;
             });
         }
 
@@ -1296,13 +1417,13 @@
   <div class="person-row">
     <div class="d-flex align-items-center">
       <span class="rank-badge ${i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other'}">${i + 1}</span>
-      <div class="person-name">${c.name}</div>
+      <div class="person-name">${escHtml(c.name)}</div>
     </div>
     <div class="text-right"><div class="small text-muted">${c.txn_count} sales</div><div class="small">${fmtMoney(c.total_sales)}</div></div>
-  </div>`).join('') : `<div class="empty-state"><i class="bi bi-trophy"></i><p>No performance data yet</p></div>`;
+  </div>`).join('') : `<div class="empty-state"><i class="fas fa-trophy"></i><p>No performance data yet</p></div>`;
             }).catch(() => {
                 document.getElementById('salesPerformanceList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load data</p></div>`;
             });
         }
 
@@ -1311,10 +1432,10 @@
             fetch(`${API_BASE}/top-receivables?filter=${currentFilter}`).then(r => r.json()).then(data => {
                 const box = document.getElementById('topReceivablesList');
                 box.innerHTML = data.length ? data.map(c => `
-  <div class="person-row clickable-row" data-account-id="${c.id}" data-account-name="${c.name}">
-    <div class="person-name">${c.name}</div>
+  <div class="person-row clickable-row" data-account-id="${escHtml(c.id)}" data-account-name="${escHtml(c.name)}">
+    <div class="person-name">${escHtml(c.name)}</div>
     <div class="text-danger small">${fmtMoney(c.due_amount)}</div>
-  </div>`).join('') : `<div class="empty-state"><i class="bi bi-check-circle"></i><p>No receivables found</p></div>`;
+  </div>`).join('') : `<div class="empty-state"><i class="fas fa-check-circle"></i><p>No receivables found</p></div>`;
 
                 document.querySelectorAll('#topReceivablesList .clickable-row').forEach(row => {
                     row.addEventListener('click', () => {
@@ -1339,7 +1460,7 @@
                 });
             }).catch(() => {
                 document.getElementById('topReceivablesList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load data</p></div>`;
             });
         }
 
@@ -1348,10 +1469,10 @@
             fetch(`${API_BASE}/supplier-due?filter=${currentFilter}`).then(r => r.json()).then(data => {
                 const box = document.getElementById('supplierDueList');
                 box.innerHTML = data.length ? data.map(s => `
-  <div class="person-row clickable-row" data-supplier-id="${s.id}" data-supplier-name="${s.name}">
-    <div class="person-name">${s.name}</div>
+  <div class="person-row clickable-row" data-supplier-id="${escHtml(s.id)}" data-supplier-name="${escHtml(s.name)}">
+    <div class="person-name">${escHtml(s.name)}</div>
     <div class="text-warning small">${fmtMoney(s.due_amount)}</div>
-  </div>`).join('') : `<div class="empty-state"><i class="bi bi-check-circle"></i><p>No supplier dues found</p></div>`;
+  </div>`).join('') : `<div class="empty-state"><i class="fas fa-check-circle"></i><p>No supplier dues found</p></div>`;
 
                 document.querySelectorAll('#supplierDueList .clickable-row').forEach(row => {
                     row.addEventListener('click', () => {
@@ -1376,7 +1497,7 @@
                 });
             }).catch(() => {
                 document.getElementById('supplierDueList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load data</p></div>`;
             });
         }
 

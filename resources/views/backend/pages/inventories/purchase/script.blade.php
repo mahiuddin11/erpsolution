@@ -2,6 +2,10 @@
     let table = $('#systemDatatable').DataTable({
         "processing": true,
         "serverSide": true,
+        "order": [
+            [0, 'desc']
+        ],
+
         "ajax": {
             "url": "{{ route('inventorySetup.purchase.dataProcessingPurchase') }}",
             "dataType": "json",
@@ -16,7 +20,8 @@
             },
             {
                 "data": "invoice_no",
-                "orderable": true
+                "orderable": true,
+                "searchable": true,
             },
             {
                 "data": "date",
@@ -25,30 +30,30 @@
             {
                 "data": "branch",
                 "orderable": true,
+                "searchable": true,
 
             },
             {
                 "data": "warehouse",
                 "orderable": true,
+                "searchable": true,
 
             },
             {
                 "data": "supplier",
                 "orderable": true,
-                "orderable": false
+                "orderable": false,
+                "searchable": true,
             },
-            {
-                "data": "payment_type",
-                "orderable": true
-            },
+
             {
                 "data": "quantity",
                 "orderable": true
             },
-            {
-                "data": "subtotal",
-                "orderable": true
-            },
+            // {
+            //     "data": "subtotal",
+            //     "orderable": true
+            // },
             {
                 "data": "grand_total",
                 "orderable": true
@@ -64,9 +69,26 @@
             },
 
             {
+                "data": "payment_type",
+                "orderable": true,
+                "searchable": true,
+            },
+            {
+                "data": "payment",
+                "orderable": true,
+                "searchabe": true
+            },
+            {
                 "data": "status",
                 "orderable": false,
                 "class": 'text-nowrap',
+                "searchable": true,
+            },
+            {
+                "data": "created_by",
+                "orderable": false,
+                "class": 'text-nowrap',
+                "searchable": true,
             },
             {
                 "data": "action",

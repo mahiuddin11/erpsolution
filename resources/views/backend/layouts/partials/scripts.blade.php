@@ -86,6 +86,7 @@
         e.preventDefault();
         let delete_url = $(this).attr('delete_route');
         let delete_id = $(this).attr('delete_id');
+        let delete_method = $(this).data('method') || 'GET';
         Swal.fire({
             title: 'Are you sure?',
             text: "You won't be able to revert this!",
@@ -99,7 +100,7 @@
                 var btn = this;
                 $.ajax({
                     url: delete_url,
-                    type: 'GET',
+                    type: delete_method,
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                     },
@@ -117,8 +118,14 @@
                                 'Your status info not found.',
                                 'warning'
                             )
+                        } else if (data.code == 403) {
+                            Swal.fire(
+                                'Warning!',
+                                data.message,
+                                'warning'
+                            )
                         } else {
-                            $('.uniqueid' + delete_id).parents("tr").remove();
+                            $(btn).closest('tr').remove();
                             Toast.fire({
                                 icon: 'success',
                                 title: 'Your data successfully deleted!!'
@@ -303,12 +310,26 @@
 
 
     $("#datepicker").datepicker();
+
     // BS-Stepper Init
+    // document.addEventListener('DOMContentLoaded', function() {
+    //     window.stepper = new Stepper(document.querySelector('.bs-stepper'))
+    // })
+
     document.addEventListener('DOMContentLoaded', function() {
-        window.stepper = new Stepper(document.querySelector('.bs-stepper'))
+        if (document.querySelector('.bs-stepper')) {
+            window.stepper = new Stepper(document.querySelector('.bs-stepper'))
+        }
     })
 
-    $('form').submit(function() {
+    // $('form').submit(function() {
+    //     $(this).find("button[type='submit']").prop('disabled', true);
+    // });
+
+    $('form').submit(function(e) {
+        if (e.isDefaultPrevented()) {
+            return;
+        }
         $(this).find("button[type='submit']").prop('disabled', true);
     });
 </script>

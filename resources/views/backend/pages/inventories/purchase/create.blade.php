@@ -256,7 +256,7 @@
                                                 <td>
                                                     <input type="number" step="any" min="0" id="unitprice"
                                                         class="form-control text-right unitprice reset_unitprice"
-                                                        placeholder="Unit Price" readonly>
+                                                        placeholder="Unit Price">
                                                 </td>
                                                 <td>
                                                     <input type="number" step="any" readonly
@@ -467,6 +467,15 @@
             initPurchaseSelect2();
 
             $('form.needs-validation').on('submit', function(e) {
+
+                if ($('#show_item tbody tr[class^="new_item"]').length === 0) {
+                    alertMessage.error('Please add at least one product item before saving.');
+                    e.preventDefault();
+                    setTimeout(function() {
+                        $('#submit').prop('disabled', false);
+                    }, 50);
+                    return false;
+                }
                 if (!$('#branch_id').val()) {
                     alertMessage.error('Please select a Branch.');
                     e.preventDefault();
@@ -640,6 +649,11 @@
                     alertMessage.error('Quantity cannot be empty');
                     return false;
                 } else {
+
+                    if (isNaN(unitprice) || unitprice <= 0) {
+                        alertMessage.error('Unit price cannot be zero. Please enter a valid price.');
+                        return false;
+                    }
                     var total = qty * unitprice;
 
                     var grandtotal = 0;
@@ -768,11 +782,8 @@
                     self.val(qty);
                 }
 
-                let unitPrice = parseFloat(parent.find('.unitprice').val());
-                if (isNaN(unitPrice) || unitPrice <= 0) {
-                    unitPrice = 1;
-                    parent.find('.unitprice').val(unitPrice);
-                }
+                let rawPrice = parseFloat(parent.find('.unitprice').val());
+                let unitPrice = (!isNaN(rawPrice) && rawPrice > 0) ? rawPrice : 0;
 
                 let total = unitPrice * qty;
                 parent.find('.total').val(total.toFixed(2));
@@ -783,11 +794,8 @@
                 let self = $(this);
                 let parent = self.parents('tr');
 
-                let unitPrice = parseFloat(self.val());
-                if (isNaN(unitPrice) || unitPrice <= 0) {
-                    unitPrice = 1;
-                    self.val(unitPrice);
-                }
+                let rawPrice = parseFloat(self.val());
+                let unitPrice = (!isNaN(rawPrice) && rawPrice > 0) ? rawPrice : 0;
 
                 let qty = parseFloat(parent.find('.qty').val());
                 if (isNaN(qty) || qty <= 0) {
@@ -941,14 +949,13 @@
                     supplier_id: supplier_id
                 },
                 success: function(data) {
-                    if (data.purchase_price == 0) {
-                        $("#unitprice").attr('readonly', false);
-                        $("#unitprice").val(data.purchase_price);
-                        $(".purchaseprice").html("Last PP :" + data.lastPurchasePrice);
-                    } else {
-                        $("#unitprice").attr('readonly', true);
-                        $("#unitprice").val(data.purchase_price);
-                        $(".purchaseprice").html("Last PP :" + data.lastPurchasePrice);
+                    $("#unitprice").attr('readonly', false);
+                    $("#unitprice").val(data.purchase_price);
+                    $(".purchaseprice").html("Last PP :" + data.lastPurchasePrice);
+
+                    const curQty = parseFloat($("#unitprice").closest('tr').find('.qty').val());
+                    if (!isNaN(curQty) && curQty > 0) {
+                        $("#unitprice").trigger('input');
                     }
                 }
             });

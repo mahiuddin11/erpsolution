@@ -58,6 +58,7 @@ class SaleRepositories
      * @param $request
      * @return mixed
      */
+
     public function getList($request)
     {
         $columns = array(
@@ -112,6 +113,7 @@ class SaleRepositories
         if ($Sale) {
             foreach ($Sale as $key => $esale) {
 
+           
                 $nestedData['id'] = $key + 1;
                 $nestedData['invoice_no'] = $esale->invoice_no;
                 $nestedData['po_invoice'] = $esale->po_invoice;
@@ -124,8 +126,9 @@ class SaleRepositories
                 $nestedData['sub_total'] = $esale->sub_total;
                 $nestedData['discount'] = $esale->discount;
                 $nestedData['net_total'] = $esale->net_total;
-                $nestedData['partialPayment'] = $esale->partialPayment;
                 $nestedData['grand_total'] = $esale->grand_total;
+                $nestedData['status'] = $esale->payment_status; 
+                $nestedData['pay'] = $esale->paid_amount;
                 // if ($esale->sale_type == 'Regular') {
                 //     $nestedData['sale_type'] = '<span class="btn btn-info">' . $esale->sale_type . '</span>';
                 // } else {
@@ -984,75 +987,154 @@ class SaleRepositories
     //     return true;
     // }
 
-    public function destroy($id)
-    {
-        try {
-            DB::beginTransaction();
+    // public function destroy($id)
+    // {
+    //     try {
+    //         DB::beginTransaction();
 
-            //Sale Record
-            $esale = $this->Sale::findOrFail($id);
-            $oldData = $esale->toArray();
+    //         //Sale Record
+    //         $esale = $this->Sale::findOrFail($id);
+    //         $oldData = $esale->toArray();
 
-            $slDetails = sales_Details::where('sale_id', $id)->get();
+    //         $slDetails = sales_Details::where('sale_id', $id)->get();
 
-            // ==================== Stock Summary Recover  ====================
-            foreach ($slDetails as $slDetail) {
+    //         // ==================== Stock Summary Recover  ====================
+    //         foreach ($slDetails as $slDetail) {
 
-                $currentQuantity = StockSummary::where('product_id', $slDetail->product_id)
-                    ->where('type', "Branch")
-                    ->where('branch_id', $slDetail->branch_id)
-                    ->where('purchasetype', $slDetail->purchasetype)
-                    ->pluck('quantity')
-                    ->first();
+    //             $currentQuantity = StockSummary::where('product_id', $slDetail->product_id)
+    //                 ->where('type', "Branch")
+    //                 ->where('branch_id', $slDetail->branch_id)
+    //                 ->where('purchasetype', $slDetail->purchasetype)
+    //                 ->pluck('quantity')
+    //                 ->first();
 
-                $newQuantity = ($currentQuantity ?? 0) + $slDetail->qty;
+    //             $newQuantity = ($currentQuantity ?? 0) + $slDetail->qty;
 
-                StockSummary::where('product_id', $slDetail->product_id)
-                    ->where('type', "Branch")
-                    ->where('branch_id', $slDetail->branch_id)
-                    ->where('purchasetype', $slDetail->purchasetype)
-                    ->update(['quantity' => $newQuantity]);
+    //             StockSummary::where('product_id', $slDetail->product_id)
+    //                 ->where('type', "Branch")
+    //                 ->where('branch_id', $slDetail->branch_id)
+    //                 ->where('purchasetype', $slDetail->purchasetype)
+    //                 ->update(['quantity' => $newQuantity]);
+    //         }
+
+    //         // ==================== Related Data Delete ====================
+    //         // Stock Transaction Delete
+    //         Stock::where('general_id', $id)
+    //             ->where('status', 'Sale')
+    //             ->forceDelete();
+
+    //         // Sale Details Delete
+    //         sales_Details::where('sale_id', $id)->delete();
+
+    //         // Customer Ledger Delete
+    //         customerLedger::where('sale_id', $id)->delete();
+
+    //         // Account Transaction Delete
+    //         AccountTransaction::where('table_id', $id)
+    //             ->where('type', 2)
+    //             ->delete();
+
+    //         // Main Sale Delete
+    //         $esale->delete();
+
+    //         //  Activity Log 
+    //         activity_log(
+    //             'delete',
+    //             'Sales',
+    //             [],
+    //             $oldData,
+    //             "Sale Deleted by " . Auth::user()->name .
+    //                 " (Invoice: {$esale->invoice_no}) — Grand Total: {$esale->grand_total}"
+    //         );
+
+    //         DB::commit();
+    //         return true;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+
+    //         session()->flash('error', 'Sale Delete Failed: ' . $th->getMessage());
+    //         return false;
+    //     }
+    // }
+
+        public function destroy($id)
+        {
+            try {
+                DB::beginTransaction();
+
+                //Sale Record
+                $esale = $this->Sale::findOrFail($id);
+
+                $oldData = $esale->toArray();
+
+                $slDetails = sales_Details::where('sale_id', $id)->get();
+
+                // ==================== Stock Summary Recover  ====================
+                foreach ($slDetails as $slDetail) {
+
+                    // >>> NEW
+                    $summaryQuery = StockSummary::where('product_id', $slDetail->product_id)
+                        ->where('type', "Branch")
+                        ->where('purchasetype', $slDetail->purchasetype);
+
+                    if (!empty($slDetail->warehouse_id)) {
+                        $summaryQuery->where('warehouse_id', $slDetail->warehouse_id);
+                    } else {
+                        $summaryQuery->where('branch_id', $slDetail->branch_id)
+                            ->whereNull('warehouse_id');
+                    }
+
+                    $affected = $summaryQuery->increment('quantity', $slDetail->qty);
+
+
+                    if ($affected === 0) {
+                        throw new \Exception(
+                            "Stock Summary row পাওয়া যায়নি (product: {$slDetail->product_id}, branch: {$slDetail->branch_id}, warehouse: "
+                            . ($slDetail->warehouse_id ?? 'N/A') . ", type: {$slDetail->purchasetype})"
+                        );
+                    }
+                    
+                }
+
+                // ==================== Related Data Delete ====================
+                // Stock Transaction Delete
+                Stock::where('general_id', $id)
+                    ->where('status', 'Sale')
+                    ->forceDelete();
+
+                // Sale Details Delete
+                sales_Details::where('sale_id', $id)->delete();
+
+                // Customer Ledger Delete
+                customerLedger::where('sale_id', $id)->delete();
+
+                // Account Transaction Delete
+                AccountTransaction::where('table_id', $id)
+                    ->where('type', 2)
+                    ->delete();
+
+                // Main Sale Delete
+                $esale->delete();
+
+                //  Activity Log
+                activity_log(
+                    'delete',
+                    'Sales',
+                    [],
+                    $oldData,
+                    "Sale Deleted by " . Auth::user()->name .
+                        " (Invoice: {$esale->invoice_no}) — Grand Total: {$esale->grand_total}"
+                );
+
+                DB::commit();
+                return true;
+            } catch (\Throwable $th) {
+                DB::rollBack();
+
+                session()->flash('error', 'Sale Delete Failed: ' . $th->getMessage());
+                return false;
             }
-
-            // ==================== Related Data Delete ====================
-            // Stock Transaction Delete
-            Stock::where('general_id', $id)
-                ->where('status', 'Sale')
-                ->forceDelete();
-
-            // Sale Details Delete
-            sales_Details::where('sale_id', $id)->delete();
-
-            // Customer Ledger Delete
-            customerLedger::where('sale_id', $id)->delete();
-
-            // Account Transaction Delete
-            AccountTransaction::where('table_id', $id)
-                ->where('type', 2)
-                ->delete();
-
-            // Main Sale Delete
-            $esale->delete();
-
-            //  Activity Log 
-            activity_log(
-                'delete',
-                'Sales',
-                [],
-                $oldData,
-                "Sale Deleted by " . Auth::user()->name .
-                    " (Invoice: {$esale->invoice_no}) — Grand Total: {$esale->grand_total}"
-            );
-
-            DB::commit();
-            return true;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-
-            session()->flash('error', 'Sale Delete Failed: ' . $th->getMessage());
-            return false;
         }
-    }
 
 
     public function calculateCommission($saleId)

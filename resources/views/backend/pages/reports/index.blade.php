@@ -290,19 +290,77 @@
             })
             ->values();
 
+        // $rows = $rows->map(function ($item) use ($avgPrices) {
+        //     // $avgPrices controller theke ashle sheta use hobe, na hole purono query fallback
+        //     if (isset($avgPrices)) {
+        //         $avg = $avgPrices[$item->product_id] ?? 0;
+        //     } else {
+        //         // Same weighted-average fix as the controller (fallback path).
+        //         $p = App\Models\PurchasesDetails::where('product_id', $item->product_id)
+        //             ->selectRaw('SUM(quantity * unit_price) as s, SUM(quantity) as q')
+        //             ->first();
+        //         $o = App\Models\ProductOpeningStockDetails::where('product_id', $item->product_id)
+        //             ->selectRaw('SUM(quantity * unit_price) as s, SUM(quantity) as q')
+        //             ->first();
+
+        //         $r = App\Models\PurchaseReturnDetail::where('product_id', $item->product_id)
+        //             ->whereIn('purchase_return_id', App\Models\PurchaseReturn::where('status', 'approved')->pluck('id'))
+        //             ->selectRaw('SUM(line_amount) as s, SUM(returned_qty) as q')
+        //             ->first();
+
+        //         $sum = ($p->s ?? 0) + ($o->s ?? 0) - ($r->s ?? 0);
+        //         $qty = ($p->q ?? 0) + ($o->q ?? 0) - ($r->q ?? 0);
+        //         $avg = $qty ? $sum / $qty : 0;
+
+        //         // $sum = ($p->s ?? 0) + ($o->s ?? 0);
+        //         // $qty = ($p->q ?? 0) + ($o->q ?? 0);
+        //         // $avg = $qty ? $sum / $qty : 0;
+        //     }
+
+        //     // } else {
+        //     //     $purchasesPrices = App\Models\PurchasesDetails::where('product_id', $item->product_id)->pluck(
+        //     //         'unit_price',
+        //     //     );
+        //     //     $openingStockPrices = App\Models\ProductOpeningStockDetails::where(
+        //     //         'product_id',
+        //     //         $item->product_id,
+        //     //     )->pluck('unit_price');
+        //     //     $avg = $purchasesPrices->merge($openingStockPrices)->avg() ?? 0;
+        //     // }
+        //     $item->avg_price = $avg;
+        //     $item->line_total = round($avg * $item->stock_qty, 2);
+        //     return $item;
+        // });
+
         $rows = $rows->map(function ($item) use ($avgPrices) {
-            // $avgPrices controller theke ashle sheta use hobe, na hole purono query fallback
             if (isset($avgPrices)) {
                 $avg = $avgPrices[$item->product_id] ?? 0;
             } else {
-                $purchasesPrices = App\Models\PurchasesDetails::where('product_id', $item->product_id)->pluck(
-                    'unit_price',
-                );
-                $openingStockPrices = App\Models\ProductOpeningStockDetails::where(
-                    'product_id',
-                    $item->product_id,
-                )->pluck('unit_price');
-                $avg = $purchasesPrices->merge($openingStockPrices)->avg() ?? 0;
+                // Fallback: same avg-cost rule as Income Statement.
+                $cost = \DB::table('stocks')
+                    ->where('product_id', $item->product_id)
+                    ->where(function ($q) {
+                        $q->whereNull('project_id')->orWhere('project_id', 0);
+                    })
+                    ->whereNull('deleted_at')
+                    ->selectRaw(
+                        "
+                SUM(CASE WHEN status IN ('Opening','Purchase','Manual Purchase','Production')
+                          AND unit_price IS NOT NULL
+                         THEN quantity * unit_price ELSE 0 END)
+                - SUM(CASE WHEN status = 'Purchase Return' AND unit_price IS NOT NULL
+                         THEN quantity * unit_price ELSE 0 END) AS s,
+                SUM(CASE WHEN status IN ('Opening','Purchase','Manual Purchase','Production')
+                          AND unit_price IS NOT NULL
+                         THEN quantity ELSE 0 END)
+                - SUM(CASE WHEN status = 'Purchase Return'
+                         THEN quantity ELSE 0 END) AS q",
+                    )
+                    ->first();
+
+                $sum = $cost->s ?? 0;
+                $qty = $cost->q ?? 0;
+                $avg = $qty ? $sum / $qty : 0;
             }
             $item->avg_price = $avg;
             $item->line_total = round($avg * $item->stock_qty, 2);

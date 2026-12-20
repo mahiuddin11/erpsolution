@@ -33,6 +33,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Backend'], function () {
 
         //groupleger-ss
         Route::any('/group-ledger-list', [ReportController::class, 'groupledgerList'])->name('report.group-ledger-list');
+        
         Route::get('/get-sub-groups', [ReportController::class, 'getSubGroups'])->name('get.sub.groups');
         Route::get('group-ledger-data', [ReportController::class, 'groupLedgerData'])->name('group-ledger-data');
 

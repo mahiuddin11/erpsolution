@@ -275,7 +275,7 @@ class SaleController extends Controller
             ])
             ->get();
 
-        $user = auth()->user();
+        $user = Auth::user();
         $branch = Branch::where("parent_id", 0)->where('status', 'Active');
         if ($user->branch_id) {
             $branch = $branch->where('id', $user->branch_id);
@@ -347,6 +347,7 @@ class SaleController extends Controller
         $companyInfo = Company::latest('id')->first();
         return view('backend.pages.sale.chalans', get_defined_vars());
     }
+
     public function unitPrice(Request $request)
     {
         $proid = $request->productId;
@@ -360,6 +361,7 @@ class SaleController extends Controller
      */
     public function store(Request $request)
     {
+      
         try {
             $this->validate($request, $this->systemService->storeValidation($request));
         } catch (ValidationException $e) {
@@ -534,9 +536,12 @@ class SaleController extends Controller
      */
     public function destroy($id)
     {
+
+
         if (!is_numeric($id)) {
             return response()->json($this->systemTransformer->invalidId($id), 200);
         }
+
         $detailsInfo = $this->systemService->details($id);
         if (!$detailsInfo) {
             return response()->json($this->systemTransformer->notFound($detailsInfo), 200);

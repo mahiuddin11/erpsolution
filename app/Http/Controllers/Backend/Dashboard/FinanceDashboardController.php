@@ -11,7 +11,7 @@ class FinanceDashboardController extends Controller
 
     public function index()
     {
-        $pgTitle = 'Financ Dashbord';
+        $pgTitle = 'Finance Dashboard';
         return view('backend.pages.dashboard.finance', get_defined_vars());
     }
 }

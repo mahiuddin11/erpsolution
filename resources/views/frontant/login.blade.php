@@ -5,9 +5,15 @@
     <meta charset="UTF-8">
     <title>Water Technology BD Ltd</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-
-    <link rel="preload" as="image" href="{{ asset('backend/logo/finalbg.png') }}">
+    {{-- PWA 2026-11-29 --}}
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="{{ asset('icons/icon-180.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="WTBL">
+    <link rel="preload" as="image" href="{{ asset('backend/logo/finalbg.jpg') }}">
 
 
     <style>
@@ -25,7 +31,7 @@
         body {
             font-family: 'Roboto', sans-serif;
 
-            background: url('{{ asset('backend/logo/finalbg.png') }}') no-repeat center center scroll;
+            background: url('{{ asset('backend/logo/finalbg.jpg') }}') no-repeat center center scroll;
             background-size: cover;
             min-height: 100vh;
             display: flex;
@@ -633,7 +639,8 @@
                 </linearGradient>
             </defs>
 
-            <path fill="url(#waveGrad1)" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linejoin="round" d="M0,65
+            <path fill="url(#waveGrad1)" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linejoin="round"
+                d="M0,65
                    C66.667,63.875 133.333,24.5 200,29
                    C266.667,33.5 333.333,90.5 400,92
                    C466.667,93.5 533.333,35 600,38
@@ -949,6 +956,15 @@
             initFish();
             requestAnimationFrame(animateFish);
         })();
+    </script>
+
+    {{-- PWA service worker 2026-11-29 --}}
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').catch(function() {});
+            });
+        }
     </script>
 
 </body>

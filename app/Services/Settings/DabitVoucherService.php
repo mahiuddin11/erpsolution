@@ -64,19 +64,46 @@ class DabitVoucherService
      * @param $request
      * @return array
      */
+    // public function storeValidation($request)
+    // {
+    //     dd($request->all());
+    //     return [
+    //         "invoice_no"            => "required",
+    //         'project_id'            => 'nullable',
+    //         'supplier_id'           => 'nullable',
+    //         'customer_id'           => 'nullable',
+    //         'employee_id'           => 'nullable',
+    //         'date'                  => 'required',
+    //         'note'                  => 'nullable'
+    //     ];
+    // }
+
     public function storeValidation($request)
-    {
-        // dd($request->all());
-        return [
-            "invoice_no"            => "required",
-            'project_id'            => 'nullable',
-            'supplier_id'           => 'nullable',
-            'customer_id'           => 'nullable',
-            'employee_id'           => 'nullable',
-            'date'                  => 'required',
-            'note'                  => 'nullable'
-        ];
-    }
+{
+    return [
+        "invoice_no"            => "required",
+        'date'                  => 'required|date',
+        'note'                  => 'nullable',
+        'supplier_id'           => 'nullable',
+        'customer_id'           => 'nullable',
+        'employee_id'           => 'nullable',
+        'account_id'            => 'required|array|min:1',
+        'account_id.*'          => 'required|exists:chart_of_accounts,id',
+        'debit'                 => 'nullable|array',
+        'debit.*'               => 'nullable|numeric|min:0',
+        'credit'                => 'nullable|array',
+        'credit.*'              => 'nullable|numeric|min:0',
+        'payment_invoice'       => 'nullable|array',
+        'payment_invoice.*'     => 'nullable|string',
+        'cost_center_type'      => 'nullable|array',
+        'cost_center_type.*'    => 'nullable|in:branch,project',
+        'branch_id'             => 'nullable|array',
+        'branch_id.*'           => 'nullable',
+        'project_id'            => 'nullable|array',
+        'project_id.*'          => 'nullable',
+    ];
+}
+
 
     /**
      * @param $id
@@ -94,6 +121,10 @@ class DabitVoucherService
             'note'                  => 'nullable'
         ];
     }
+
+ 
+
+
 
     /**
      * @param $request

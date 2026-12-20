@@ -153,11 +153,18 @@
 
         $totalQty = 0;
         $totalAmount = 0;
+        $totalDiscount = 0;
 
         foreach ($purchaseDetails as $item) {
             $totalQty += $item->quantity;
             $totalAmount += $item->total_price;
         }
+        $totalDiscount = $rows
+            ->groupBy('purchases_id')
+            ->map(fn($g) => (float) (optional($g->first()->purchase)->discount ?? 0))
+            ->sum();
+        $totalNet = $totalAmount - $totalDiscount;
+
         $totalPurchases = $purchaseDetails->pluck('purchases_id')->unique()->count();
         $localQty = $rows->where('purchasetype', 'local')->sum('quantity');
         $importedQty = $rows->where('purchasetype', 'imported')->sum('quantity');
@@ -372,6 +379,8 @@
                                         <th class="text-right">Quantity</th>
                                         <th class="text-right">Unit Price</th>
                                         <th class="text-right">Total Price</th>
+                                        <th class="text-right">Discount</th>
+                                        <th class="text-right">Net Amount</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -393,6 +402,8 @@
 
                                             $groupQtySum = $groupItems->sum('quantity');
                                             $groupPriceSum = $groupItems->sum('total_price');
+                                            $groupDiscount = (float) (optional($firstItem->purchase)->discount ?? 0);
+                                            $groupNet = $groupPriceSum - $groupDiscount;
 
                                             $supplierOrLedger = 'N/A';
                                             $activeLedgerId =
@@ -445,8 +456,14 @@
                                             <td class="text-right font-weight-bold" data-order="{{ $groupQtySum }}">
                                                 {!! $qtys !!}</td>
                                             <td class="text-right">{!! $rates !!}</td>
+
                                             <td class="text-right" data-order="{{ $groupPriceSum }}">
                                                 {!! $prices !!}</td>
+                                            <td class="text-right" data-order="{{ $groupDiscount }}">
+                                                {{ number_format($groupDiscount, 2) }}</td>
+                                            <td class="text-right" data-order="{{ $groupNet }}">
+                                                {{ number_format($groupNet, 2) }}</td>
+
                                         </tr>
                                     @endforeach
                                     <!-- Print Only Total Row appearing exclusively on the Last Page -->
@@ -455,6 +472,8 @@
                                         <th style="text-align: right;">{{ number_format($totalQty, 2) }}</th>
                                         <th></th>
                                         <th style="text-align: right;">{{ number_format($totalAmount, 2) }}</th>
+                                        <th style="text-align: right;">{{ number_format($totalDiscount, 2) }}</th>
+                                        <th style="text-align: right;">{{ number_format($totalNet, 2) }}</th>
                                     </tr>
                                 </tbody>
                                 <tfoot>
@@ -463,6 +482,8 @@
                                         <th class="text-right">{{ number_format($totalQty, 2) }}</th>
                                         <th></th>
                                         <th class="text-right">{{ number_format($totalAmount, 2) }}</th>
+                                        <th class="text-right">{{ number_format($totalDiscount, 2) }}</th>
+                                        <th class="text-right">{{ number_format($totalNet, 2) }}</th>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -592,37 +613,106 @@
                 numeric.push($(this).hasClass('text-right'));
             });
 
+
+            const idxProduct = heads.indexOf('Product');
+            const idxQty = heads.indexOf('Quantity');
+            const idxRate = heads.indexOf('Unit Price');
+
+            const idxTotal = heads.indexOf('Total Price');
+            const idxDiscount = heads.indexOf('Discount');
+            const idxNet = heads.indexOf('Net Amount');
+
+            const multiCols = [idxProduct, idxQty, idxRate, idxTotal].filter(i => i >= 0);
+
+            const splitCell = function(html) {
+                return $('<div>').html(html.replace(/<hr[^>]*>|<br[^>]*>/gi, '\n')).text()
+                    .split('\n').map(s => s.trim()).filter(s => s !== '');
+            };
+
+            const cellText = function(html) {
+                let cleanHtml = html.replace(/<hr[^>]*>|<br[^>]*>/gi, ' ');
+                return $('<div>').html(cleanHtml).text().trim();
+            };
+
+            const toNumberOrText = function(text, isNumeric) {
+                if (isNumeric) {
+                    const n = parseFloat(String(text).replace(/,/g, ''));
+                    return isNaN(n) ? text : n;
+                }
+                return text;
+            };
+
             const data = [heads];
+            const merges = [];
 
             $('#datatablexcel tbody tr').not('.print-total-row').each(function() {
-                const row = [];
-                $(this).find('td').each(function(i) {
-                    let html = $(this).html();
-                    let text = $('<div>').html(html.replace(/<hr[^>]*>|<br[^>]*>/gi, '\n')).text().trim();
-
-                    if (numeric[i] && !text.includes('\n')) {
-                        let n = parseFloat(text.replace(/,/g, ''));
-                        row.push(isNaN(n) ? text : n);
-                    } else {
-                        row.push(text);
-                    }
+                const cells = [];
+                $(this).find('td').each(function() {
+                    cells.push($(this).html());
                 });
-                data.push(row);
-            });
 
-            const footRow = [];
-            $('#datatablexcel tfoot th').each(function(i) {
-                let text = $(this).text().trim();
-                if (numeric[i]) {
-                    let n = parseFloat(text.replace(/,/g, ''));
-                    footRow.push(isNaN(n) ? text : n);
-                } else {
-                    footRow.push(text);
+                const split = {};
+                multiCols.forEach(i => {
+                    split[i] = splitCell(cells[i]);
+                });
+                const count = Math.max(...multiCols.map(i => split[i].length), 1);
+                const firstRowIndex = data.length;
+
+                for (let j = 0; j < count; j++) {
+                    const row = [];
+                    for (let i = 0; i < heads.length; i++) {
+                        // Discount / Net are per-purchase (one value per group) — show only
+                        // on the first product row, so the Excel column does not double-count.
+                        if ((i === idxDiscount || i === idxNet) && j > 0) {
+                            row.push('');
+                        } else if (multiCols.includes(i)) {
+                            row.push(toNumberOrText(split[i][j] ?? '', numeric[i]));
+                        } else {
+                            row.push(toNumberOrText(cellText(cells[i]), numeric[i]));
+                        }
+                    }
+                    data.push(row);
+                }
+
+                // একই purchase-এর একাধিক product row থাকলে invoice-level সব column
+                // (SL, Date, Invoice, Branch, Warehouse, Supplier, Discount, Net Amount)
+                // vertically merge হবে — শুধু Product / Quantity / Unit Price / Total Price
+                // আলাদা row-এ থাকবে, report clean দেখাবে।
+                if (count > 1) {
+                    for (let ci = 0; ci < heads.length; ci++) {
+                        if (!multiCols.includes(ci)) {
+                            merges.push({
+                                s: {
+                                    r: firstRowIndex,
+                                    c: ci
+                                },
+                                e: {
+                                    r: firstRowIndex + count - 1,
+                                    c: ci
+                                }
+                            });
+                        }
+                    }
                 }
             });
+
+
+            const footTexts = [];
+            $('#datatablexcel tfoot th').each(function() {
+                footTexts.push($(this).text().trim());
+            });
+            const footRow = new Array(heads.length).fill('');
+            if (footTexts.length >= 4 && idxQty > 0 && idxTotal >= 0) {
+                footRow[idxQty - 1] = footTexts[0]; // 'Total:' — Quantity-র ঠিক আগের column-এ
+                footRow[idxQty] = toNumberOrText(footTexts[1], true); // Quantity total
+                footRow[idxTotal] = toNumberOrText(footTexts[3], true); // Total Price total
+                footRow[idxDiscount] = toNumberOrText(footTexts[4], true); // Discount total
+                footRow[idxNet] = toNumberOrText(footTexts[5], true); // Net Amount total
+            }
             data.push(footRow);
 
             const ws = XLSX.utils.aoa_to_sheet(data);
+            if (merges.length > 0) ws['!merges'] = merges;
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Purchase Reports');
             XLSX.writeFile(wb, `purchase-summary-${new Date().toISOString().slice(0, 10)}.xlsx`);

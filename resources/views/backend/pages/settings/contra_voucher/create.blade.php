@@ -81,13 +81,25 @@
                                 </div>
                                 <span class=" error text-red text-bold"></span>
                             </div>
+
                             <div class="col-md-4 mb-3">
                                 <label>Check No:</label>
-                                <input type="text" name="" class="form-control" id="">
+                                <input type="text" name="check_number" class="form-control" id="check_number"
+                                    placeholder="Check No">
                             </div>
+
                             <div class="col-md-4 mb-3">
-                                <label>Check Date:</label>
-                                <input type="text" name="" class="form-control" id="">
+                                <label>Date:</label>
+                                <div class="input-group date" id="reservationdate" data-target-input="nearest">
+                                    <input type="text" id="check_date" name="check_date" data-toggle="datetimepicker"
+                                        value="{{ date('Y-m-d') }}" class="form-control datetimepicker-input"
+                                        data-target="#reservationdate" />
+                                    <div class="input-group-append" data-target="#reservationdate"
+                                        data-toggle="datetimepicker">
+                                        <div class="input-group-text"><i class="fa fa-calendar"></i></div>
+                                    </div>
+                                </div>
+                                <span class=" error text-red text-bold"></span>
                             </div>
 
                         </div>
@@ -101,9 +113,10 @@
                                     <th colspan="8">Contra Voucher</th>
                                 </tr>
                                 <tr>
-                                    <td width="35%"><strong>From Account Name </strong></td>
-                                    <td width="35%"><strong>To Account Name </strong></td>
-                                    <td width="40%"><strong>Amount</strong></td>
+                                    <td width="25%"><strong>From Account Name </strong></td>
+                                    <td width="25%"><strong>To Account Name </strong></td>
+                                    <td width="20%"><strong>Branch</strong></td>
+                                    <td width="20%"><strong>Amount</strong></td>
                                     <td width="10%"><strong>Action</strong></td>
                                 </tr>
                             </thead>
@@ -125,7 +138,17 @@
                                         <span class=" error account_to_id_amount text-red text-bold"></span>
                                     </td>
                                     <td>
-                                        <input type="text" id="amount" class="form-control" placeholder="Amount">
+                                        <select class="form-control select2" id="branch_id">
+                                            <option selected value="">--Select Branch--</option>
+                                            @foreach ($branch as $b)
+                                                <option value="{{ $b->id }}">{{ $b->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <span class=" error text-red text-bold"></span>
+                                    </td>
+                                    <td>
+                                        <input type="number" id="amount" class="form-control" placeholder="Amount"
+                                            min="0.01" step="0.01">
                                         <span class=" error text-red text-bold"></span>
                                     </td>
                                     <td>
@@ -149,29 +172,38 @@
         </div>
         <!-- /.col-->
     </div>
-
-
-
     <script>
         $('body').on('click', '#add_new', function() {
+
             let account_id = $('#account_id option:selected').val();
             let to_account_id = $('#to_account_id option:selected').val();
-            let amount = $('#amount').val();
+            let branch_id = $('#branch_id option:selected').val() || 0;
+            let branch_name = branch_id ? $('#branch_id option:selected').text() : '-';
 
+            let amount = parseFloat($('#amount').val());
 
-            (!amount ? $('#amount').closest('td').find('.error').text(`Amount Can't Empty`) : $('#amount').closest(
-                'td').find('.error').text(''));
-
-            if (amount == "" || amount == 0) {
+            if (!amount || amount <= 0) {
                 $('#amount').closest('td').find('.error').text(`Amount Can't Empty`);
                 return false;
-
             } else {
                 $('#amount').closest('td').find('.error').text('');
             }
 
-            if (!account_id || !to_account_id || !amount)
+            if (!account_id || !to_account_id)
                 return false;
+
+            // From আর To একই account হতে পারবে না।
+            if (account_id === to_account_id) {
+                alertMessage.error('From and To account cannot be the same!');
+                return false;
+            }
+
+
+            let available = parseFloat($('.account_id_amount').attr('amount'));
+            if (!isNaN(available) && amount > available) {
+                alertMessage.error('Insufficient balance! Available: ' + available.toFixed(2));
+                return false;
+            }
 
             let html = `<tr>
 
@@ -183,12 +215,18 @@
             <span>${$('#to_account_id option:selected').text()}</span>
             <input type="hidden" value="${to_account_id}" name="to_account_id[]">
         </td>
+
+        <td>
+             <span>${branch_name}</span>
+             <input type="hidden" value="${branch_id}" name="branch_id[]">
+        </td>
+        
         <td>
             <span>${amount}</span>
             <input type="hidden" value="${amount}" name="amount[]">
         </td>
         <td>
-            <a id="add_item" class="btn btn-danger" style="white-space: nowrap" href="javascript:;" title="Delete Item">
+            <a class="btn btn-danger remove_item" style="white-space: nowrap" href="javascript:;" title="Delete Item">
                 <i class="fa fa-trash"></i>
             </a>
         </td>
@@ -196,26 +234,25 @@
             $('#main-table').append(html);
             $('#account_id').select2().val(null);
             $('#to_account_id').select2().val(null);
+            $('#branch_id').select2().val(null);
             $('#amount').val('');
-            $('#showamount').html('');
+            $('.account_id_amount').text('').removeAttr('amount');
         })
 
-        $(document).on('click', '#add_item', function() {
-            if (confirm('Are You Sure')) {
-                $(this).closest('tr').remove();
-            }
+        $(document).on('click', '.remove_item', function() {
+            let row = $(this).closest('tr');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'This row will be removed.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, remove it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    row.remove();
+                }
+            });
         })
-
-
-        // $(document).on('input', '#amount', function() {
-        //     let form = Number($('.account_id_amount').attr('amount'));
-        //     let to = $(this).val();
-
-        //     if (form < to) {
-        //         alert('No Available Balance');
-        //         $(this).val(0)
-        //     }
-        // });
 
         $(document).on('change', '#account_id', function() {
             const self = $(this);
@@ -229,23 +266,6 @@
                 }
             });
         });
-
-        function getSubCat(catId) {
-            $.ajax({
-                url: "/admin/getSubCategory/", // path to function
-                method: "GET",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    catId: catId
-                },
-                success: function(val) {
-                    $("#showsubhead").html(val);
-                },
-                error: function() {
-                    alert('Error while request..');
-                }
-            });
-        }
 
         function getAccountBalance(account_id) {
             $.ajax({
@@ -263,25 +283,6 @@
 
                 }
             });
-        }
-
-        function cehckBalance(amount) {
-
-            var reminingAmount = $("#showamount").attr('data-id');
-
-            if (reminingAmount == undefined) {
-                $("#amount").val('');
-                // alert('Please select Account Name*')
-                alertMessage.error('Please select Account Name*');
-
-            }
-
-            if (reminingAmount < parseFloat(amount)) {
-                // lert('Opps !! Your desired amount of money is not in the Account...');
-                alertMessage.error('Your desired amount of money is not in the Account...');
-
-                $("#amount").val('');
-            }
         }
     </script>
 @endsection

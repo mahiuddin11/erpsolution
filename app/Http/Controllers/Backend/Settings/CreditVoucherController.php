@@ -69,34 +69,58 @@ class CreditVoucherController extends Controller
     /**
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
-    public function create()
-    {
-        $title = 'Add New Receive Voucher';
-        $branches = Branch::where('status', 'Active')->where('parent_id', 0)->get();
-        $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
-        $accounts = ChartOfAccount::where('parent_id', 0)->get();
-        $creditvoucher = CreditVoucher::get();
+    // public function create()
+    // {
+    //     $title = 'Add New Receive Voucher';
+    //     $branches = Branch::where('status', 'Active')->where('parent_id', 0)->get();
+    //     $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
 
-        $creditvoucherLastData = CreditVoucher::latest('id')->first();
-        if ($creditvoucherLastData) :
-            $creditvoucherData = $creditvoucherLastData->id + 1;
-        else :
-            $creditvoucherData = 1;
-        endif;
+    //     // $accounts = ChartOfAccount::where('parent_id', 0)->get();
+    //     $accounts = ChartOfAccount::where('parent_id', '>', 0)->where('status', 'Active')->whereNotIn('parent_id', [0,1,9])->orderBy('account_name')->get();
+    //     $creditvoucher = CreditVoucher::get();
 
-        $invoice_no = 'CV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
-        $projects = Project::all();
-        $customers = Customer::all();
-        $suppliers = Supplier::all();
-        $employees = Employee::all();
+    //     $creditvoucherLastData = CreditVoucher::latest('id')->first();
+    //     if ($creditvoucherLastData) :
+    //         $creditvoucherData = $creditvoucherLastData->id + 1;
+    //     else :
+    //         $creditvoucherData = 1;
+    //     endif;
 
-        return view('backend.pages.settings.credit_voucher.create', get_defined_vars());
-    }
+    //     $invoice_no = 'CV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
+    //     $projects = Project::all();
+    //     $customers = Customer::all();
+    //     $suppliers = Supplier::all();
+    //     $employees = Employee::all();
+
+    //     return view('backend.pages.settings.credit_voucher.create', get_defined_vars());
+    // }
+
+        public function create()
+        {
+            
+            $title = 'Add New Receive Voucher';
+            $branches = Branch::where('status', 'Active')->where('parent_id', 0)->get();
+            // $accounts = ChartOfAccount::where('parent_id', '>', 0)->where('status', 'Active')->orderBy('account_name')->get();
+           $accounts = ChartOfAccount::whereNotIn('parent_id', [0,1,9])
+            ->where('status', 'Active')
+            ->get();
+            $creditvoucherLastData = CreditVoucher::latest('id')->first();
+            if ($creditvoucherLastData) {
+                $creditvoucherData = $creditvoucherLastData->id + 1;
+            } else {
+                $creditvoucherData = 1;
+            }
+
+            $invoice_no = 'CV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
+            $projects = Project::where('status', 'Active')->get();
+
+            return view('backend.pages.settings.credit_voucher.create', get_defined_vars());
+        }
 
 
     public function store(Request $request)
     {
-        // dd($request->all());
+        
         try {
             $this->validate($request, $this->systemService->storeValidation($request));
         } catch (ValidationException $e) {
@@ -111,6 +135,30 @@ class CreditVoucherController extends Controller
      * @param $slug
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
+    // public function edit($id)
+    // {
+    //     if (!is_numeric($id)) {
+    //         session()->flash('error', 'Edit id must be numeric!!');
+    //         return redirect()->back();
+    //     }
+
+    //     $editInfo =   $this->systemService->details($id);
+    //     if (!$editInfo) {
+    //         session()->flash('error', 'Edit info is invalid!!');
+    //         return redirect()->back();
+    //     }
+    //     $title = 'Edit Receive Voucher';
+    //     $branches = Branch::get()->where('status', 'Active');
+    //     $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
+    //     $accounts = ChartOfAccount::where('parent_id', 0)->whereNotIn('id', [16, 17])->get();
+    //     $dabitvoucher = DabitVoucher::get();
+    //     $projects = Project::all();
+    //     $customers = Customer::all();
+    //     $suppliers = Supplier::all();
+    //     $employees = Employee::all();
+    //     return view('backend.pages.settings.credit_voucher.edit', get_defined_vars());
+    // }
+
     public function edit($id)
     {
         if (!is_numeric($id)) {
@@ -118,20 +166,26 @@ class CreditVoucherController extends Controller
             return redirect()->back();
         }
 
-        $editInfo =   $this->systemService->details($id);
+        $editInfo = $this->systemService->details($id);
         if (!$editInfo) {
             session()->flash('error', 'Edit info is invalid!!');
             return redirect()->back();
         }
+
+        // Approved voucher can never be edited (business rule).
+        if ((int) $editInfo->approve === 1) {
+            session()->flash('error', 'Approved voucher cannot be edited!!');
+            return redirect()->back();
+        }
+
         $title = 'Edit Receive Voucher';
-        $branches = Branch::get()->where('status', 'Active');
-        $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
-        $accounts = ChartOfAccount::where('parent_id', 0)->whereNotIn('id', [16, 17])->get();
-        $dabitvoucher = DabitVoucher::get();
-        $projects = Project::all();
-        $customers = Customer::all();
-        $suppliers = Supplier::all();
-        $employees = Employee::all();
+        $branches = Branch::where('status', 'Active')->get();
+        // $accounts = ChartOfAccount::where('parent_id', '>', 0)->where('status', 'Active')->orderBy('account_name')->get();
+        $accounts = ChartOfAccount::whereNotIn('parent_id', [0,1,9])
+        ->where('status', 'Active')
+        ->get();
+        
+        $projects = Project::where('status', 'Active')->get();
         return view('backend.pages.settings.credit_voucher.edit', get_defined_vars());
     }
 
@@ -139,7 +193,29 @@ class CreditVoucherController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function update(Request $request, $id)
+    // public function update(Request $request, $id)
+    // {
+    //     if (!is_numeric($id)) {
+    //         session()->flash('error', 'Edit id must be numeric!!');
+    //         return redirect()->back();
+    //     }
+    //     $editInfo = $this->systemService->details($id);
+    //     if (!$editInfo) {
+    //         session()->flash('error', 'Edit info is invalid!!');
+    //         return redirect()->back();
+    //     }
+    //     try {
+    //         $this->validate($request, $this->systemService->updateValidation($request, $id));
+    //     } catch (ValidationException $e) {
+    //         session()->flash('error', 'Validation error !!');
+    //         return redirect()->back()->withErrors($e->errors())->withInput();
+    //     }
+    //     $this->systemService->update($request, $id);
+    //     session()->flash('success', 'Data successfully updated!!');
+    //     return redirect()->back();
+    // }
+
+        public function update(Request $request, $id)
     {
         if (!is_numeric($id)) {
             session()->flash('error', 'Edit id must be numeric!!');
@@ -150,13 +226,30 @@ class CreditVoucherController extends Controller
             session()->flash('error', 'Edit info is invalid!!');
             return redirect()->back();
         }
+
+        // Approved voucher can never be edited (business rule).
+        if ((int) $editInfo->approve === 1) {
+            session()->flash('error', 'Approved voucher cannot be edited!!');
+            return redirect()->back();
+        }
+
         try {
             $this->validate($request, $this->systemService->updateValidation($request, $id));
         } catch (ValidationException $e) {
             session()->flash('error', 'Validation error !!');
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
-        $this->systemService->update($request, $id);
+
+        try {
+            $this->systemService->update($request, $id);
+        } catch (\InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+            return redirect()->back()->withInput();
+        } catch (\Throwable $e) {
+            session()->flash('error', 'Something went wrong: ' . $e->getMessage());
+            return redirect()->back()->withInput();
+        }
+
         session()->flash('success', 'Data successfully updated!!');
         return redirect()->back();
     }
@@ -285,11 +378,15 @@ class CreditVoucherController extends Controller
         if (!$detailsInfo) {
             return response()->json($this->systemTransformer->notFound($detailsInfo), 200);
         }
-        $deleteInfo =  $this->systemService->destroy($id);
+        try {
+    $deleteInfo =  $this->systemService->destroy($id);
         if ($deleteInfo) {
-            return response()->json($this->systemTransformer->delete($deleteInfo), 200);
-        }
-    }
+                    return response()->json($this->systemTransformer->delete($deleteInfo), 200);
+            }
+            } catch (\InvalidArgumentException $e) {
+                return response()->json(['code' => 403, 'success' => false, 'message' => $e->getMessage(), 'errors' => null], 200);
+            }
+         }
 
     public function singledestroy($id)
     {
@@ -366,20 +463,175 @@ class CreditVoucherController extends Controller
      * @return true
      */
 
-    public function show($id)
-    {
-        $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 6)->get();
-        $title = "Receive Voucher";
-        $creditVoucher = CreditVoucher::findOrFail($id);
+    // public function show($id)
+    // {
+    //     $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 6)->get();
+    //     $title = "Receive Voucher";
+    //     $creditVoucher = CreditVoucher::findOrFail($id);
 
-        if ($creditVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
-            if ($creditVoucher->viewed == 0) {
-                $creditVoucher->viewed = 1;
-                $creditVoucher->save();
+    //     if ($creditVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
+    //         if ($creditVoucher->viewed == 0) {
+    //             $creditVoucher->viewed = 1;
+    //             $creditVoucher->save();
+    //         }
+    //     }
+
+    //     $companyInfo = Company::latest('id')->first();
+    //     return view('backend.pages.settings.credit_voucher.credit_voucher_show', get_defined_vars());
+    // }
+
+        // public function show($id)
+        // {
+        //     $creditVoucher = CreditVoucher::findOrFail($id);
+        //     $details = CreditVoucherDetails::where('credit_voucher_id', $id)->get();
+        //     $title = "Receive Voucher";
+        //     $companyInfo = Company::latest('id')->first();
+
+        //     // Mark as viewed (Admin only, if approved — keep existing behaviour).
+        //     $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 6)->get();
+        //     if ($creditVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
+        //         if ($creditVoucher->viewed == 0) {
+        //             $creditVoucher->viewed = 1;
+        //             $creditVoucher->save();
+        //         }
+        //     }
+
+        //     // ---------- Bills in this voucher (SV only) ----------
+
+        //     $billInfo = [];
+        //     $billTotal = 0;
+        //     $paidNow = 0;
+        //     $dueAfterTotal = 0;
+        //     $seen = [];
+        //     foreach ($details as $detail) {
+        //         $inv = $detail->payment_invoice;
+        //         if (empty($inv) || preg_match('/^(DV|CV|JV|CON)/', $inv) || ! str_starts_with($inv, 'SV')) {
+        //             continue;
+        //         }
+        //         if (isset($seen[$inv])) {
+        //             continue;
+        //         }
+        //         $seen[$inv] = true;
+
+        //         $sale = \App\Models\Sale::where('invoice_no', $inv)->first();
+        //         if (! $sale) {
+        //             continue;
+        //         }
+
+        //         $paidNowBill = (float) $details->where('payment_invoice', $inv)->sum('credit');
+
+        //         // Receipts BEFORE this voucher only (frozen as-of view).
+        //         $receivedBeforeCr = (float) AccountTransaction::where('payment_invoice', $inv)
+        //             ->where(function ($q) use ($id, $creditVoucher) {
+        //                 $q->where(function ($q2) use ($id) {
+        //                     $q2->where('type', 6)->where('table_id', '<', $id);
+        //                 })->orWhere(function ($q2) use ($creditVoucher) {
+        //                     $q2->where('type', 8)->where('voucher_date', '<=', $creditVoucher->date);
+        //                 });
+        //             })
+        //             ->sum('credit');
+        //         $receivedBeforeDr = (float) AccountTransaction::where('payment_invoice', $inv)
+        //             ->where('type', 8)
+        //             ->where('voucher_date', '<=', $creditVoucher->date)
+        //             ->sum('debit');
+        //         $paidBefore = $receivedBeforeCr - $receivedBeforeDr;
+
+        //         $dueAfter = (float) $sale->grand_total - $paidBefore - $paidNowBill;
+        //         $status = $dueAfter <= 0.01 ? 'Paid' : (($paidBefore + $paidNowBill) > 0.01 ? 'Partial' : 'Due');
+
+        //         $billInfo[$inv] = [
+        //             'amount' => (float) $sale->grand_total,
+        //             'paid_now' => $paidNowBill,
+        //             'due_after' => $dueAfter,
+        //             'status' => $status,
+        //         ];
+        //         $billTotal += (float) $sale->grand_total;
+        //         $paidNow += $paidNowBill;
+        //         $dueAfterTotal += $dueAfter;
+        //     }
+
+        //     return view('backend.pages.settings.credit_voucher.credit_voucher_show', get_defined_vars());
+        // }
+
+        public function show($id)
+        {
+            $creditVoucher = CreditVoucher::findOrFail($id);
+            $details = CreditVoucherDetails::where('credit_voucher_id', $id)->get();
+            $title = "Receive Voucher";
+            $companyInfo = Company::latest('id')->first();
+
+            // Mark as viewed (Admin only, if approved — keep existing behaviour).
+            $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 6)->get();
+            if ($creditVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
+                if ($creditVoucher->viewed == 0) {
+                    $creditVoucher->viewed = 1;
+                    $creditVoucher->save();
+                }
             }
-        }
 
-        $companyInfo = Company::latest('id')->first();
-        return view('backend.pages.settings.credit_voucher.credit_voucher_show', get_defined_vars());
-    }
+            // ---------- Bills in this voucher (SV only) ----------
+
+            $billInfo = [];
+            $billTotal = 0;
+            $paidNow = 0;
+            $dueAfterTotal = 0;
+            $seen = [];
+            foreach ($details as $detail) {
+                $inv = $detail->payment_invoice;
+                if (empty($inv) || preg_match('/^(DV|CV|JV|CON)/', $inv) || ! str_starts_with($inv, 'SV')) {
+                    continue;
+                }
+                if (isset($seen[$inv])) {
+                    continue;
+                }
+                $seen[$inv] = true;
+
+                $sale = \App\Models\Sale::where('invoice_no', $inv)->first();
+                if (! $sale) {
+                    continue;
+                }
+
+                $paidNowBill = (float) $details->where('payment_invoice', $inv)->sum('credit');
+
+                // Receipts BEFORE this voucher only (frozen as-of view).
+                $receivedBeforeCr = (float) AccountTransaction::where('payment_invoice', $inv)
+                    ->where(function ($q) use ($id, $creditVoucher) {
+                        $q->where(function ($q2) use ($id) {
+                            $q2->where('type', 6)->where('table_id', '<', $id);
+                        })->orWhere(function ($q2) use ($creditVoucher) {
+                            $q2->where('type', 8)->where('voucher_date', '<=', $creditVoucher->date);
+                        });
+                    })
+                    ->sum('credit');
+                $receivedBeforeDr = (float) AccountTransaction::where('payment_invoice', $inv)
+                    ->where('type', 8)
+                    ->where('voucher_date', '<=', $creditVoucher->date)
+                    ->sum('debit');
+                $paidBefore = $receivedBeforeCr - $receivedBeforeDr;
+
+                
+                $returnedBefore = (float) \App\Models\SaleReturn::where('original_sale_id', $sale->id)
+                    ->where('status', 'approved')
+                    ->where('return_date', '<=', $creditVoucher->date)
+                    ->sum('grand_total');
+
+                // PART 3 — subtract the return from Due.
+                $dueAfter = (float) $sale->grand_total - $paidBefore - $paidNowBill - $returnedBefore;
+                $status = $dueAfter <= 0.01 ? 'Paid' : (($paidBefore + $paidNowBill + $returnedBefore) > 0.01 ? 'Partial' : 'Due');
+
+                $billInfo[$inv] = [
+                    'amount' => (float) $sale->grand_total,
+                    'paid_now' => $paidNowBill,
+                    'returned' => $returnedBefore,
+                    'due_after' => $dueAfter,
+                    'status' => $status,
+                ];
+                $billTotal += (float) $sale->grand_total;
+                $paidNow += $paidNowBill;
+                $dueAfterTotal += $dueAfter;
+            }
+
+            return view('backend.pages.settings.credit_voucher.credit_voucher_show', get_defined_vars());
+        }
+  
 }

@@ -828,6 +828,19 @@ $parent_menu = array(
             ),
 
             (object) array(
+                'label' => 'Test Payment Voucher',
+                'route' => null,
+                'uniqueName' => "DebitAccount",
+                'icon' => 'fa fa-cubes',
+                'parent_id' => null,
+                'childMenu' => (object) array(
+                    (object) array('label' => 'All Test Payment Voucher', 'route' => 'test.payment.voucher.index', 'icon' => 'fa fa-dashboard', 'navigate_status' => null),
+                    (object) array('label' => 'Add New Test Payment Voucher', 'route' => 'test.payment.voucher.create', 'icon' => 'fa fa-dashboard', 'navigate_status' => 1),
+                )
+            ),
+
+
+            (object) array(
                 'label' => 'Receive Voucher',
                 'route' => null,
                 'uniqueName' => "CreditAccount",

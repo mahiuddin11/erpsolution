@@ -185,7 +185,117 @@ class SaleReturnRepositories
         return '<span class="badge ' . $class . '">' . $label . '</span>';
     }
 
-    public function store($request)
+    // public function store($request)
+    // {
+
+    //     DB::beginTransaction();
+
+    //     try {
+    //         $sale = Sale::with('details')->findOrFail($request->original_sale_id);
+
+    //         $items           = $request->input('items', []);
+    //         $linesToInsert   = [];
+    //         $grandTotal      = 0;
+    //         $allLinesCleared = true;
+
+
+    //         foreach ($sale->details as $detail) {
+
+    //             $submitted    = collect($items)->firstWhere('sale_detail_id', $detail->id);
+    //             $requestedQty = $submitted ? (float) $submitted['returned_qty'] : 0;
+
+    //             $alreadyReturned = SaleReturnDetails::where('sale_detail_id', $detail->id)
+    //                 ->whereHas('saleReturn', function ($q) {
+    //                     $q->where('status', '!=', 'rejected');
+    //                 })
+    //                 ->sum('returned_qty');
+
+    //             $remaining = (float) $detail->qty - (float) $alreadyReturned;
+
+    //             if ($requestedQty > 0) {
+
+    //                 if ($requestedQty > $remaining) {
+    //                     throw new \InvalidArgumentException(
+    //                         "Return quantity for product ID {$detail->product_id} exceeds remaining quantity."
+    //                     );
+    //                 }
+
+    //                 $rate = (float) $detail->rate;
+    //                 $vat  = (float) $detail->vat;
+
+    //                 $lineAmount = round($requestedQty * $rate * (1 + $vat / 100), 2);
+    //                 $grandTotal += $lineAmount;
+
+    //                 $linesToInsert[] = [
+    //                     'sale_detail_id' => $detail->id,
+    //                     'product_id'     => $detail->product_id,
+    //                     'returned_qty'   => $requestedQty,
+    //                     'unit_price'     => $rate,
+    //                     'vat_percent'    => $vat,
+    //                     'line_amount'    => $lineAmount,
+    //                     'condition'      => $submitted['condition'],
+    //                     'reason'         => $submitted['reason'] ?? null,
+    //                     'created_at'     => now(),
+    //                     'updated_at'     => now(),
+    //                 ];
+    //             }
+
+    //             if (($remaining - $requestedQty) > 0.0001) {
+    //                 $allLinesCleared = false;
+    //             }
+    //         }
+
+    //         if (empty($linesToInsert)) {
+    //             throw new \InvalidArgumentException('Please enter a return quantity for at least one item.');
+    //         }
+
+    //         $returnType = $allLinesCleared ? 'Full' : 'Partial';
+
+    //         $saleReturn = new SaleReturn();
+    //         $saleReturn->return_no        = $request->return_no;
+    //         $saleReturn->original_sale_id = $sale->id;
+    //         $saleReturn->branch_id        = $request->branch_id;
+    //         $saleReturn->warehouse_id     = $request->warehouse_id;
+    //         $saleReturn->ledger_id        = $request->ledger_id;
+    //         $saleReturn->sales_person_id  = $request->sales_person_id;
+    //         $saleReturn->return_date      = $request->return_date;
+    //         $saleReturn->return_type      = $returnType;
+    //         $saleReturn->grand_total      = $grandTotal;
+    //         $saleReturn->remarks          = $request->remarks;
+    //         $saleReturn->status           = 'pending';
+    //         $saleReturn->created_by       = Auth::user()->id;
+    //         $saleReturn->save();
+
+    //         foreach ($linesToInsert as $line) {
+    //             $line['sale_return_id'] = $saleReturn->id;
+    //             SaleReturnDetails::create($line);
+    //         }
+
+    //         // ==========================================================
+    //         // TODO (Added: 2026-09-13) — implement বাকি:
+    //         //
+    //         // 1) STOCK REVERSAL — $sale->warehouse_id থাকলে warehouse এ,
+    //         //    নাহলে $sale->branch_id এ প্রতিটা returned product_id +
+    //         //    returned_qty যোগ করতে হবে। Existing Stock Adjustment/GRN
+    //         //    Service এর method জানালে এখানে call বসিয়ে দেওয়া হবে।
+    //         //
+    //         // 2) LEDGER REVERSAL ENTRY — $request->ledger_id (customer
+    //         //    account) এর বিপরীতে $grandTotal পরিমাণ reversal entry
+    //         //    (credit customer / debit sales return) post করতে হবে।
+    //         //    Existing DV/CV/JV Service এর class/method জানালে এখানে
+    //         //    বসিয়ে দেওয়া হবে।
+    //         // ==========================================================
+
+    //         // dd($saleReturn);
+    //         DB::commit();
+
+    //         return $saleReturn;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         throw $th;
+    //     }
+    // }
+public function store($request)
     {
 
         DB::beginTransaction();
@@ -197,6 +307,18 @@ class SaleReturnRepositories
             $linesToInsert   = [];
             $grandTotal      = 0;
             $allLinesCleared = true;
+
+            // DISCOUNT FIX — discount is invoice-level: share it across
+            // lines pro-rata by line gross (incl. VAT), so a return
+            // credits the NET value — not gross + VAT. E.g. sale
+            // 30 x 150 + 15% VAT = 5,175, discount 75 -> net 5,100
+            // (170/unit). Returning 15 must credit 15 x 170 = 2,550,
+            // not 2,587.50.
+            $saleGrossTotal = 0;
+            foreach ($sale->details as $d) {
+                $saleGrossTotal += (float) $d->qty * (float) $d->rate * (1 + (float) $d->vat / 100);
+            }
+            $saleDiscount = (float) ($sale->discount ?? 0);
 
 
             foreach ($sale->details as $detail) {
@@ -223,7 +345,12 @@ class SaleReturnRepositories
                     $rate = (float) $detail->rate;
                     $vat  = (float) $detail->vat;
 
-                    $lineAmount = round($requestedQty * $rate * (1 + $vat / 100), 2);
+                    // DISCOUNT FIX — net unit value of this line after
+                    // its discount share (was: gross + VAT only).
+                    $lineGross         = (float) $detail->qty * $rate * (1 + $vat / 100);
+                    $lineDiscountShare = $saleGrossTotal > 0 ? $saleDiscount * ($lineGross / $saleGrossTotal) : 0;
+                    $netUnit           = (float) $detail->qty > 0 ? ($lineGross - $lineDiscountShare) / (float) $detail->qty : 0;
+                    $lineAmount        = round($requestedQty * $netUnit, 2);
                     $grandTotal += $lineAmount;
 
                     $linesToInsert[] = [
@@ -263,30 +390,14 @@ class SaleReturnRepositories
             $saleReturn->grand_total      = $grandTotal;
             $saleReturn->remarks          = $request->remarks;
             $saleReturn->status           = 'pending';
-            $saleReturn->created_by       = auth()->id();
+            $saleReturn->created_by       = Auth::user()->id;
             $saleReturn->save();
 
             foreach ($linesToInsert as $line) {
                 $line['sale_return_id'] = $saleReturn->id;
                 SaleReturnDetails::create($line);
             }
-
-            // ==========================================================
-            // TODO (Added: 2026-09-13) — implement বাকি:
-            //
-            // 1) STOCK REVERSAL — $sale->warehouse_id থাকলে warehouse এ,
-            //    নাহলে $sale->branch_id এ প্রতিটা returned product_id +
-            //    returned_qty যোগ করতে হবে। Existing Stock Adjustment/GRN
-            //    Service এর method জানালে এখানে call বসিয়ে দেওয়া হবে।
-            //
-            // 2) LEDGER REVERSAL ENTRY — $request->ledger_id (customer
-            //    account) এর বিপরীতে $grandTotal পরিমাণ reversal entry
-            //    (credit customer / debit sales return) post করতে হবে।
-            //    Existing DV/CV/JV Service এর class/method জানালে এখানে
-            //    বসিয়ে দেওয়া হবে।
-            // ==========================================================
-
-            // dd($saleReturn);
+         
             DB::commit();
 
             return $saleReturn;
@@ -295,4 +406,5 @@ class SaleReturnRepositories
             throw $th;
         }
     }
+
 }

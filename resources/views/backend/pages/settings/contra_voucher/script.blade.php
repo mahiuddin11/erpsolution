@@ -27,6 +27,16 @@
                 "orderable": true
             },
             {
+                "data": "cheque_no",
+                "orderable": true,
+                "searchable": true
+            },
+            {
+                "data": "cheque_date",
+                "orderable": true,
+                "searchable": true
+            },
+            {
                 "data": "note",
                 "orderable": true
 

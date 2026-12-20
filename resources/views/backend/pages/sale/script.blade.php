@@ -2,8 +2,9 @@
     let table = $('#systemDatatable').DataTable({
         "processing": true,
         "serverSide": true,
-
-
+        "order": [
+            [0, 'desc']
+        ],
 
         "ajax": {
             "url": "{{ route('sale.sale.dataProcessingSale') }}",
@@ -49,9 +50,6 @@
                 "data": "qty",
                 "orderable": true
             },
-
-
-
             {
                 "data": "sub_total",
                 "orderable": true
@@ -65,11 +63,17 @@
                 "orderable": true
             },
             {
-                "data": "partialPayment",
+                "data": "grand_total",
                 "orderable": true
             },
+
             {
-                "data": "grand_total",
+                "data": "status",
+                "orderable": true
+            },
+
+            {
+                "data": "pay",
                 "orderable": true
             },
 

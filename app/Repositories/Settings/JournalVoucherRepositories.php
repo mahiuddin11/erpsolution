@@ -4,6 +4,7 @@ namespace App\Repositories\Settings;
 
 use App\Helpers\Helper;
 use App\Models\AccountTransaction;
+use App\Models\ChartOfAccount;
 use App\Models\JournlVoucher;
 use App\Models\JournalVoucherDetails;
 use App\Models\DabitVoucher;
@@ -142,11 +143,125 @@ class JournalVoucherRepositories
         return $result;
     }
 
+    // public function store($request)
+    // {
+        
+    //     try {
+    //         DB::beginTransaction();
+    //         $creditvoucherLastData = JournalVoucher::latest('id')->first();
+    //         if ($creditvoucherLastData) :
+    //             $creditvoucherData = $creditvoucherLastData->id + 1;
+    //         else :
+    //             $creditvoucherData = 1;
+    //         endif;
+    //         $invoice_no = 'JV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
+
+    //         $journalVoucher = new JournalVoucher();
+    //         // $journalVoucher->branch_id = $request->branch_id ?? 0;
+    //         $journalVoucher->voucher_no = $invoice_no;
+    //         // $journalVoucher->project_id = $request->project_id;
+    //         $journalVoucher->supplier_id = $request->supplier_id;
+    //         $journalVoucher->customer_id = $request->customer_id;
+    //         $journalVoucher->employee_id = $request->employee_id;
+    //         $journalVoucher->date = $request->date;
+    //         $journalVoucher->note = $request->note;
+    //         $journalVoucher->created_by = Auth::user()->id;
+    //         $journalVoucher->save();
+
+    //         $accountIds = $request->account_id;
+    //         $debits = $request->debit;
+    //         $credits = $request->credit;
+    //         $paymentInvoices = $request->payment_invoice ?? [];
+
+    //         foreach ($accountIds as $i => $accountId) {
+    //             $journalVoucherDetails = new JournalVoucherDetails();
+    //             $journalVoucherDetails->payment_invoice = $paymentInvoices[$i] ?? null;
+    //             $journalVoucherDetails->journal_voucher_id = $journalVoucher->id;
+    //             $journalVoucherDetails->account_id = $accountId;
+
+    //             if ($request->cost_center_type[$i] == "project") {
+    //                 $journalVoucherDetails->project_id = $request->project_id[$i];
+    //             } elseif ($request->cost_center_type[$i] == "branch") {
+    //                 $journalVoucherDetails->branch_id = $request->branch_id[$i];
+    //             }
+
+    //             $journalVoucherDetails->amount = $debits[$i] ?? $credits[$i];
+    //             $journalVoucherDetails->debit = $debits[$i];
+    //             $journalVoucherDetails->credit = $credits[$i];
+    //             $journalVoucherDetails->save();
+
+    //             $transaction = [
+    //                 'payment_invoice' => $journalVoucherDetails->payment_invoice ?? null,
+    //                 'branch_id' => 0,
+    //                 'invoice' => $journalVoucher->voucher_no,
+    //                 'table_id' => $journalVoucherDetails->id,
+    //                 'account_id' => $accountId,
+    //                 'type' => 8,
+    //                 'credit' => $credits[$i],
+    //                 'debit' => $debits[$i],
+    //                 'remark' => $request->note,
+    //                 'created_by' => Auth::id(),
+    //                 'project_id' => 0,
+    //                 'voucher_date' => $request->date,
+    //                 'created_at' => $request->date,
+    //             ];
+
+    //             // Set cost center dynamically
+    //             if ($request->cost_center_type[$i] === 'project') {
+    //                 $transaction['project_id'] = $request->project_id[$i] ?? null;
+    //             } elseif ($request->cost_center_type[$i] === 'branch') {
+    //                 $transaction['branch_id'] = $request->branch_id[$i] ?? 0;
+    //             }
+
+    //             AccountTransaction::create($transaction);
+    //         }
+    //         DB::commit();
+    //         return $transaction;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         dd($th->getMessage(), $th->getFile());
+    //         return $th->getMessage();
+    //     }
+    // }
+
     public function store($request)
     {
-        
         try {
             DB::beginTransaction();
+
+            // Guard 0: কোনো line না থাকলে header একা save হবে না (B4)।
+            if (empty($request->account_id) || ! is_array($request->account_id)) {
+                throw new \InvalidArgumentException('No journal lines found. Add at least one Dr/Cr line.');
+            }
+
+            // Guard 1: Dr = Cr হতে হবে (B1)।
+            $totalDr = array_sum(array_map('floatval', $request->debit ?? []));
+            $totalCr = array_sum(array_map('floatval', $request->credit ?? []));
+            if (abs($totalDr - $totalCr) > 0.01) {
+                throw new \InvalidArgumentException('Dr total (' . number_format($totalDr, 2) . ') and Cr total (' . number_format($totalCr, 2) . ') do not match.');
+            }
+
+            // Guard 2: amount 0 হলে JV-র মানে নেই (B2)।
+            if ($totalDr <= 0.01) {
+                throw new \InvalidArgumentException('Total amount must be greater than zero.');
+            }
+
+            // Guard 3: প্রতি line — negative amount না (B3), account আছে কিনা (B5), account Active কিনা (B6)।
+            foreach (($request->account_id ?? []) as $i => $accountId) {
+                $debit = (float) ($request->debit[$i] ?? 0);
+                $credit = (float) ($request->credit[$i] ?? 0);
+                if ($debit < 0 || $credit < 0) {
+                    throw new \InvalidArgumentException('Negative amount is not allowed.');
+                }
+                $account = ChartOfAccount::find($accountId);
+                if (! $account) {
+                    throw new \InvalidArgumentException('Account not found: ' . $accountId);
+                }
+                if ($account->status === 'Inactive') {
+                    throw new \InvalidArgumentException('Account is Inactive: ' . $account->account_name);
+                }
+            }
+
             $creditvoucherLastData = JournalVoucher::latest('id')->first();
             if ($creditvoucherLastData) :
                 $creditvoucherData = $creditvoucherLastData->id + 1;
@@ -156,9 +271,7 @@ class JournalVoucherRepositories
             $invoice_no = 'JV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
 
             $journalVoucher = new JournalVoucher();
-            // $journalVoucher->branch_id = $request->branch_id ?? 0;
-            $journalVoucher->voucher_no = $invoice_no;
-            // $journalVoucher->project_id = $request->project_id;
+            $journalVoucher->voucher_no =  $invoice_no; 
             $journalVoucher->supplier_id = $request->supplier_id;
             $journalVoucher->customer_id = $request->customer_id;
             $journalVoucher->employee_id = $request->employee_id;
@@ -166,6 +279,9 @@ class JournalVoucherRepositories
             $journalVoucher->note = $request->note;
             $journalVoucher->created_by = Auth::user()->id;
             $journalVoucher->save();
+
+           
+         
 
             $accountIds = $request->account_id;
             $debits = $request->debit;
@@ -199,13 +315,12 @@ class JournalVoucherRepositories
                     'credit' => $credits[$i],
                     'debit' => $debits[$i],
                     'remark' => $request->note,
-                    'created_by' => Auth::id(),
+                    'created_by' => Auth::user()->id, // Auth::id() নয় — L12 rule
                     'project_id' => 0,
                     'voucher_date' => $request->date,
                     'created_at' => $request->date,
                 ];
 
-                // Set cost center dynamically
                 if ($request->cost_center_type[$i] === 'project') {
                     $transaction['project_id'] = $request->project_id[$i] ?? null;
                 } elseif ($request->cost_center_type[$i] === 'branch') {
@@ -215,90 +330,199 @@ class JournalVoucherRepositories
                 AccountTransaction::create($transaction);
             }
             DB::commit();
-            return $transaction;
+            return $journalVoucher;
         } catch (\Throwable $th) {
             DB::rollBack();
-            dd($th->getMessage(), $th->getFile());
-            return $th->getMessage();
+            throw $th; // dd() removed
         }
     }
 
-    public function update($request, $id)
-    {
-        // dd($request->all());
-        try {
-            DB::beginTransaction();
-            // Find the Journal Voucher by ID
-            $journalVoucher = JournalVoucher::findOrFail($id);
-            // $journalVoucher->branch_id = $request->branch_id ?? 0;
-            // $journalVoucher->project_id = $request->project_id;
-            $journalVoucher->supplier_id = $request->supplier_id;
-            $journalVoucher->customer_id = $request->customer_id;
-            $journalVoucher->employee_id = $request->employee_id;
-            $journalVoucher->date = $request->date;
-            $journalVoucher->note = $request->note;
-            $journalVoucher->updated_by = Auth::user()->id;
-            $journalVoucher->save();
+    // public function update($request, $id)
+    // {
+    //     // dd($request->all());
+    //     try {
+    //         DB::beginTransaction();
+    //         // Find the Journal Voucher by ID
+    //         $journalVoucher = JournalVoucher::findOrFail($id);
+    //         // $journalVoucher->branch_id = $request->branch_id ?? 0;
+    //         // $journalVoucher->project_id = $request->project_id;
+    //         $journalVoucher->supplier_id = $request->supplier_id;
+    //         $journalVoucher->customer_id = $request->customer_id;
+    //         $journalVoucher->employee_id = $request->employee_id;
+    //         $journalVoucher->date = $request->date;
+    //         $journalVoucher->note = $request->note;
+    //         $journalVoucher->updated_by = Auth::user()->id;
+    //         $journalVoucher->save();
 
-            // Delete existing JournalVoucherDetails and AccountTransactions
-            JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
-            AccountTransaction::where('invoice', $journalVoucher->voucher_no)->delete();
+    //         // Delete existing JournalVoucherDetails and AccountTransactions
+    //         JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
+    //         AccountTransaction::where('invoice', $journalVoucher->voucher_no)->delete();
 
-            $accountIds = $request->account_id;
-            $debits = $request->debit;
-            $credits = $request->credit;
-            $paymentInvoices = $request->payment_invoice ?? [];
+    //         $accountIds = $request->account_id;
+    //         $debits = $request->debit;
+    //         $credits = $request->credit;
+    //         $paymentInvoices = $request->payment_invoice ?? [];
 
-            // Recreate JournalVoucherDetails and AccountTransactions
-            foreach ($accountIds as $i => $accountId) {
-                $journalVoucherDetails = new JournalVoucherDetails();
-                $journalVoucherDetails->payment_invoice = $paymentInvoices[$i] ?? "";
-                $journalVoucherDetails->journal_voucher_id = $journalVoucher->id;
-                $journalVoucherDetails->account_id = $accountId;
+    //         // Recreate JournalVoucherDetails and AccountTransactions
+    //         foreach ($accountIds as $i => $accountId) {
+    //             $journalVoucherDetails = new JournalVoucherDetails();
+    //             $journalVoucherDetails->payment_invoice = $paymentInvoices[$i] ?? "";
+    //             $journalVoucherDetails->journal_voucher_id = $journalVoucher->id;
+    //             $journalVoucherDetails->account_id = $accountId;
 
-                if ($request->cost_center_type[$i] == "project") {
-                    $journalVoucherDetails->project_id = $request->project_id[$i];
-                } elseif ($request->cost_center_type[$i] == "branch") {
-                    $journalVoucherDetails->branch_id = $request->branch_id[$i];
+    //             if ($request->cost_center_type[$i] == "project") {
+    //                 $journalVoucherDetails->project_id = $request->project_id[$i];
+    //             } elseif ($request->cost_center_type[$i] == "branch") {
+    //                 $journalVoucherDetails->branch_id = $request->branch_id[$i];
+    //             }
+
+    //             $journalVoucherDetails->amount = $debits[$i] ?? $credits[$i];
+    //             $journalVoucherDetails->debit = $debits[$i];
+    //             $journalVoucherDetails->credit = $credits[$i];
+    //             $journalVoucherDetails->save();
+
+    //             $transaction = [
+    //                 'payment_invoice' => $journalVoucherDetails->payment_invoice ?? "",
+    //                 'branch_id' => 0,
+    //                 'invoice' => $journalVoucher->voucher_no,
+    //                 'table_id' => $journalVoucherDetails->id,
+    //                 'account_id' => $accountId,
+    //                 'type' => 8,
+    //                 'credit' => $credits[$i],
+    //                 'debit' => $debits[$i],
+    //                 'remark' => $request->note,
+    //                 'created_by' => Auth::id(),
+    //                 'project_id' => 0,
+    //                 'voucher_date' => $request->date,
+    //                 'created_at' => $request->date,
+    //             ];
+
+    //             // Set cost center dynamically
+    //             if ($request->cost_center_type[$i] === 'project') {
+    //                 $transaction['project_id'] = $request->project_id[$i] ?? null;
+    //             } elseif ($request->cost_center_type[$i] === 'branch') {
+    //                 $transaction['branch_id'] = $request->branch_id[$i] ?? 0;
+    //             }
+
+    //             AccountTransaction::create($transaction);
+    //         }
+    //         DB::commit();
+    //         return $transaction;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         return $th->getMessage();
+    //     }
+    // }
+
+        public function update($request, $id)
+        {
+            try {
+                DB::beginTransaction();
+
+                // Guard 0: কোনো line না থাকলে update হবে না।
+                if (empty($request->account_id) || ! is_array($request->account_id)) {
+                    throw new \InvalidArgumentException('No journal lines found. Add at least one Dr/Cr line.');
                 }
 
-                $journalVoucherDetails->amount = $debits[$i] ?? $credits[$i];
-                $journalVoucherDetails->debit = $debits[$i];
-                $journalVoucherDetails->credit = $credits[$i];
-                $journalVoucherDetails->save();
-
-                $transaction = [
-                    'payment_invoice' => $journalVoucherDetails->payment_invoice ?? "",
-                    'branch_id' => 0,
-                    'invoice' => $journalVoucher->voucher_no,
-                    'table_id' => $journalVoucherDetails->id,
-                    'account_id' => $accountId,
-                    'type' => 8,
-                    'credit' => $credits[$i],
-                    'debit' => $debits[$i],
-                    'remark' => $request->note,
-                    'created_by' => Auth::id(),
-                    'project_id' => 0,
-                    'voucher_date' => $request->date,
-                    'created_at' => $request->date,
-                ];
-
-                // Set cost center dynamically
-                if ($request->cost_center_type[$i] === 'project') {
-                    $transaction['project_id'] = $request->project_id[$i] ?? null;
-                } elseif ($request->cost_center_type[$i] === 'branch') {
-                    $transaction['branch_id'] = $request->branch_id[$i] ?? 0;
+                // Guard 1: Dr = Cr হতে হবে।
+                $totalDr = array_sum(array_map('floatval', $request->debit ?? []));
+                $totalCr = array_sum(array_map('floatval', $request->credit ?? []));
+                if (abs($totalDr - $totalCr) > 0.01) {
+                    throw new \InvalidArgumentException('Dr total (' . number_format($totalDr, 2) . ') and Cr total (' . number_format($totalCr, 2) . ') do not match.');
                 }
 
-                AccountTransaction::create($transaction);
+                // Guard 2: amount 0 হলে JV-র মানে নেই।
+                if ($totalDr <= 0.01) {
+                    throw new \InvalidArgumentException('Total amount must be greater than zero.');
+                }
+
+                // Guard 3: প্রতি line — negative amount না, account আছে কিনা, Active কিনা।
+                foreach (($request->account_id ?? []) as $i => $accountId) {
+                    $debit = (float) ($request->debit[$i] ?? 0);
+                    $credit = (float) ($request->credit[$i] ?? 0);
+                    if ($debit < 0 || $credit < 0) {
+                        throw new \InvalidArgumentException('Negative amount is not allowed.');
+                    }
+                    $account = ChartOfAccount::find($accountId);
+                    if (! $account) {
+                        throw new \InvalidArgumentException('Account not found: ' . $accountId);
+                    }
+                    if ($account->status === 'Inactive') {
+                        throw new \InvalidArgumentException('Account is Inactive: ' . $account->account_name);
+                    }
+                }
+
+                // Find the Journal Voucher by ID
+                $journalVoucher = JournalVoucher::findOrFail($id);
+                // $journalVoucher->branch_id = $request->branch_id ?? 0;
+                // $journalVoucher->project_id = $request->project_id;
+                $journalVoucher->supplier_id = $request->supplier_id;
+                $journalVoucher->customer_id = $request->customer_id;
+                $journalVoucher->employee_id = $request->employee_id;
+                $journalVoucher->date = $request->date;
+                $journalVoucher->note = $request->note;
+                $journalVoucher->updated_by = Auth::user()->id;
+                $journalVoucher->save();
+
+                // Delete existing JournalVoucherDetails and AccountTransactions
+                JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
+                AccountTransaction::where('invoice', $journalVoucher->voucher_no)->where('type', 8)->delete();
+
+                $accountIds = $request->account_id;
+                $debits = $request->debit;
+                $credits = $request->credit;
+                $paymentInvoices = $request->payment_invoice ?? [];
+
+                // Recreate JournalVoucherDetails and AccountTransactions
+                foreach ($accountIds as $i => $accountId) {
+                    $journalVoucherDetails = new JournalVoucherDetails();
+                    $journalVoucherDetails->payment_invoice = $paymentInvoices[$i] ?? null;
+                    $journalVoucherDetails->journal_voucher_id = $journalVoucher->id;
+                    $journalVoucherDetails->account_id = $accountId;
+
+                    if ($request->cost_center_type[$i] == "project") {
+                        $journalVoucherDetails->project_id = $request->project_id[$i];
+                    } elseif ($request->cost_center_type[$i] == "branch") {
+                        $journalVoucherDetails->branch_id = $request->branch_id[$i];
+                    }
+
+                    $journalVoucherDetails->amount = $debits[$i] ?? $credits[$i];
+                    $journalVoucherDetails->debit = $debits[$i];
+                    $journalVoucherDetails->credit = $credits[$i];
+                    $journalVoucherDetails->save();
+
+                    $transaction = [
+                        'payment_invoice' => $journalVoucherDetails->payment_invoice ?? null,
+                        'branch_id' => 0,
+                        'invoice' => $journalVoucher->voucher_no,
+                        'table_id' => $journalVoucherDetails->id,
+                        'account_id' => $accountId,
+                        'type' => 8,
+                        'credit' => $credits[$i],
+                        'debit' => $debits[$i],
+                        'remark' => $request->note,
+                        'created_by' => Auth::user()->id,
+                        'project_id' => 0,
+                        'voucher_date' => $request->date,
+                        'created_at' => $request->date,
+                    ];
+
+                    // Set cost center dynamically
+                    if ($request->cost_center_type[$i] === 'project') {
+                        $transaction['project_id'] = $request->project_id[$i] ?? null;
+                    } elseif ($request->cost_center_type[$i] === 'branch') {
+                        $transaction['branch_id'] = $request->branch_id[$i] ?? 0;
+                    }
+
+                    AccountTransaction::create($transaction);
+                }
+                DB::commit();
+                return $journalVoucher;
+            } catch (\Throwable $th) {
+                DB::rollBack();
+                throw $th;
             }
-            DB::commit();
-            return $transaction;
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            return $th->getMessage();
         }
-    }
 
     public function statusUpdate($id, $status)
     {
@@ -308,17 +532,32 @@ class JournalVoucherRepositories
         return $opening;
     }
 
-    public function destroy($id)
-    {
+    // public function destroy($id)
+    // {
 
-        DB::transaction(function () use ($id) {
+    //     DB::transaction(function () use ($id) {
         
-            $journalVoucher = JournalVoucher::findOrFail($id);
-            JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
-            AccountTransaction::where('invoice', $journalVoucher->voucher_no)->delete();
-            $journalVoucher->delete();
-        });
+    //         $journalVoucher = JournalVoucher::findOrFail($id);
+    //         JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
+    //         AccountTransaction::where('invoice', $journalVoucher->voucher_no)->delete();
+    //         $journalVoucher->delete();
+    //     });
 
-        return true;
-    }
+    //     return true;
+    // }
+
+        public function destroy($id)
+        {
+
+            DB::transaction(function () use ($id) {
+            
+                $journalVoucher = JournalVoucher::findOrFail($id);
+                JournalVoucherDetails::where('journal_voucher_id', $journalVoucher->id)->delete();
+                AccountTransaction::where('invoice', $journalVoucher->voucher_no)->where('type', 8)->delete();
+                $journalVoucher->delete();
+            });
+
+            return true;
+        }
+
 }

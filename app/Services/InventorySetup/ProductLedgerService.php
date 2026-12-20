@@ -454,10 +454,10 @@ public function getProductLedgerData($product_id,  $from_date, $to_date, $purcha
             'branch'     => $item->branch_name ?: ($item->project_name ?: 'N/A'),
             'warehouse'  => $whName($item->detail_warehouse_id ?: $item->header_warehouse_id),
             'product'    => $item->product_name ?? 'N/A',
-            'type'       => 'Sale Return' . ($item->condition ? ' (' . ucfirst($item->condition) . ')' : '') . $ptDash($item->sale_purchasetype),
+            'type'       => 'Sale Return' . ($item->condition ? ' (' . ucfirst($item->condition) . ')' : '') . ' - ' . ($item->date ? date('d M Y', strtotime($item->date)) : '') . ' - Qty: ' . (int) $item->returned_qty . $ptDash($item->sale_purchasetype),
             'badge'      => 'badge-sale-return', // >>> NEW (BADGE)
             'quantity'   => (int) $item->returned_qty,
-            'in'         => (int) $item->returned_qty,
+            'in'         => ($item->condition === 'good') ? (int) $item->returned_qty : 0,
             'out'        => 0,
             'sort_key'   => '7',
             'created_at' => $item->created_at,

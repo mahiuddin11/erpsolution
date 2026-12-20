@@ -71,8 +71,9 @@
                                     <th>Net Total</th>
                                     <th>Discount</th>
                                     <th>Sub Total</th>
-                                    <th>Pay</th>
                                     <th>Grand Total</th>
+                                    <th>Status</th>
+                                    <th>Pay</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
@@ -93,8 +94,9 @@
                                     <th>Net Total</th>
                                     <th>Discount</th>
                                     <th>Sub Total</th>
-                                    <th>Pay</th>
                                     <th>Grand Total</th>
+                                    <th>Status</th>
+                                    <th>Pay</th>
                                     <th>Action</th>
                                 </tr>
                             </tfoot>

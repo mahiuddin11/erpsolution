@@ -34,19 +34,29 @@ class HrmDashboardApiController extends Controller
         $monthStart = Carbon::now()->startOfMonth();
         $monthEnd   = Carbon::now()->endOfMonth();
 
-        $totalEmployee = Employee::where('employee_status', 'present')
-            ->count();
+        $activePresentIds = Employee::where('status', 'Active')
+            ->where('employee_status', 'present')
+            ->pluck('id');
 
-        $todayPresent = Attendance::whereDate('date', $today)
+        $totalEmployee = $activePresentIds->count();
+
+        $presentIds = Attendance::whereDate('date', $today)
+            ->whereIn('emplyee_id', $activePresentIds)
             ->distinct('emplyee_id')
-            ->count('emplyee_id');
+            ->pluck('emplyee_id');
 
-        $todayLeave = LeaveApplication::where('status', 'approved')
+        $todayPresent = $presentIds->count();
+
+        $onLeaveIds = LeaveApplication::where('status', 'approved')
             ->whereDate('apply_date', '<=', $today)
             ->whereDate('end_date', '>=', $today)
-            ->count();
+            ->whereIn('employee_id', $activePresentIds)
+            ->distinct('employee_id')
+            ->pluck('employee_id');
 
-        $todayAbsent = max($totalEmployee - ($todayPresent + $todayLeave), 0);
+        $todayLeave = $onLeaveIds->count();
+
+        $todayAbsent = $activePresentIds->diff($presentIds)->diff($onLeaveIds)->count();
 
         $newEmployeeThisMonth = Employee::where('status', 'Active')
             ->whereBetween('created_at', [$monthStart, $monthEnd])
@@ -191,7 +201,7 @@ class HrmDashboardApiController extends Controller
             case 'total_employees':
                 $rows = Employee::where('status', 'Active')
                     ->where('employee_status', 'present')
-                    ->orderBy('name')->take(50)->get()
+                    ->orderBy('name')->get()
                     ->map(fn($e) => ['title' => $e->name, 'subtitle' => $e->department ?? 'N/A']);
                 break;
 
@@ -205,7 +215,8 @@ class HrmDashboardApiController extends Controller
             case 'present_today':
                 $rows = Attendance::with('employe')
                     ->whereDate('date', $today)
-                    ->take(50)->get()
+                    ->whereHas('employe', fn($q) => $q->where('status', 'Active')->where('employee_status', 'present'))
+                    ->get()
                     ->map(function ($a) {
                         $hasOut = !empty($a->sign_out) && $a->sign_out != '00:00:00';
                         return [
@@ -225,7 +236,8 @@ class HrmDashboardApiController extends Controller
                     ->where('status', 'approved')
                     ->whereDate('apply_date', '<=', $today)
                     ->whereDate('end_date', '>=', $today)
-                    ->take(50)->get()
+                    ->whereHas('employee', fn($q) => $q->where('status', 'Active')->where('employee_status', 'present'))
+                    ->get()
                     ->map(fn($l) => ['title' => $l->employee->name ?? 'N/A', 'subtitle' => 'Return: ' . $l->end_date]);
                 break;
 
@@ -241,26 +253,27 @@ class HrmDashboardApiController extends Controller
                     ->where('employee_status', 'present')
                     ->whereNotIn('id', $presentIds)
                     ->whereNotIn('id', $onLeaveIds)
-                    ->take(50)->get()
-                    ->map(fn($e) => ['id'       => $e->id, 'title' => $e->name, 'subtitle' => $e->department ?? 'N/A']);
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn($e) => ['id' => $e->id, 'title' => $e->name, 'subtitle' => $e->department ?? 'N/A']);
                 break;
 
             case 'new_employee_this_month':
                 $rows = Employee::where('status', 'Active')
                     ->whereBetween('created_at', [$monthStart, $monthEnd])
-                    ->orderByDesc('created_at')->take(50)->get()
+                    ->orderByDesc('created_at')->get()
                     ->map(fn($e) => ['title' => $e->name, 'subtitle' => 'Joined: ' . $e->created_at->format('d-M-Y')]);
                 break;
 
             case 'left_employee_this_month':
                 $rows = Employee::where('employee_status', 'left')
                     ->whereBetween('updated_at', [$monthStart, $monthEnd])
-                    ->orderByDesc('updated_at')->take(50)->get()
+                    ->orderByDesc('updated_at')->get()
                     ->map(fn($e) => ['title' => $e->name, 'subtitle' => 'Left: ' . $e->updated_at->format('d-M-Y')]);
                 break;
 
             case 'total_branches':
-                $rows = Branch::take(50)->get()
+                $rows = Branch::get()
                     ->map(fn($b) => ['title' => $b->name ?? 'N/A', 'subtitle' => $b->branchCode ?? '']);
                 break;
 
@@ -268,7 +281,7 @@ class HrmDashboardApiController extends Controller
                 $rows = Employee::select('department', DB::raw('count(*) as total'))
                     ->where('status', 'Active')
                     ->whereNotNull('department')->where('department', '!=', '')
-                    ->groupBy('department')->orderByDesc('total')->take(50)->get()
+                    ->groupBy('department')->orderByDesc('total')->get()
                     ->map(fn($d) => ['title' => $d->department, 'subtitle' => $d->total . ' employees']);
                 break;
 
@@ -313,7 +326,7 @@ class HrmDashboardApiController extends Controller
 
             return [
                 'position_id'     => $pos->position_id,
-                'name'            => optional($pos->position)->name ?? 'Unassigned',
+                'name'            => trim(optional($pos->position)->name ?? 'Unassigned'),
                 'total'           => $pos->total,
                 'present'         => $presentCount,
                 'present_percent' => $percent,
@@ -353,15 +366,15 @@ class HrmDashboardApiController extends Controller
     public function quickActions()
     {
         $actions = [
-            ['key' => 'add_employee',     'label' => 'Add New Employee',    'icon' => 'bi-person-plus',       'route' => 'hrm.employee.create'],
-            ['key' => 'mark_attendance',  'label' => 'Mark Attendance',     'icon' => 'bi-clock-history',     'route' => 'hrm.attendance.create'],
-            ['key' => 'apply_leave',      'label' => 'Apply for Leave',     'icon' => 'bi-calendar-plus',     'route' => 'hrm.leave.create'],
-            ['key' => 'process_payroll',  'label' => 'Process Payroll',     'icon' => 'bi-credit-card',       'route' => 'hrm.payroll.index'],
-            ['key' => 'create_promotion', 'label' => 'Create Promotion',    'icon' => 'bi-graph-up-arrow',    'route' => 'hrm.promotion.create'],
-            ['key' => 'create_resign',    'label' => 'Create Resignation',  'icon' => 'bi-graph-down-arrow',  'route' => 'hrm.resignation.create'],
-            ['key' => 'create_holiday',   'label' => 'Create Holiday',      'icon' => 'bi-calendar2-week',    'route' => 'hrm.holiday.index'],
-            ['key' => 'create_warning',   'label' => 'Create Warning',      'icon' => 'bi-exclamation-triangle', 'route' => 'hrm.warning.create'],
-            ['key' => 'attendance_reports',   'label' => 'Attendance Report','icon' => 'bi-person-check', 'route' => 'hrm.attendancelog.presence-absence-report'],
+            ['key' => 'add_employee',       'label' => 'Add New Employee',   'icon' => 'fa-user-plus',             'route' => 'hrm.employee.create'],
+            ['key' => 'mark_attendance',    'label' => 'Mark Attendance',    'icon' => 'fa-clock',                 'route' => 'hrm.attendance.create'],
+            ['key' => 'apply_leave',        'label' => 'Apply for Leave',    'icon' => 'fa-calendar-plus',         'route' => 'hrm.leave.create'],
+            ['key' => 'process_payroll',    'label' => 'Process Payroll',    'icon' => 'fa-money-check-alt',       'route' => 'hrm.payroll.index'],
+            ['key' => 'create_promotion',   'label' => 'Create Promotion',   'icon' => 'fa-chart-line',            'route' => 'hrm.promotion.create'],
+            ['key' => 'create_resign',      'label' => 'Create Resignation', 'icon' => 'fa-user-minus',            'route' => 'hrm.resignation.create'],
+            ['key' => 'create_holiday',     'label' => 'Create Holiday',     'icon' => 'fa-calendar-alt',          'route' => 'hrm.holiday.index'],
+            ['key' => 'create_warning',     'label' => 'Create Warning',     'icon' => 'fa-exclamation-triangle',  'route' => 'hrm.warning.create'],
+            ['key' => 'attendance_reports', 'label' => 'Attendance Report',  'icon' => 'fa-clipboard-check',       'route' => 'hrm.attendancelog.presence-absence-report'],
         ];
 
         $allowed = collect($actions)->filter(function ($action) {

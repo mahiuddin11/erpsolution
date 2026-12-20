@@ -7,6 +7,22 @@
     .card.card-default {
         background: #d7b082;
     }
+
+    #show_item {
+        min-width: 760px;
+    }
+
+    #main-table .acct-cell {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #main-table .acct-cell .acct-name {
+        white-space: nowrap;
+        font-weight: 600;
+    }
 </style>
 @section('navbar-content')
     <div class="content-header">
@@ -62,7 +78,7 @@
                         <div class="form-row">
                             <div class="col-md-4 mb-3">
                                 <label>Invoice Number :</label>
-                                <input type="text" name="invoice_no"
+                                <input type="text" name="invoice_no" readonly
                                     style="padding: 5px; font-weight: bold; width: 100%;" class=" form-control"
                                     id="invoice_no" value="{{ $invoice_no }}" oninput="removeSpaces(this)">
                             </div>
@@ -84,80 +100,76 @@
 
                         </div>
 
-                        <div class="row justify-content-center">
-                            <div class="col-md-6 mb-3 d-none" id="customervoucher">
-                                <label for="validationCustom01">Customer Voucher * :</label>
-                                <select class="form-control select2 custvoucher">
-                                </select>
-                                <span class="error text-red text-bold"></span>
-                            </div>
-                        </div>
-                        <div class="row justify-content-center">
-                            <div class="col-md-6 mb-3 d-none" id="purchasevoucher">
-                                <label for="validationCustom01" class="lebel_name">:</label>
-                                <select class="form-control select2 prvoucher">
-                                </select>
-                                <span class="error text-red text-bold"></span>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- /.card-body -->
                     <div class="card-footer">
-                        <table class="table table-bordered table-hover" id="show_item">
-                            <thead>
-                                <tr>
-                                    <th colspan="8">Receive Voucher</th>
-                                </tr>
-                                <tr>
-                                    <td width="50%"><strong>Account Name </strong></td>
-                                    <td width="10%"><strong>Invoice</strong></td>
-                                    <td width="15%"><strong>Credit</strong></td>
-                                    <td width="15%"><strong>Debit</strong></td>
-                                    <td width="10%"><strong>Action</strong></td>
-                                </tr>
-                            </thead>
-                            <tbody id="main-table">
-                                <tr>
-                                    <td>
-                                        <div style="display: flex; align-items: center;">
-                                            <select style="width: 90%;" class="form-control select2" id="account_id">
-                                                <x-account :setAccounts="$accounts" />
-                                            </select>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover" id="show_item">
+                                <thead>
+                                    <tr>
+                                        <th colspan="8">Receive Voucher</th>
+                                    </tr>
+                                    <tr>
+                                        <td width="50%"><strong>Account Name </strong></td>
+                                        <td width="10%"><strong>Invoice</strong></td>
+                                        <td width="15%"><strong>Credit</strong></td>
+                                        <td width="15%"><strong>Debit</strong></td>
+                                        <td width="10%"><strong>Action</strong></td>
+                                    </tr>
+                                </thead>
+                                <tbody id="main-table">
+                                    <tr>
+                                        <td>
+                                            <div style="display: flex; align-items: center; gap: 5px;">
+                                                <select style="flex: 1 1 auto; min-width: 0;" class="form-control select2"
+                                                    id="account_id">
+                                                    <x-account :setAccounts="$accounts" />
+                                                </select>
+                                                <span class=" error text-red text-bold"></span>
+                                                <select name="type" style="flex: 0 0 70px;">
+                                                    <option value="CR">CR</option>
+                                                    <option value="DR">DR</option>
+                                                </select>
+                                            </div>
+                                        </td>
+                                        <td id="payment-options-container">
+                                            <!-- Payment options will be inserted here if the account is bill-by-bill -->
+                                        </td>
+                                        <td>
+                                            <input type="text" id="credit" class="form-control" placeholder="credit">
                                             <span class=" error text-red text-bold"></span>
-                                            <select name="type" style="width: 10%; margin-left: 5px;">
-                                                <option value="CR">CR</option>
-                                                <option value="DR">DR</option>
-                                            </select>
-                                        </div>
-                                    </td>
-                                    <td id="payment-options-container">
-                                        <!-- Payment options will be inserted here if the account is bill-by-bill -->
-                                    </td>
-                                    <td>
-                                        <input type="text" id="credit" class="form-control" placeholder="credit">
-                                        <span class=" error text-red text-bold"></span>
-                                    </td>
-                                    <td>
-                                        <input type="text" id="debit" class="form-control" placeholder="Debit">
-                                        <span class=" error text-red text-bold"></span>
-                                    </td>
-                                    <td>
-                                        <button class="btn btn-info text-right" id="add_new" type="button"><i
-                                                class="fa fa-plus"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td class="text-right"><strong>Sub-Total(BDT)</strong></td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right" id="creditTotal"></td>
-                                    <td class="text-right" id="debitTotal"></td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                                        </td>
+                                        <td>
+                                            <input type="text" id="debit" class="form-control" placeholder="Debit">
+                                            <span class=" error text-red text-bold"></span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-info text-right" id="add_new" type="button"><i
+                                                    class="fa fa-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td class="text-right"><strong>Sub-Total(BDT)</strong></td>
+                                        <td class="text-right"></td>
+                                        <td class="text-right" id="creditTotal"></td>
+                                        <td class="text-right" id="debitTotal"></td>
+                                        <td class="text-right"></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-right"><strong>Due Allocation (Dr - Cr)</strong></td>
+                                        <td class="text-right"></td>
+                                        <td class="text-right" colspan="2" id="remainingAlloc"></td>
+                                        <td class="text-right"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div id="selected-bills" class="alert alert-info mt-2" style="display:none;"></div>
 
                         <div class="col-md-12 mb-3">
                             <label for="validationCustom01">Note :</label>
@@ -184,6 +196,88 @@
             input.value = input.value.replace(/\s+/g, '');
         }
 
+        // Bills returned by checkBillByBill for the currently selected account
+        let currentInvoices = [];
+
+        // How much Cr has already been allocated to a bill inside this form
+        function allocatedForInvoice(inv) {
+            let total = 0;
+            $('#main-table tr').each(function() {
+                let rowInv = $(this).find('input[name="payment_invoice[]"]').val();
+                if (rowInv && rowInv === inv) {
+                    total += Number($(this).find('input[name="credit[]"]').val()) || 0;
+                }
+            });
+            return total;
+        }
+
+        // Total Dr added (receipt / Cash in)
+        function receiptTotal() {
+            let total = 0;
+            $('input[name="debit[]"]').each(function() {
+                total += Number($(this).val()) || 0;
+            });
+            return total;
+        }
+
+        // Total Cr added (bills)
+        function allocatedCr() {
+            let total = 0;
+            $('input[name="credit[]"]').each(function() {
+                total += Number($(this).val()) || 0;
+            });
+            return total;
+        }
+
+        // Receipt left to allocate = Dr - Cr
+        function remainingAlloc() {
+            return receiptTotal() - allocatedCr();
+        }
+
+        function refreshSelectedBills() {
+            let items = [];
+            $('#main-table tr').each(function() {
+                let inv = $(this).find('input[name="payment_invoice[]"]').val();
+                let amt = Number($(this).find('input[name="credit[]"]').val()) || 0;
+                if (inv && amt > 0) items.push(inv + ': ' + amt.toFixed(2));
+            });
+            if (!items.length) {
+                $('#selected-bills').hide().html('');
+                return;
+            }
+            $('#selected-bills').show().html('<strong>Selected bills:</strong> ' + items.join(' &nbsp;|&nbsp; ') +
+                ' &nbsp;—&nbsp; Total Cr: ' + allocatedCr().toFixed(2) + ' / Receipt (Dr): ' + receiptTotal().toFixed(2)
+            );
+        }
+
+        // Build the invoice dropdown: shows REMAINING Due, hides fully-allocated bills
+        function renderInvoiceOptions() {
+            if (!currentInvoices.length) {
+                $('#payment-options-container').html('');
+                return;
+            }
+            let visible = currentInvoices.filter(function(inv) {
+                return allocatedForInvoice(inv.invoice) < parseFloat(inv.amount);
+            });
+            if (!visible.length) {
+                $('#payment-options-container').html('<span class="text-muted">All bills have been allocated.</span>');
+                return;
+            }
+            let options = '<option value="">Select Payment Invoice</option>';
+            visible.forEach(function(invoice) {
+                let remaining = Math.round((parseFloat(invoice.amount) - allocatedForInvoice(invoice.invoice)) *
+                    100) / 100;
+                options +=
+                    `<option value="${invoice.invoice}" data-amount="${invoice.amount}">${invoice.invoice} (${remaining}) (${invoice.date})</option>`;
+            });
+            $('#payment-options-container').html(
+                `<select class="form-control select2" id="payment_invoice">${options}</select>`);
+            $('#payment_invoice').select2({
+                theme: 'bootstrap4',
+                width: '100%'
+            });
+        }
+
         $(document).on("input", 'input[name="debit[]"],input[name="credit[]"]', function() {
             totalAmount();
         })
@@ -193,63 +287,41 @@
             let debitamount = 0;
 
             $('input[name="credit[]"]').each(function() {
-                creditamount += Number($(this).val());
+                creditamount += Number($(this).val()) || 0;
             })
 
             $('input[name="debit[]"]').each(function() {
-                debitamount += Number($(this).val());
+                debitamount += Number($(this).val()) || 0;
             })
 
-            $("#creditTotal").text(creditamount);
-            $("#debitTotal").text(debitamount);
-
+            $("#creditTotal").text(creditamount.toFixed(2));
+            $("#debitTotal").text(debitamount.toFixed(2));
+            $("#remainingAlloc").text((debitamount - creditamount).toFixed(2));
+            refreshSelectedBills();
         }
 
         $(document).ready(function() {
+            totalAmount();
 
             $(document).on('click', '#getsubmit', function(e) {
                 e.preventDefault();
                 let creditamount = 0;
                 let debitamount = 0;
-                // let hasError = false;
 
                 $('input[name="credit[]"]').each(function() {
-                    creditamount += Number($(this).val());
+                    creditamount += Number($(this).val()) || 0;
                 })
 
                 $('input[name="debit[]"]').each(function() {
-                    debitamount += Number($(this).val());
+                    debitamount += Number($(this).val()) || 0;
                 })
 
-                // Cost Center mandatory check
-
-                // $('#main-table tr').each(function() {
-                //     let $costCenterType = $(this).find('select.cost_center_type');
-                //     if ($costCenterType.length) {
-                //         let type = $costCenterType.val();
-                //         if (!type) {
-                //             $(this).find('.cost-center-error').text('Cost Center is required');
-                //             hasError = true;
-                //         } else {
-                //             $(this).find('.cost-center-error').text('');
-                //             let $target = type === 'branch' ? $(this).find('.branch-section') : $(
-                //                 this).find('.project-section');
-                //             if (!$target.val()) {
-                //                 $(this).find('.cost-center-error').text(type === 'branch' ?
-                //                     'Branch is required' : 'Project is required');
-                //                 hasError = true;
-                //             }
-                //         }
-                //     }
-                // });
-
-                // if (hasError) {
-                //     alert('Please select Cost Center (Branch/Project) for all rows');
-                //     return false;
-                // }
-
-                if (creditamount != debitamount) {
-                    alert('Credit and Debit Amount Not Same');
+                if (creditamount.toFixed(2) != debitamount.toFixed(2)) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Amount Not Same',
+                        text: 'Credit and Debit Amount Not Same'
+                    });
                 } else {
                     $('#getform').submit();
                 }
@@ -268,131 +340,82 @@
                 }
             });
 
+            // Bill selected -> auto-fill Credit with the remaining Due (capped by receipt left)
+            $(document).on('change', '#payment_invoice', function() {
+                let billAmount = parseFloat($(this).find('option:selected').attr('data-amount')) || 0;
+                let inv = $(this).val();
+                if (!inv || billAmount <= 0) return;
 
-            function refreshSelect(eloop) {
-                eloop.removeClass('changeOption');
-                $('.changeOption').select2().val(null);
-                $('.changeOption').select2();
-                eloop.addClass('changeOption');
-            }
+                // A bill is always the Cr side in a Receive Voucher
+                $('select[name="type"]').val('CR').trigger('change');
 
-
-            $('#supplier_id').on('select2:closing', function() {
-
-                refreshSelect($(this));
-
-                $('.lebel_name').html("Supplier Voucher");
-                $('#purchasevoucher').removeClass('d-none');
-                let supplier = $(this).val();
-                $.ajax({
-                    "url": "{{ route('settings.credit.voucher.purchasevoucher') }}",
-                    "method": "GET",
-                    dataType: "html",
-                    "data": {
-                        "supplier_id": supplier
-                    },
-                    success: function(data) {
-                        $('.prvoucher').html(data);
-
-                    }
-                })
-
-            })
-
-            $('#employee_id').on('select2:closing', function() {
-
-                refreshSelect($(this));
-
-                $('.lebel_name').html("Employee Voucher");
-                $('#purchasevoucher').removeClass('d-none');
-                let employee_id = $(this).val();
-                $.ajax({
-                    "url": "{{ route('settings.credit.voucher.employeevoucher') }}",
-                    "method": "GET",
-                    dataType: "html",
-                    "data": {
-                        "employee_id": employee_id
-                    },
-                    success: function(data) {
-                        $('.prvoucher').html(data);
-
-                    }
-                })
-            })
-
-            $('#customer_id').on('select2:closing', function() {
-                refreshSelect($(this));
-                $('.lebel_name').html("Customer Voucher");
-                $('#purchasevoucher').removeClass('d-none');
-                let customer_id = $(this).val();
-                $.ajax({
-                    "url": "{{ route('settings.credit.voucher.customervoucher') }}",
-                    "method": "GET",
-                    dataType: "html",
-                    "data": {
-                        "customer_id": customer_id
-                    },
-                    success: function(data) {
-                        $('.prvoucher').html(data);
-
-                    }
-                })
-
-            })
-
-            $(document).on('change', '.prvoucher', function() {
-                let val = $(this).val();
-                let accountid = $('.prvoucher option:selected').attr('accountid');
-                let Accountname = $(".prvoucher option:selected").attr('accountname');
-                let amount = $(".prvoucher option:selected").attr('amount');
-                if ($("." + val).length == 0) {
-                    let html = `<tr class="${val}">
-                         <td>
-                             <span>${val} ${Accountname}</span>
-                             <input type="hidden" value="${accountid}" name="account_id[]">
-                             <input type="hidden" value="${val}" name="payment_invoice[]">
-                         </td>
-                         <td>
-                            <input class="" type="number" value="${amount}" name="credit[]">
-                         </td>
-                         <td>
-                            <input class="d-none" type="number" value="" name="debit[]">
-                         </td>
-                         <td>
-                             <a id="add_item" class="btn btn-danger" style="white-space: nowrap" href="javascript:;" title="Delete Item">
-                                 <i class="fa fa-trash"></i>
-                             </a>
-                         </td>
-                         </tr>`;
-                    $('#main-table').append(html);
+                let effectiveDue = billAmount - allocatedForInvoice(inv);
+                if (effectiveDue <= 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Already Allocated',
+                        text: 'All invoice has already been allocated.'
+                    });
+                    $(this).val('');
+                    $('#credit').val('');
+                    return;
                 }
-
-            })
-
-            $(document).on('change', '.slvoucher', function() {
-                let val = $(this).val();
-                let amount = $(".slvoucher option:selected").attr('amount');
-                if ($("." + val).length == 0) {
-                    let html = `<tr class="${val}">
-                         <td>
-                             <span>${val} Account Payable</span>
-                             <input type="hidden" value="14" name="account_id[]">
-                             <input type="hidden" value="${val}" name="payment_invoice[]">
-                         </td>
-                         <td>
-                            <input type="number" value="${amount}" name="amount[]">
-                         </td>
-                         <td>
-                             <a id="add_item" class="btn btn-danger" style="white-space: nowrap" href="javascript:;" title="Delete Item">
-                                 <i class="fa fa-trash"></i>
-                             </a>
-                         </td>
-                        </tr>`;
-                    $('#main-table').append(html);
+                let fill = effectiveDue;
+                if (receiptTotal() > 0) {
+                    let remaining = remainingAlloc();
+                    if (remaining <= 0) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Fully Allocated',
+                            text: 'Full receipt amount has already been allocated.'
+                        });
+                        $(this).val('');
+                        $('#credit').val('');
+                        return;
+                    }
+                    fill = Math.min(effectiveDue, remaining);
+                    if (fill < effectiveDue) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Partial Receipt',
+                            text: 'Bill due is ' + effectiveDue.toFixed(2) + ' but only ' +
+                                remaining.toFixed(2) + ' receipt is left. ' + fill.toFixed(2) +
+                                ' will be applied to this invoice.'
+                        });
+                    }
                 }
+                $('#credit').val(fill.toFixed(2));
+            });
 
-            })
+            // Account selected -> fetch its bills
+            $('#account_id').change(function() {
+                var accountId = $(this).val(); // Get the selected account ID
+                $('#payment-options-container').empty();
+                currentInvoices = [];
+                $('#credit').val('');
+                $('#debit').val();
 
+                if (accountId) {
+                    $.ajax({
+                        url: '{{ route('settings.dabit.voucher.checkBillByBill') }}', // DV route - generic, works for CV too
+                        type: 'GET',
+                        data: {
+                            account_id: accountId
+                        },
+                        success: function(response) {
+                            if (response.bill_by_bill) {
+                                currentInvoices = response.payment_invoices || [];
+                                renderInvoiceOptions();
+                            } else {
+                                $('#payment-options-container').html("");
+                            }
+                        },
+                        error: function(xhr) {
+                            console.error('Failed to check bill-by-bill flag:', xhr);
+                        }
+                    });
+                }
+            });
         });
 
 
@@ -416,24 +439,67 @@
                 $('#debit').closest('td').find('.error').text('');
             }
 
+            // Capping: a bill (Cr) cannot exceed the receipt left (Dr - Cr);
+            // a receipt (Dr) cannot exceed the bills allocated (Cr - Dr)
+            let isCrLine = Number(credit) > 0;
+            let isDrLine = Number(debit) > 0;
+            if (isCrLine && receiptTotal() > 0) {
+                let remaining = remainingAlloc();
+                if (remaining <= 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Fully Allocated',
+                        text: 'The full receipt amount has already been allocated.'
+                    });
+                    return false;
+                }
+                if (Number(credit) > remaining) {
+                    credit = remaining.toFixed(2);
+                    $('#credit').val(credit);
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Partial Receipt',
+                        text: 'Partial receipt will be applied to this invoice: ' + credit +
+                            ' — this is the remaining amount.'
+                    });
+                }
+            }
+            if (isDrLine && allocatedCr() > 0) {
+                let remainingDr = allocatedCr() - receiptTotal();
+                if (remainingDr <= 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Fully Allocated',
+                        text: 'The full credit amount has already been allocated.'
+                    });
+                    return false;
+                }
+                if (Number(debit) > remainingDr) {
+                    debit = remainingDr.toFixed(2);
+                    $('#debit').val(debit);
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Amount Adjusted',
+                        text: 'Debit amount has been adjusted to match the Credit: ' + debit +
+                            ' — this is the remaining amount.'
+                    });
+                }
+            }
+
             let html = `<tr>
 
    <td>
 
-    <div class="d-flex align-items-start gap-1 flex-wrap">
-  <div class="mr-3">
-    <span>${$('#account_id option:selected').text()}</span>
-    <input type="hidden" value="${account_id}" name="account_id[]">
-  </div>
+    <div class="acct-cell">
+  <span class="acct-name">${$('#account_id option:selected').text()}</span>
+  <input type="hidden" value="${account_id}" name="account_id[]">
 
-  <div class="mr-3">
-    <select name="cost_center_type[]" class="form-control form-control-sm cost_center_type">
-      <option value="">Select</option>
-      <option value="branch">Branch</option>
-      <option value="project">Project</option>
-    </select>
-<span class="error text-red text-bold cost-center-error"></span>
-  </div>
+  <select name="cost_center_type[]" class="form-control form-control-sm cost_center_type" style="width: auto; min-width: 110px;">
+    <option value="">Select</option>
+    <option value="branch">Branch</option>
+    <option value="project">Project</option>
+  </select>
+  <span class="error text-red text-bold cost-center-error"></span>
 
   <div class="d-none">
     <select name="branch_id[]" class="form-control select2 form-control-sm branch-section " style="min-width: 150px;">
@@ -466,7 +532,7 @@
    </td>
 
    <td>
-       <a id="add_item" class="btn btn-danger" style="white-space: nowrap" href="javascript:;" title="Delete Item">
+       <a class="btn btn-danger remove_item" style="white-space: nowrap" href="javascript:;" title="Delete Item">
            <i class="fa fa-trash"></i>
        </a>
    </td>
@@ -476,18 +542,40 @@
                 theme: 'bootstrap4', // Optional, depends on your theme
                 width: '100%'
             });
-            $('#account_id').select2().val(null);
             $('#credit').val('');
             $('#debit').val('');
-            $('#showamount').html('');
-            $('#payment-options-container').html("");
             totalAmount();
+            if (Number(credit) > 0) {
+                // Bill (Cr) added: keep the account so another bill of the same customer can be added
+                renderInvoiceOptions();
+            } else {
+                // Receipt (Dr) added: reset the account for the next one
+                $('#account_id').select2().val(null);
+                $('#payment-options-container').html('');
+                currentInvoices = [];
+            }
         })
 
-        $(document).on('click', '#add_item', function() {
-            if (confirm('Are You Sure')) {
-                $(this).closest('tr').remove();
-            }
+        $(document).on('click', '.remove_item', function() {
+            let row = $(this).closest('tr');
+            Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete it!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    row.remove();
+                    totalAmount();
+                    renderInvoiceOptions();
+                    if (!currentInvoices.length && $('#account_id').val()) {
+                        $('#account_id').trigger('change');
+                    }
+                }
+            });
         })
 
 
@@ -503,138 +591,6 @@
                 row.find('.branch-section').closest("div").addClass('d-none').prop('disabled', true);
             } else {
                 row.find('.branch-section, .project-section').addClass('d-none').prop('disabled', true);
-            }
-        });
-
-
-
-
-        function getSubCat(catId) {
-            $.ajax({
-                url: "/admin/getSubCategory/", // path to function
-                method: "GET",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    catId: catId
-                },
-                success: function(val) {
-                    $("#showsubhead").html(val);
-                },
-                error: function() {
-                    alert('Error while request..');
-                }
-            });
-        }
-
-        function getAccountBalance(account_id) {
-            $.ajax({
-                url: "/admin/getAccountBalance/", // path to function
-                method: "GET",
-                data: {
-                    "_token": "{{ csrf_token() }}",
-                    account_id: account_id
-                },
-                success: function(val) {
-                    let totalamount = 0;
-                    $.each($("input[name='amount[]']"), function() {
-                        amount = Number($(this).val());
-                        totalamount += amount;
-                    });
-                    alert(totalamount);
-                    let newamount = val - totalamount
-                    $("#showamount").html('<span>Cureent Balance : ' + newamount + '</span>');
-                    $("#showamount").attr('data-id', newamount);
-                    $("#currentBalance").val(newamount);
-
-                },
-                error: function() {
-                    // alert('Error while request..');
-                    alertMessage.error('Error while request..');
-
-                }
-            });
-        }
-
-        function cehckBalance(amount) {
-
-            var reminingAmount = $("#showamount").attr('data-id');
-
-            if (reminingAmount == undefined) {
-                $("#amount").val('');
-                // alert('Please select Account Name*')
-                alertMessage.error('Please select Account Name*');
-
-            }
-
-            if (reminingAmount < parseFloat(amount)) {
-                // lert('Opps !! Your desired amount of money is not in the Account...');
-                alertMessage.error('Your desired amount of money is not in the Account...');
-
-                $("#amount").val('');
-            }
-        }
-
-        $(document).ready(function() {
-            $('#account_id').change(function() {
-                var accountId = $(this).val(); // Get the selected account ID
-                $('#payment-options-container').empty();
-
-
-                if (accountId) {
-                    $.ajax({
-                        url: '{{ route('settings.dabit.voucher.checkBillByBill') }}', // Route to check bill-by-bill flag
-                        type: 'GET',
-                        data: {
-                            account_id: accountId
-                        },
-                        success: function(response) {
-
-                            if (response.bill_by_bill) {
-
-                                // Show payment options
-                                let options = `<option value="">Select Invoice</option>`;
-                                options += response.payment_invoices.map(invoice =>
-                                    `<option value="${invoice.invoice}">${invoice.invoice} (${invoice.amount}) ${invoice.date}</option>`
-                                ).join('');
-                                $('#payment-options-container').html(`
-                                        <select class="form-control select2" id="payment_invoice">
-                                            ${options}
-                                        </select>
-                                    `);
-                                $('#payment_invoice').select2({
-                                    theme: 'bootstrap4',
-                                    width: '100%'
-                                });
-                            } else {
-                                $('#payment-options-container').html("")
-                            }
-                        },
-                        error: function(xhr) {
-                            console.error('Failed to check bill-by-bill flag:', xhr);
-                        }
-                    });
-                }
-            });
-        });
-    </script>
-
-    <script>
-        $(document).on('change', "#cost_center", function() {
-            var value = this.value;
-
-            // Hide both the project and branch divs initially
-            $('#project_div').hide();
-            $('#branch_div').hide();
-
-            // Reset selected options for both project and branch
-            $('#project_id').val('0').trigger('change'); // trigger change event if using select2
-            $('#branch_id').val('0').trigger('change'); // trigger change event if using select2
-
-            // Show the relevant div based on the selected value
-            if (value === 'project') {
-                $('#project_div').show();
-            } else if (value === 'branch') {
-                $('#branch_div').show();
             }
         });
     </script>

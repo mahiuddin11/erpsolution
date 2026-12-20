@@ -4,10 +4,10 @@
     {{ $pgTitle ?? 'Financial' }} - Admin Panel
 @endsection
 
+@section('styles')
 <!-- Common Dashboard CSS (shared by all department dashboards) -->
 <link rel="stylesheet"
     href="{{ asset('css/dashboard-style.css') }}?v={{ filemtime(public_path('css/dashboard-style.css')) }}">
-@section('styles')
     <style>
         .bc-stat-card {
             cursor: default;
@@ -250,31 +250,39 @@
                         <div class="panel-header fin-panel-header">
                             <span class="fin-panel-title">Expense Breakdown</span>
                         </div>
-                        <div class="panel-body d-flex flex-column align-items-center" style="padding:20px 22px">
-                            <div class="concentric-wrap">
-                                <div id="concentricChart"></div>
+                        <div class="panel-body d-flex flex-column align-items-center justify-content-center" style="padding:20px 22px">
+                            <div id="expenseChartBody" class="w-100 d-flex flex-column align-items-center">
+                                <div class="concentric-wrap">
+                                    <div id="concentricChart"></div>
+                                </div>
+                                <div class="concentric-total">
+                                    <div class="fin-donut-center-label">Total Expenses</div>
+                                    <div class="fin-donut-center-value" id="donutCenterValue">৳0</div>
+                                </div>
+                                <div class="fin-legend-grid" id="expenseInnerLegend" style="display:none"></div>
                             </div>
-                            <div class="concentric-total">
-                                <div class="fin-donut-center-label">Total Expenses</div>
-                                <div class="fin-donut-center-value" id="donutCenterValue">৳0</div>
+                            <div id="expenseEmptyState" class="empty-state w-100" style="display:none">
+                                <i class="fas fa-chart-pie"></i>
+                                <p>No expense data found</p>
                             </div>
-                            <div class="fin-legend-grid" id="expenseInnerLegend" style="display:none"></div>
                         </div>
                     </div>
                 </div>
             </div>
 
             {{-- ============ Revenue Comparison ============ --}}
-            <div class="col-12">
-                <div class="panel fin-panel">
-                    <div class="panel-header fin-panel-header">
-                        <span class="fin-panel-title">Revenue Comparison</span>
-                        <div class="fin-cf-legend" id="revLegend"></div>
-                    </div>
-                    <div class="panel-body">
-                        <div class="rev-chart-wrap" id="revChartWrap">
-                            <div class="rev-y-axis" id="revYAxis"></div>
-                            <div class="rev-bars-area" id="revBarsArea"></div>
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="panel fin-panel">
+                        <div class="panel-header fin-panel-header">
+                            <span class="fin-panel-title">Revenue Comparison</span>
+                            <div class="fin-cf-legend" id="revLegend"></div>
+                        </div>
+                        <div class="panel-body">
+                            <div class="rev-chart-wrap" id="revChartWrap">
+                                <div class="rev-y-axis" id="revYAxis"></div>
+                                <div class="rev-bars-area" id="revBarsArea"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -402,22 +410,26 @@
             <div class="panel fin-panel ">
                 <div class="panel-header fin-panel-header">
                     <span class="fin-panel-title">All Transactions</span>
+                    <span class="fin-summary-pill" id="txnCountBadge">0 Entries</span>
                 </div>
                 <div class="panel-body">
-                    <div class="txn-filter-bar">
+                    <div class="fin-filter-row">
                         <input type="text" class="form-control form-control-sm" id="txnSearch"
                             placeholder="Search by voucher, remark...">
-                        <select class="form-control form-control-sm" id="txnTypeFilter" style="max-width:160px">
+                        <select class="form-control form-control-sm fin-filter-select" id="txnTypeFilter">
                             <option value="">All Types</option>
                             <option value="income">Income</option>
                             <option value="expense">Expense</option>
                         </select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="txnResetBtn">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
                     </div>
                     <div class="txn-table-header">
                         <span></span>
                         <span>Description</span>
-                        <span>Voucher</span>
-                        <span>Amount</span>
+                        <span>Branch</span>
+                        <span style="text-align:right">Amount</span>
                         <span style="text-align:right">Date</span>
                     </div>
                     <div id="txnList"></div>
@@ -461,7 +473,7 @@
                         <div class="dropdown">
                             <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
                                 id="btnKpiExcelDropdown" data-toggle="dropdown">
-                                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                                <i class="fas fa-file-excel"></i> Export Excel
                             </button>
                             <div class="dropdown-menu dropdown-menu-right" id="kpiExcelMenu">
                                 <a class="dropdown-item" href="#" data-scope="current">Current Page</a>
@@ -471,7 +483,7 @@
                         <div class="dropdown">
                             <button class="btn btn-sm btn-success dropdown-toggle" type="button"
                                 id="btnKpiPrintDropdown" data-toggle="dropdown">
-                                <i class="bi bi-printer"></i> Print
+                                <i class="fas fa-print"></i> Print
                             </button>
                             <div class="dropdown-menu dropdown-menu-right" id="kpiPrintMenu">
                                 <a class="dropdown-item" href="#" data-scope="current">Current Page</a>
@@ -500,7 +512,7 @@
                     <div class="d-flex" style="gap:8px">
                         <div class="dropdown">
                             <button class="btn btn-sm btn-success dropdown-toggle" type="button" data-toggle="dropdown">
-                                <i class="bi bi-printer"></i> Print
+                                <i class="fas fa-print"></i> Print
                             </button>
                             <div class="dropdown-menu dropdown-menu-right" id="agingPrintMenu">
                                 <a class="dropdown-item" href="#" data-bucket="all">All Buckets</a>
@@ -513,7 +525,7 @@
                             </div>
                         </div>
                         <button class="btn btn-sm btn-outline-secondary" type="button" id="agingExcelBtn">
-                            <i class="bi bi-file-earmark-excel"></i> Excel
+                            <i class="fas fa-file-excel"></i> Excel
                         </button>
                     </div>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
@@ -876,8 +888,8 @@
 
         .rev-bar-track {
             position: relative;
-            width: 62%;
-            max-width: 42px;
+            width: 48%;
+            max-width: 34px;
             height: 100%;
             display: flex;
             flex-direction: column;
@@ -888,7 +900,7 @@
             width: 100%;
             height: 88%;
             background: var(--gray-100, #f1f3f5);
-            border-radius: 8px 8px 0 0;
+            border-radius: 6px 6px 0 0;
             border-top: 2px dashed var(--gray-300, #d1d5db);
             transition: opacity .2s ease;
         }
@@ -901,12 +913,13 @@
             display: none;
             flex-direction: column;
             justify-content: flex-end;
+            border-radius: 6px 6px 0 0;
+            overflow: hidden;
         }
 
         .rev-bar-seg-current {
             width: 100%;
             background: var(--fin-green-dark, #059669);
-            border-radius: 8px 8px 0 0;
             transition: height .25s ease;
         }
 
@@ -1027,8 +1040,221 @@
             display: none;
         }
 
+        .fin-bar-col.is-past:hover .rev-tooltip,
         .rev-bar-col.is-past:hover .rev-tooltip {
             display: block;
+        }
+
+        /* ---- Responsive & Mobile Cards Enhancement ---- */
+        .fin-wrap {
+            overflow-x: hidden;
+        }
+
+        .fin-summary-pill {
+            font-size: 11px;
+            font-weight: 600;
+            background: #f1f5f9;
+            color: #334155;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .fin-legend-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .fin-legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 5px 10px;
+            color: #334155;
+        }
+
+        .fin-legend-pct {
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            margin-right: 6px;
+        }
+
+        .fin-filter-row {
+            display: grid;
+            grid-template-columns: 1fr 160px auto;
+            gap: 8px;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+
+        .bc-filter-grid {
+            display: grid;
+            grid-template-columns: 1fr 140px 140px;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .aging-table {
+            min-width: 640px;
+        }
+
+        .bc-table {
+            min-width: 620px;
+        }
+
+        .bc-mobile-cards,
+        .aging-mobile-cards {
+            display: none;
+        }
+
+        .fin-mobile-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .fin-mobile-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .fin-mobile-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-word;
+        }
+
+        .fin-mobile-card-sub {
+            font-size: 11.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .fin-mobile-buckets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .fin-mobile-bucket {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 5px 7px;
+        }
+
+        .fin-mobile-bucket-lbl {
+            font-size: 10px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .fin-mobile-bucket-val {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .fin-mobile-total-card {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+        }
+
+        @media (max-width: 768px) {
+            .bc-table-desktop,
+            .aging-table-desktop {
+                display: none;
+            }
+
+            .bc-mobile-cards,
+            .aging-mobile-cards {
+                display: block;
+            }
+
+            .fin-tabs {
+                flex-wrap: wrap;
+                max-width: 100%;
+                border-radius: 14px;
+            }
+
+            .fin-tab,
+            .fin-range-btn {
+                padding: 5px 11px;
+                font-size: .76rem;
+            }
+
+            .aging-search-input {
+                max-width: 100%;
+                width: 100%;
+            }
+
+            .bc-filter-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .bc-filter-grid .bc-filter-search {
+                grid-column: 1 / -1;
+            }
+
+            .fin-filter-row {
+                grid-template-columns: 1fr auto;
+            }
+
+            .fin-filter-row input {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .rev-chart-wrap {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .rev-y-axis {
+                min-width: 36px;
+                padding-right: 6px;
+                font-size: 9.5px;
+            }
+
+            .rev-bars-area {
+                min-width: 0;
+                gap: 2px;
+            }
+
+            .rev-bar-track {
+                width: 80%;
+            }
+
+            .rev-bar-month {
+                font-size: 9px;
+            }
+
+            #kpiDetailModal .modal-header {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            #kpiDetailModal .modal-title {
+                width: 100%;
+            }
         }
     </style>
 
@@ -1100,6 +1326,14 @@
         });
 
         /* ---------------- KPI Cards ---------------- */
+        function escHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
         function kpiCard({
             label,
             value,
@@ -1110,17 +1344,17 @@
             iconColor,
             type
         }) {
-            const trendIcon = trendDir === 'up' ? 'bi-graph-up-arrow' : trendDir === 'down' ? 'bi-graph-down-arrow' :
-                'bi-exclamation-circle';
+            const trendIcon = trendDir === 'up' ? 'fa-arrow-up' : trendDir === 'down' ? 'fa-arrow-down' :
+                'fa-exclamation-circle';
             return `
   <div class="col-6 col-lg-3">
     <div class="fin-kpi-card kpi-clickable" data-kpi-type="${type}">
       <div class="fin-kpi-top">
         <div class="fin-kpi-label">${label}</div>
-        <div class="fin-kpi-icon" style="background:${iconBg};color:${iconColor}"><i class="bi ${icon}"></i></div>
+        <div class="fin-kpi-icon" style="background:${iconBg};color:${iconColor}"><i class="fas ${icon}"></i></div>
       </div>
       <div class="fin-kpi-value">${value}</div>
-      <div class="fin-kpi-trend ${trendDir}"><i class="bi ${trendIcon}"></i> ${trend}</div>
+      <div class="fin-kpi-trend ${trendDir}"><i class="fas ${trendIcon}"></i> ${trend}</div>
     </div>
   </div>`;
         }
@@ -1133,7 +1367,7 @@
                     value: '৳' + Number(kpi.total_income).toLocaleString(),
                     trend: (kpi.income_change >= 0 ? '+' : '') + kpi.income_change + '%',
                     trendDir: kpi.income_change >= 0 ? 'up' : 'down',
-                    icon: 'bi-currency-dollar',
+                    icon: 'fa-dollar-sign',
                     iconBg: '#eff6ff',
                     iconColor: '#2563eb',
                     type: 'total_income'
@@ -1143,7 +1377,7 @@
                     value: '৳' + Number(kpi.total_expenses).toLocaleString(),
                     trend: (kpi.expenses_change >= 0 ? '+' : '') + kpi.expenses_change + '%',
                     trendDir: kpi.expenses_change >= 0 ? 'down' : 'up',
-                    icon: 'bi-graph-up-arrow',
+                    icon: 'fa-chart-line',
                     iconBg: '#f3e8ff',
                     iconColor: '#9333ea',
                     type: 'total_expenses'
@@ -1153,7 +1387,7 @@
                     value: '৳' + Number(kpi.net_profit).toLocaleString(),
                     trend: (kpi.net_profit_change >= 0 ? '+' : '') + kpi.net_profit_change + '%',
                     trendDir: kpi.net_profit_change >= 0 ? 'up' : 'down',
-                    icon: 'bi-piggy-bank',
+                    icon: 'fa-piggy-bank',
                     iconBg: '#f0fdf4',
                     iconColor: '#16a34a',
                     type: 'net_profit'
@@ -1163,7 +1397,7 @@
                     value: '৳' + Number(kpi.pending_payments).toLocaleString(),
                     trend: kpi.overdue_count + ' Overdue',
                     trendDir: 'neutral',
-                    icon: 'bi-hourglass-split',
+                    icon: 'fa-hourglass-half',
                     iconBg: '#fef2f2',
                     iconColor: '#dc2626',
                     type: 'pending_payments'
@@ -1178,7 +1412,7 @@
                 .then(renderKpis)
                 .catch(() => {
                     document.getElementById('finKpis').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
                 });
         }
         loadKpis();
@@ -1228,7 +1462,7 @@
                 })
                 .catch(() => {
                     document.getElementById('kpiDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                     document.getElementById('kpiDetailModalFooter').style.display = 'none';
                 });
         }
@@ -1236,25 +1470,27 @@
         function renderKpiDetailTable(rows, total) {
             const body = document.getElementById('kpiDetailModalBody');
             if (!rows.length) {
-                body.innerHTML = `<div class="empty-state"><i class="bi bi-inbox"></i><p>No records found</p></div>`;
+                body.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No records found</p></div>`;
                 return;
             }
             body.innerHTML = `
                 <div class="text-muted small mb-2">${total.toLocaleString()} total record${total > 1 ? 's' : ''}</div>
-                <table class="table table-sm kpi-detail-table">
-                    <thead>
-                        <tr><th>Voucher</th><th>Description</th><th class="text-right">Date</th><th class="text-right">Amount</th></tr>
-                    </thead>
-                    <tbody>
-                        ${rows.map(r => `
-                                                                                            <tr>
-                                                                                                <td>${r.voucher ?? '-'}</td>
-                                                                                                <td>${r.title}</td>
-                                                                                                <td class="text-right">${r.date}</td>
-                                                                                                <td class="text-right">৳${Number(r.amount).toLocaleString()}</td>
-                                                                                            </tr>`).join('')}
-                    </tbody>
-                </table>`;
+                <div class="table-responsive">
+                    <table class="table table-sm kpi-detail-table">
+                        <thead>
+                            <tr><th>Voucher</th><th>Description</th><th class="text-right">Date</th><th class="text-right">Amount</th></tr>
+                        </thead>
+                        <tbody>
+                            ${rows.map(r => `
+                                <tr>
+                                    <td>${escHtml(r.voucher ?? '-')}</td>
+                                    <td>${escHtml(r.title)}</td>
+                                    <td class="text-right">${escHtml(r.date)}</td>
+                                    <td class="text-right">৳${Number(r.amount).toLocaleString()}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
         }
 
         function renderKpiPagination() {
@@ -1265,11 +1501,11 @@
             }
             box.innerHTML = `
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="kpiPrevPage" ${kpiModalState.page <= 1 ? 'disabled' : ''}>
-                    <i class="bi bi-chevron-left"></i>
+                    <i class="fas fa-chevron-left"></i>
                 </button>
                 <span class="mx-2">Page ${kpiModalState.page} / ${kpiModalState.lastPage}</span>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="kpiNextPage" ${kpiModalState.page >= kpiModalState.lastPage ? 'disabled' : ''}>
-                    <i class="bi bi-chevron-right"></i>
+                    <i class="fas fa-chevron-right"></i>
                 </button>`;
             document.getElementById('kpiPrevPage')?.addEventListener('click', () => {
                 if (kpiModalState.page > 1) loadKpiDetails(kpiModalState.page - 1);
@@ -1558,12 +1794,16 @@
         </svg>`;
 
             const legendBox = document.getElementById('expenseInnerLegend');
-            if (sideLabels.length) {
-                legendBox.innerHTML = sideLabels.map(d => `
-            <div class="fin-legend-item">
-                <span class="fin-legend-pct" style="background:${d.color}">${d.pct}%</span>
-                ${d.label} : ৳${(d.amount / 1000).toFixed(1)}k
-            </div>`).join('');
+            if (data.length) {
+                legendBox.innerHTML = data.map(d => {
+                    const pct = total > 0 ? Math.round((d.amount / total) * 100) : 0;
+                    const color = d.color || expenseColorScale(maxPct > 0 ? (pct / maxPct) * 100 : 0);
+                    return `
+                    <div class="fin-legend-item">
+                        <span><span class="fin-legend-pct" style="background:${color}">${pct}%</span>${escHtml(d.label)}</span>
+                        <strong>৳${Number(d.amount).toLocaleString()}</strong>
+                    </div>`;
+                }).join('');
                 legendBox.style.display = 'grid';
             } else {
                 legendBox.innerHTML = '';
@@ -1572,19 +1812,29 @@
         }
 
         function loadExpenseBreakdown() {
+            const chartBody = document.getElementById('expenseChartBody');
+            const emptyBox = document.getElementById('expenseEmptyState');
+
             fetch(`${API_BASE}/expense-breakdown?range=${finRange}`)
                 .then(r => r.json())
                 .then(data => {
-                    if (!data.length) {
-                        document.getElementById('concentricChart').closest('.panel-body').innerHTML =
-                            `<div class="empty-state"><i class="bi bi-pie-chart"></i><p>No expense data found</p></div>`;
+                    if (!Array.isArray(data) || !data.length) {
+                        chartBody.classList.remove('d-flex');
+                        chartBody.classList.add('d-none');
+                        emptyBox.innerHTML = `<i class="fas fa-chart-pie"></i><p>No expense data found</p>`;
+                        emptyBox.style.display = 'block';
                         return;
                     }
+                    emptyBox.style.display = 'none';
+                    chartBody.classList.remove('d-none');
+                    chartBody.classList.add('d-flex');
                     renderExpenseConcentric(data);
                 })
                 .catch(() => {
-                    document.getElementById('concentricChart').closest('.panel-body').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load expense data</p></div>`;
+                    chartBody.classList.remove('d-flex');
+                    chartBody.classList.add('d-none');
+                    emptyBox.innerHTML = `<i class="fas fa-exclamation-triangle"></i><p>Failed to load expense data</p>`;
+                    emptyBox.style.display = 'block';
                 });
         }
 
@@ -1598,40 +1848,40 @@
         }
 
         function renderRevenueChart(data) {
-            const thisYearVals = data.this_year.map(Number);
-            const lastYearVals = data.last_year.map(Number);
-            const maxVal = Math.max(...thisYearVals, ...lastYearVals, 1);
-            const currentMonthIdx = new Date().getMonth();
+            const thisYearVals = (data.this_year || []).map(v => Math.max(0, Number(v || 0)));
+            const lastYearVals = (data.last_year || []).map(v => Math.max(0, Number(v || 0)));
+            const combinedVals = data.labels.map((_, i) => (thisYearVals[i] || 0) + (lastYearVals[i] || 0));
+            const maxVal = Math.max(...combinedVals, 1);
+            const curYear = new Date().getFullYear();
+            const lastYear = curYear - 1;
             const steps = 4;
             const yAxisHtml = Array.from({
                 length: steps + 1
             }, (_, i) => {
                 const val = Math.round((maxVal / steps) * (steps - i));
-                return `<div>৳${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}</div>`;
+                return `<div>৳${val >= 1000 ? Math.round(val / 1000) + 'k' : val}</div>`;
             }).join('');
             document.getElementById('revYAxis').innerHTML = yAxisHtml;
 
             const barsHtml = data.labels.map((month, i) => {
-                const curVal = thisYearVals[i];
-                const lastVal = lastYearVals[i];
-                const curPct = maxVal > 0 ? (curVal / maxVal) * 100 : 0;
-                const lastPct = maxVal > 0 ? (lastVal / maxVal) * 100 : 0;
-                const totalPct = Math.max(curPct, lastPct);
-                const curSegHeight = totalPct > 0 ? (curPct / totalPct) * 100 : 0;
-                const lastSegHeight = totalPct > 0 ? (lastPct / totalPct) * 100 : 0;
-                const isPast = i <= currentMonthIdx;
+                const curVal = thisYearVals[i] || 0;
+                const lastVal = lastYearVals[i] || 0;
+                const monthSum = curVal + lastVal;
+                const totalPct = maxVal > 0 ? (monthSum / maxVal) * 100 : 0;
+                const curSegHeight = monthSum > 0 ? (curVal / monthSum) * 100 : 0;
+                const lastSegHeight = monthSum > 0 ? (lastVal / monthSum) * 100 : 0;
 
                 return `
-                          <div class="rev-bar-col ${isPast ? 'is-past' : ''}" data-idx="${i}">
+                          <div class="rev-bar-col is-past" data-idx="${i}">
                               <div class="rev-tooltip">
                                   <div class="rev-tooltip-title">${month}</div>
                                   <div class="rev-tooltip-row">
                                       <span class="rev-tooltip-dot" style="background:#059669"></span>
-                                      This Year : <b>৳${curVal.toLocaleString()}</b>
+                                      ${curYear} : <b>৳${curVal.toLocaleString()}</b>
                                   </div>
                                   <div class="rev-tooltip-row">
                                       <span class="rev-tooltip-dot" style="background:#a7d9c5"></span>
-                                      Last Year : <b>৳${lastVal.toLocaleString()}</b>
+                                      ${lastYear} : <b>৳${lastVal.toLocaleString()}</b>
                                   </div>
                               </div>
                               <div class="rev-bar-track">
@@ -1672,13 +1922,12 @@
             apBarInst = null,
             apDonutInst = null;
 
-        // FIX: ৫টা card সমান width-এর জন্য col-lg (auto)
-        function agingKpiCard(label, value, icon, iconBg, iconColor) {
+        function agingKpiCard(label, value, icon, iconBg, iconColor, colClass = 'col-6 col-lg') {
             return `
-        <div class="col-6 col-lg">
+        <div class="${colClass}">
             <div class="fin-kpi-card aging-kpi-card" style="cursor:default">
                 <div class="aging-kpi-icon-wrap" style="background:${iconBg};color:${iconColor}">
-                    <i class="bi ${icon}"></i>
+                    <i class="fas ${icon}"></i>
                 </div>
                 <div class="fin-kpi-label mt-2">${label}</div>
                 <div class="fin-kpi-value" style="font-size:20px;white-space:normal;word-break:break-word">৳${Number(value).toLocaleString()}</div>
@@ -1689,12 +1938,12 @@
         // FIX: ৫ম card — advance amount (negative আর "Unpaid"-এ মিশবে না)
         function renderAgingKpis(kpiContainerId, kpis, prefix) {
             document.getElementById(kpiContainerId).innerHTML = [
-                agingKpiCard(`Unpaid ${prefix} Amount`, kpis.unpaid_amount, 'bi-receipt', '#eff6ff', '#2563eb'),
-                agingKpiCard('Overdue Amount', kpis.overdue_amount, 'bi-clock-history', '#fef2f2', '#dc2626'),
-                agingKpiCard('Overdue 30+ Days', kpis.overdue_30_plus, 'bi-calendar-x', '#fff7ed', '#ea580c'),
-                agingKpiCard('Overdue 90+ Days', kpis.overdue_90_plus, 'bi-exclamation-octagon', '#fdf2f8', '#be185d'),
-                agingKpiCard(kpis.advance_label || 'Advances', kpis.advance_amount || 0, 'bi-wallet2', '#f0fdf4',
-                    '#16a34a'),
+                agingKpiCard(`Unpaid ${prefix} Amount`, kpis.unpaid_amount, 'fa-receipt', '#eff6ff', '#2563eb'),
+                agingKpiCard('Overdue Amount', kpis.overdue_amount, 'fa-clock', '#fef2f2', '#dc2626'),
+                agingKpiCard('Overdue 30+ Days', kpis.overdue_30_plus, 'fa-calendar-times', '#fff7ed', '#ea580c'),
+                agingKpiCard('Overdue 90+ Days', kpis.overdue_90_plus, 'fa-exclamation-circle', '#fdf2f8', '#be185d'),
+                agingKpiCard(kpis.advance_label || 'Advances', kpis.advance_amount || 0, 'fa-wallet', '#f0fdf4',
+                    '#16a34a', 'col-12 col-sm-6 col-lg'),
             ].join('') + `<div class="col-12"><div class="aging-caption">in home currency</div></div>`;
         }
 
@@ -1824,9 +2073,8 @@
             const tableHtml = (title, rows) => {
                 if (!rows.length) return '';
                 const grand = calcGrand(rows);
-                return `
-                <div style="font-size:.95rem;margin:12px 0 6px;font-weight:700">${title}</div>
-                <div class="table-responsive" style="max-height:420px;overflow-y:auto">
+                const desktopHtml = `
+                <div class="aging-table-desktop table-responsive" style="max-height:420px;overflow:auto">
                     <table class="table table-sm kpi-detail-table aging-table">
                         <thead>
                             <tr>
@@ -1841,15 +2089,15 @@
                         </thead>
                         <tbody>
                             ${rows.map(r => `
-                                                                                                <tr>
-                                                                                                    <td><a href="javascript:void(0)" class="aging-acc-link" data-child="${r.id}" data-isar="${type === 'receivable' ? 1 : 0}">${r.name}</a></td>
-                                                                                                    <td class="text-right">${Number(r.current).toLocaleString()}</td>
-                                                                                                    <td class="text-right">${Number(r.d1_30).toLocaleString()}</td>
-                                                                                                    <td class="text-right">${Number(r.d31_60).toLocaleString()}</td>
-                                                                                                    <td class="text-right">${Number(r.d61_90).toLocaleString()}</td>
-                                                                                                    <td class="text-right">${Number(r.d91_plus).toLocaleString()}</td>
-                                                                                                    <td class="text-right" style="font-weight:700">${Number(r.total).toLocaleString()}</td>
-                                                                                                </tr>`).join('')}
+                                <tr>
+                                    <td><a href="javascript:void(0)" class="aging-acc-link" data-child="${r.id}" data-isar="${type === 'receivable' ? 1 : 0}">${escHtml(r.name)}</a></td>
+                                    <td class="text-right">${Number(r.current).toLocaleString()}</td>
+                                    <td class="text-right">${Number(r.d1_30).toLocaleString()}</td>
+                                    <td class="text-right">${Number(r.d31_60).toLocaleString()}</td>
+                                    <td class="text-right">${Number(r.d61_90).toLocaleString()}</td>
+                                    <td class="text-right">${Number(r.d91_plus).toLocaleString()}</td>
+                                    <td class="text-right" style="font-weight:700">${Number(r.total).toLocaleString()}</td>
+                                </tr>`).join('')}
                         </tbody>
                         <tfoot>
                             <tr style="font-weight:700;background:#f9fafb">
@@ -1863,13 +2111,55 @@
                             </tr>
                         </tfoot>
                     </table>
-                </div>
+                </div>`;
+
+                const mobileHtml = `
+                <div class="aging-mobile-cards">
+                    ${rows.map(r => `
+                        <div class="fin-mobile-card">
+                            <div class="fin-mobile-card-head">
+                                <div>
+                                    <a href="javascript:void(0)" class="aging-acc-link fin-mobile-card-title" data-child="${r.id}" data-isar="${type === 'receivable' ? 1 : 0}">${escHtml(r.name)}</a>
+                                    <div class="fin-mobile-card-sub">${firstCol}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="fin-mobile-bucket-lbl">Amount Due</div>
+                                    <div class="fin-mobile-card-title" style="color:#0f172a">৳${Number(r.total).toLocaleString()}</div>
+                                </div>
+                            </div>
+                            <div class="fin-mobile-buckets">
+                                <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">Current</div><div class="fin-mobile-bucket-val">${Number(r.current).toLocaleString()}</div></div>
+                                <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">1-30 Days</div><div class="fin-mobile-bucket-val">${Number(r.d1_30).toLocaleString()}</div></div>
+                                <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">31-60 Days</div><div class="fin-mobile-bucket-val">${Number(r.d31_60).toLocaleString()}</div></div>
+                                <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">61-90 Days</div><div class="fin-mobile-bucket-val">${Number(r.d61_90).toLocaleString()}</div></div>
+                                <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">91+ Days</div><div class="fin-mobile-bucket-val">${Number(r.d91_plus).toLocaleString()}</div></div>
+                            </div>
+                        </div>`).join('')}
+                    <div class="fin-mobile-card fin-mobile-total-card">
+                        <div class="fin-mobile-card-head mb-2">
+                            <span class="fin-mobile-card-title">Total</span>
+                            <span class="fin-mobile-card-title">৳${Number(grand.total).toLocaleString()}</span>
+                        </div>
+                        <div class="fin-mobile-buckets">
+                            <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">Current</div><div class="fin-mobile-bucket-val">${Number(grand.current).toLocaleString()}</div></div>
+                            <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">1-30 Days</div><div class="fin-mobile-bucket-val">${Number(grand.d1_30).toLocaleString()}</div></div>
+                            <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">31-60 Days</div><div class="fin-mobile-bucket-val">${Number(grand.d31_60).toLocaleString()}</div></div>
+                            <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">61-90 Days</div><div class="fin-mobile-bucket-val">${Number(grand.d61_90).toLocaleString()}</div></div>
+                            <div class="fin-mobile-bucket"><div class="fin-mobile-bucket-lbl">91+ Days</div><div class="fin-mobile-bucket-val">${Number(grand.d91_plus).toLocaleString()}</div></div>
+                        </div>
+                    </div>
+                </div>`;
+
+                return `
+                <div style="font-size:.95rem;margin:12px 0 6px;font-weight:700">${title}</div>
+                ${desktopHtml}
+                ${mobileHtml}
                 <div class="text-muted small text-center mt-1">${rows.length} record${rows.length > 1 ? 's' : ''}</div>`;
             };
 
             let html;
             if (!filtered.length && !filteredAdv.length) {
-                html = `<div class="empty-state"><i class="bi bi-inbox"></i><p>No matching records</p></div>`;
+                html = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No matching records</p></div>`;
             } else {
                 html = tableHtml(mainTitle, filtered) + tableHtml(advTitle, filteredAdv);
             }
@@ -1906,7 +2196,7 @@
                 .then(res => renderAgingAccountModal(res, range))
                 .catch(() => {
                     document.getElementById('agingAccountModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load account details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load account details</p></div>`;
                 });
         }
 
@@ -2019,7 +2309,7 @@
             });
 
             if (!hasAny) {
-                html += `<div class="empty-state"><i class="bi bi-inbox"></i><p>No transactions in this range</p></div>`;
+                html += `<div class="empty-state"><i class="fas fa-inbox"></i><p>No transactions in this range</p></div>`;
             }
 
             document.getElementById('agingAccountModalBody').innerHTML = html;
@@ -2179,7 +2469,7 @@
                 })
                 .catch(() => {
                     document.getElementById('arAgingBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load AR aging</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load AR aging</p></div>`;
                 });
         }
 
@@ -2199,7 +2489,7 @@
                 })
                 .catch(() => {
                     document.getElementById('apAgingBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load AP aging</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load AP aging</p></div>`;
                 });
         }
 
@@ -2238,7 +2528,7 @@
             <div class="fin-kpi-card bc-stat-card">
                 <div class="fin-kpi-top">
                     <div class="fin-kpi-label">${label}</div>
-                    <div class="fin-kpi-icon" style="background:${iconBg};color:${iconColor}"><i class="bi ${icon}"></i></div>
+                    <div class="fin-kpi-icon" style="background:${iconBg};color:${iconColor}"><i class="fas ${icon}"></i></div>
                 </div>
                 <div class="fin-kpi-value" style="color:${iconColor};white-space:normal;word-break:break-word">৳${Number(value).toLocaleString()}</div>
                 <div class="bc-stat-sub">${sub}</div>
@@ -2252,32 +2542,32 @@
             bcCurrentPage = 1;
 
             let html = `<div class="row g-3 mb-3">`;
-            html += bcStatCard('bi-bank', '#eff6ff', '#2563eb', 'Total Bank Balance', data.total_bank,
+            html += bcStatCard('fa-university', '#eff6ff', '#2563eb', 'Total Bank Balance', data.total_bank,
                 `${data.bank_accounts_count} Accounts`);
-            html += bcStatCard('bi-cash-coin', '#f0fdf4', '#16a34a', 'Total Cash Balance', data.total_cash,
+            html += bcStatCard('fa-money-bill-wave', '#f0fdf4', '#16a34a', 'Total Cash Balance', data.total_cash,
                 `${data.cash_accounts_count} Accounts`);
-            html += bcStatCard('bi-pie-chart-fill', '#f5f3ff', '#7c3aed', 'Total Balance', data.grand_total,
+            html += bcStatCard('fa-chart-pie', '#f5f3ff', '#7c3aed', 'Total Balance', data.grand_total,
                 `${data.bank_accounts_count + data.cash_accounts_count} Accounts`);
-            html += bcStatCard('bi-stack', '#fff7ed', '#ea580c', "Today's Transactions", data.today_transactions_amount,
+            html += bcStatCard('fa-layer-group', '#fff7ed', '#ea580c', "Today's Transactions", data.today_transactions_amount,
                 `${data.today_transactions_count} Transactions`);
             html += `</div>`;
 
             html += `
-        <div class="txn-filter-bar">
-            <input type="text" class="form-control form-control-sm" id="bcSearch" placeholder="Search account name or number...">
-            <select class="form-control form-control-sm" id="bcTypeFilter" style="max-width:140px">
+        <div class="bc-filter-grid">
+            <input type="text" class="form-control form-control-sm bc-filter-search" id="bcSearch" placeholder="Search account name or number...">
+            <select class="form-control form-control-sm" id="bcTypeFilter">
                 <option value="">All Types</option>
                 <option value="Bank">Bank</option>
                 <option value="Cash">Cash</option>
             </select>
-            <select class="form-control form-control-sm" id="bcStatusFilter" style="max-width:140px">
+            <select class="form-control form-control-sm" id="bcStatusFilter">
                 <option value="">All Status</option>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
             </select>
         </div>
-        <div class="table-responsive">
-            <table class="table table-sm kpi-detail-table">
+        <div class="bc-table-desktop table-responsive">
+            <table class="table table-sm kpi-detail-table bc-table">
                 <thead>
                     <tr>
                         <th>#</th>
@@ -2291,7 +2581,8 @@
                 <tbody id="bcAccountBody"></tbody>
             </table>
         </div>
-        <div id="bcPagination" class="d-flex justify-content-between align-items-center mt-2"></div>`;
+        <div class="bc-mobile-cards" id="bcAccountMobile"></div>
+        <div id="bcPagination" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2"></div>`;
 
             document.getElementById('bankCashBody').innerHTML = html;
 
@@ -2332,9 +2623,15 @@
             const pageRows = filtered.slice(start, start + BC_PER_PAGE);
 
             const tbody = document.getElementById('bcAccountBody');
-            tbody.innerHTML = pageRows.length ? pageRows.map((a, i) => {
+            const mobileBox = document.getElementById('bcAccountMobile');
+
+            if (!pageRows.length) {
+                tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-inbox"></i><p>No accounts found</p></div></td></tr>`;
+                if (mobileBox) mobileBox.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No accounts found</p></div>`;
+            } else {
+                tbody.innerHTML = pageRows.map((a, i) => {
                     const isBank = a.type === 'Bank';
-                    const icon = isBank ? 'bi-bank' : 'bi-cash-stack';
+                    const icon = isBank ? 'fa-university' : 'fa-money-bill-wave';
                     const iconColor = isBank ? '#2563eb' : '#16a34a';
                     const iconBg = isBank ? '#eff6ff' : '#f0fdf4';
                     const balColor = a.balance < 0 ? '#dc2626' : '#16a34a';
@@ -2344,23 +2641,54 @@
             <tr>
                 <td>${start + i + 1}</td>
                 <td>
-                    <span class="bc-acc-icon" style="background:${iconBg};color:${iconColor}"><i class="bi ${icon}"></i></span>
-                    ${a.name}
+                    <span class="bc-acc-icon" style="background:${iconBg};color:${iconColor}"><i class="fas ${icon}"></i></span>
+                    ${escHtml(a.name)}
                 </td>
-                <td>${a.account_number || '-'}</td>
-                <td><span class="bc-type-badge">${a.type}</span></td>
+                <td>${escHtml(a.account_number || '-')}</td>
+                <td><span class="bc-type-badge">${escHtml(a.type)}</span></td>
                 <td class="text-right" style="color:${balColor};font-weight:700">৳${Number(a.balance).toLocaleString()}</td>
-                <td><span class="status-badge ${statusCls}">${a.status}</span></td>
+                <td><span class="status-badge ${statusCls}">${escHtml(a.status)}</span></td>
             </tr>`;
-                }).join('') :
-                `<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i><p>No accounts found</p></div></td></tr>`;
+                }).join('');
+
+                if (mobileBox) {
+                    mobileBox.innerHTML = pageRows.map((a) => {
+                        const isBank = a.type === 'Bank';
+                        const icon = isBank ? 'fa-university' : 'fa-money-bill-wave';
+                        const iconColor = isBank ? '#2563eb' : '#16a34a';
+                        const iconBg = isBank ? '#eff6ff' : '#f0fdf4';
+                        const balColor = a.balance < 0 ? '#dc2626' : '#16a34a';
+                        const statusCls = a.status === 'Active' ? 'status-paid' : 'status-overdue';
+
+                        return `
+                <div class="fin-mobile-card">
+                    <div class="fin-mobile-card-head">
+                        <div class="d-flex align-items-start gap-2" style="min-width:0;flex:1">
+                            <span class="bc-acc-icon flex-shrink-0" style="background:${iconBg};color:${iconColor}"><i class="fas ${icon}"></i></span>
+                            <div style="min-width:0">
+                                <div class="fin-mobile-card-title">${escHtml(a.name)}</div>
+                                <div class="fin-mobile-card-sub">A/C: ${escHtml(a.account_number || '-')}</div>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <div class="fin-mobile-card-title" style="color:${balColor}">৳${Number(a.balance).toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px dashed #e2e8f0">
+                        <span class="bc-type-badge">${escHtml(a.type)}</span>
+                        <span class="status-badge ${statusCls}">${escHtml(a.status)}</span>
+                    </div>
+                </div>`;
+                    }).join('');
+                }
+            }
 
             document.getElementById('bcPagination').innerHTML = `
         <span class="text-muted small">Showing ${total ? start + 1 : 0} to ${Math.min(start + BC_PER_PAGE, total)} of ${total} entries</span>
         <div class="kpi-modal-pagination">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="bcPrevPage" ${bcCurrentPage <= 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="bcPrevPage" ${bcCurrentPage <= 1 ? 'disabled' : ''}><i class="fas fa-chevron-left"></i></button>
             <span class="mx-2">Page ${bcCurrentPage} / ${lastPage}</span>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="bcNextPage" ${bcCurrentPage >= lastPage ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="bcNextPage" ${bcCurrentPage >= lastPage ? 'disabled' : ''}><i class="fas fa-chevron-right"></i></button>
         </div>`;
 
             document.getElementById('bcPrevPage')?.addEventListener('click', () => {
@@ -2379,7 +2707,7 @@
                 .then(renderBankCashPanel)
                 .catch(() => {
                     document.getElementById('bankCashBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load bank/cash data</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load bank/cash data</p></div>`;
                 });
         }
 
@@ -2390,7 +2718,7 @@
                 .then(renderCashFlowChart)
                 .catch(() => {
                     document.getElementById('cashFlowChart').closest('.panel-body').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-graph-up"></i><p>Failed to load cash flow data</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-chart-line"></i><p>Failed to load cash flow data</p></div>`;
                 });
 
             renderRevenueLegend();
@@ -2399,7 +2727,7 @@
                 .then(renderRevenueChart)
                 .catch(() => {
                     document.getElementById('revChartWrap').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-bar-chart"></i><p>Failed to load revenue data</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-chart-bar"></i><p>Failed to load revenue data</p></div>`;
                 });
 
             loadExpenseBreakdown();
@@ -2417,40 +2745,50 @@
         /* ---------------- Transactions list ---------------- */
         function renderTransactions(rows) {
             const box = document.getElementById('txnList');
-            box.innerHTML = rows.length ? rows.map(t => {
+            const badge = document.getElementById('txnCountBadge');
+            const list = Array.isArray(rows) ? rows : [];
+            if (badge) badge.textContent = `${list.length} ${list.length === 1 ? 'Entry' : 'Entries'}`;
+
+            box.innerHTML = list.length ? list.map(t => {
                     const isIncome = t.direction === 'income';
+                    const rawAmt = Number(t.amount || 0);
+                    const signedAmt = isIncome ? rawAmt : -Math.abs(rawAmt);
+                    const signPrefix = signedAmt > 0 ? '+' : signedAmt < 0 ? '-' : '';
+                    const amtText = `${signPrefix}৳${Math.abs(signedAmt).toLocaleString()}`;
+                    const amtColor = signedAmt < 0 ? (isIncome ? '#d97706' : '#dc2626') : '#16a34a';
+                    const iconBg = signedAmt < 0 ? (isIncome ? '#f59e0b' : '#ef4444') : '#10b981';
                     const typeLabel = (t.type || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
                     return `
   <div class="txn-row">
     <div class="txn-top">
-      <div class="txn-icon" style="background:${isIncome ? '#10b981' : '#ef4444'}">
-        <i class="bi ${isIncome ? 'bi-arrow-down-left' : 'bi-arrow-up-right'}"></i>
+      <div class="txn-icon" style="background:${iconBg}">
+        <i class="fas ${isIncome ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
       </div>
-      <div>
-        <div class="txn-title">${t.title}</div>
-        <div class="txn-sub">${t.descaption}</div>
+      <div style="min-width:0;flex:1">
+        <div class="txn-title">${escHtml(t.title)}</div>
+        <div class="txn-sub">${escHtml(t.descaption)}</div>
         <div class="txn-sub">
-          <span class="txn-voucher">${typeLabel}</span>
-          <span class="txn-voucher">${t.voucher}</span>
+          <span class="txn-voucher">${escHtml(typeLabel)}</span>
+          <span class="txn-voucher"><i class="fas fa-receipt"></i> ${escHtml(t.voucher)}</span>
         </div>
       </div>
     </div>
     <div class="txn-branch">
-      <span class="txn-field-label">Branch</span>${t.branch}
+      <span class="txn-field-label">Branch</span>${escHtml(t.branch)}
     </div>
     <div class="txn-meta-grid">
       <div>
         <span class="txn-field-label">Amount</span>
-        <div class="txn-qty" style="color:${isIncome ? '#16a34a' : '#dc2626'}">${isIncome ? '+' : '-'}৳${Number(t.amount).toLocaleString()}</div>
+        <div class="txn-qty" style="color:${amtColor}">${amtText}</div>
       </div>
       <div>
         <span class="txn-field-label">Date</span>
-        <div class="txn-date">${t.date}</div>
+        <div class="txn-date">${escHtml(t.date)}</div>
       </div>
     </div>
   </div>`;
                 }).join('') :
-                `<div class="empty-state"><i class="bi bi-receipt"></i><p>No transactions found</p></div>`;
+                `<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions found</p></div>`;
         }
 
         let txnFilterTimer;
@@ -2468,7 +2806,7 @@
                 .then(renderTransactions)
                 .catch(() => {
                     document.getElementById('txnList').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load transactions</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load transactions</p></div>`;
                 });
         }
 
@@ -2477,6 +2815,11 @@
             txnFilterTimer = setTimeout(loadTransactions, 400);
         });
         document.getElementById('txnTypeFilter').addEventListener('change', loadTransactions);
+        document.getElementById('txnResetBtn').addEventListener('click', function() {
+            document.getElementById('txnSearch').value = '';
+            document.getElementById('txnTypeFilter').value = '';
+            loadTransactions();
+        });
 
         /* ---------------- Invoices list ---------------- */
         function renderInvoices(rows) {
@@ -2491,8 +2834,8 @@
     <div class="d-flex align-items-center gap-2">
       <div class="avatar" style="background:${inv.color}">${inv.client.charAt(0)}</div>
       <div>
-        <div class="person-name">${inv.client} <span class="text-muted fw-normal">#${inv.invoice_no}</span></div>
-        <div class="person-sub">${inv.property} &middot; Due ${inv.due_date}</div>
+        <div class="person-name">${escHtml(inv.client)} <span class="text-muted fw-normal">#${escHtml(inv.invoice_no)}</span></div>
+        <div class="person-sub">${escHtml(inv.property)} &middot; Due ${escHtml(inv.due_date)}</div>
       </div>
     </div>
     <div class="d-flex align-items-center gap-3">
@@ -2500,7 +2843,7 @@
       <span class="status-badge ${statusCls[inv.status] || 'status-pending'}">${inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}</span>
     </div>
   </div>`).join('') :
-                `<div class="empty-state"><i class="bi bi-file-earmark-text"></i><p>No invoices found</p></div>`;
+                `<div class="empty-state"><i class="fas fa-file-invoice"></i><p>No invoices found</p></div>`;
         }
 
         let invFilterTimer;
@@ -2518,7 +2861,7 @@
                 .then(renderInvoices)
                 .catch(() => {
                     document.getElementById('invoiceList').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load invoices</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load invoices</p></div>`;
                 });
         }
 

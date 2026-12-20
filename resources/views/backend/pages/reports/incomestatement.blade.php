@@ -153,6 +153,8 @@
                                     <strong>{{ $endDate }}</strong>
                                 </p>
                                 <p>Branch: <strong>{{ $selectedBranchName ?? 'All Branches' }}</strong></p>
+                                <p class="text-muted"><small>ভাউচার তারিখ (voucher_date) অনুযায়ী &nbsp;|&nbsp; আগের
+                                        পিরিয়ড: {{ $prevStartDate ?? '' }} থেকে {{ $prevEndDate ?? '' }}</small></p>
 
                             </div>
                         </div>
@@ -163,106 +165,248 @@
                                     <tr style="background:#343a40; color:#fff;">
                                         <th>Particulars</th>
                                         <th class="amount-col">Amount (৳)</th>
+                                        <th class="amount-col">Previous Period (৳)</th>
+                                        <th class="amount-col">Change %</th>
                                         <th class="text-center no-print" style="width:100px;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
 
                                     <tr class="is-section-title">
-                                        <td colspan="3">Income</td>
+                                        <td colspan="5">Income</td>
                                     </tr>
-                                    <tr>
-                                        <td class="pl-4">Sales &amp; Direct Income</td>
+                                    @foreach ($revenueLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">{{ $line['account_name'] }}</td>
+                                            <td class="amount-col">
+                                                {{ $line['amount'] < 0 ? '(' . number_format(abs($line['amount']), 2) . ')' : number_format($line['amount'], 2) }}
+                                            </td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="revenue" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr class="is-subtotal">
+                                        <td>Total Income (A)</td>
                                         <td class="amount-col">{{ number_format($totalRevenue, 2) }}</td>
+                                        <td class="amount-col">{{ number_format($prevTotalRevenue ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeRevenue ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeRevenue ?? null) ? '-' : number_format($changeRevenue, 1) . '%' }}
+                                        </td>
                                         <td class="text-center no-print">
-                                            <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                            <button type="button" class="btn btn-sm btn-info details-btn"
                                                 data-category="revenue">
                                                 <i class="fa fa-eye"></i> Details
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr class="is-subtotal">
-                                        <td>Total Income (A)</td>
-                                        <td class="amount-col">{{ number_format($totalRevenue, 2) }}</td>
-                                        <td class="no-print"></td>
-                                    </tr>
 
                                     <tr class="is-section-title">
-                                        <td colspan="3">Cost of Goods Sold (COGS)</td>
+                                        <td colspan="5">Cost of Goods Sold (COGS)</td>
                                     </tr>
                                     <tr>
-                                        <td class="pl-4">Direct Expenses &amp; Purchase</td>
-                                        <td class="amount-col">{{ number_format($totalCOGS, 2) }}</td>
+                                        <td class="pl-4">Opening Stock</td>
+                                        <td class="amount-col">{{ number_format($openingStock ?? 0, 2) }}</td>
+                                        <td class="amount-col">-</td>
+                                        <td class="amount-col">-</td>
                                         <td class="text-center no-print">
                                             <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                data-category="stock"
+                                                data-as-of="{{ \Carbon\Carbon::parse($startDate)->subDay()->toDateString() }}">
+                                                <i class="fa fa-eye"></i> Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    @foreach ($purchaseLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">{{ $line['account_name'] }}</td>
+                                            <td class="amount-col">
+                                                {{ $line['amount'] < 0 ? '(' . number_format(abs($line['amount']), 2) . ')' : number_format($line['amount'], 2) }}
+                                            </td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="cogs" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    @foreach ($purchaseReturnLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">Less: {{ $line['account_name'] }}</td>
+                                            <td class="amount-col">({{ number_format(abs($line['amount']), 2) }})</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="cogs" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr>
+                                        <td class="pl-4">Less: Closing Stock</td>
+                                        <td class="amount-col">({{ number_format($closingStock ?? 0, 2) }})</td>
+                                        <td class="amount-col">-</td>
+                                        <td class="amount-col">-</td>
+                                        <td class="text-center no-print">
+                                            <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                data-category="stock" data-as-of="{{ $endDate }}">
+                                                <i class="fa fa-eye"></i> Details
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="is-subtotal">
+                                        <td>Total COGS (B) = Opening + Purchase &minus; Purchase Return &minus; Closing</td>
+                                        <td class="amount-col">{{ number_format($totalCOGS, 2) }}</td>
+                                        <td class="amount-col">{{ number_format($prevTotalCOGS ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeCogs ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeCogs ?? null) ? '-' : number_format($changeCogs, 1) . '%' }}
+                                        </td>
+                                        <td class="text-center no-print">
+                                            <button type="button" class="btn btn-sm btn-info details-btn"
                                                 data-category="cogs">
                                                 <i class="fa fa-eye"></i> Details
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr class="is-subtotal">
-                                        <td>Total COGS (B)</td>
-                                        <td class="amount-col">{{ number_format($totalCOGS, 2) }}</td>
-                                        <td class="no-print"></td>
-                                    </tr>
 
                                     <tr class="{{ $grossProfit >= 0 ? 'is-profit' : 'is-loss' }}">
-                                        <td>Gross Profit (A &minus; B)</td>
+                                        <td>Gross Profit (A &minus; B)
+                                            @if (!is_null($grossMarginPct ?? null))
+                                                <small>— {{ number_format($grossMarginPct, 1) }}% margin</small>
+                                            @endif
+                                        </td>
                                         <td class="amount-col {{ $grossProfit < 0 ? 'text-danger-amount' : '' }}">
                                             {{ number_format($grossProfit, 2) }}
+                                        </td>
+                                        <td class="amount-col">{{ number_format($prevGrossProfit ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeGross ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeGross ?? null) ? '-' : number_format($changeGross, 1) . '%' }}
                                         </td>
                                         <td class="no-print"></td>
                                     </tr>
 
                                     <tr class="is-section-title">
-                                        <td colspan="3">Operating Expenses</td>
+                                        <td colspan="5">Direct Expenses</td>
                                     </tr>
-                                    <tr>
-                                        <td class="pl-4">Indirect Expenses</td>
+                                    @foreach ($directExpenseLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">{{ $line['account_name'] }}</td>
+                                            <td class="amount-col">
+                                                {{ $line['amount'] < 0 ? '(' . number_format(abs($line['amount']), 2) . ')' : number_format($line['amount'], 2) }}
+                                            </td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="cogs" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr class="is-subtotal">
+                                        <td>Total Direct Expenses (C)</td>
+                                        <td class="amount-col">{{ number_format($totalDirectExpenses ?? 0, 2) }}</td>
+                                        <td class="amount-col">{{ number_format($prevDirectExp ?? 0, 2) }}</td>
+                                        <td class="amount-col">-</td>
+                                        <td class="no-print"></td>
+                                    </tr>
+
+                                    <tr class="is-section-title">
+                                        <td colspan="5">Operating Expenses</td>
+                                    </tr>
+                                    @foreach ($opexLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">{{ $line['account_name'] }}</td>
+                                            <td class="amount-col">
+                                                {{ $line['amount'] < 0 ? '(' . number_format(abs($line['amount']), 2) . ')' : number_format($line['amount'], 2) }}
+                                            </td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="opex" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr class="is-subtotal">
+                                        <td>Total Operating Expenses (D)</td>
                                         <td class="amount-col">{{ number_format($totalOpex, 2) }}</td>
+                                        <td class="amount-col">{{ number_format($prevTotalOpex ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeOpex ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeOpex ?? null) ? '-' : number_format($changeOpex, 1) . '%' }}
+                                        </td>
                                         <td class="text-center no-print">
-                                            <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                            <button type="button" class="btn btn-sm btn-info details-btn"
                                                 data-category="opex">
                                                 <i class="fa fa-eye"></i> Details
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr class="is-subtotal">
-                                        <td>Total Operating Expenses (C)</td>
-                                        <td class="amount-col">{{ number_format($totalOpex, 2) }}</td>
-                                        <td class="no-print"></td>
-                                    </tr>
 
                                     <tr class="is-operating">
-                                        <td>Operating Income (A &minus; B &minus; C)</td>
+                                        <td>Operating Income (A &minus; B &minus; C &minus; D)</td>
                                         <td class="amount-col {{ $operatingIncome < 0 ? 'text-danger-amount' : '' }}">
                                             {{ number_format($operatingIncome, 2) }}
+                                        </td>
+                                        <td class="amount-col">{{ number_format($prevOperatingIncome ?? 0, 2) }}</td>
+                                        <td
+                                            class="amount-col {{ ($changeOperating ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeOperating ?? null) ? '-' : number_format($changeOperating, 1) . '%' }}
                                         </td>
                                         <td class="no-print"></td>
                                     </tr>
 
                                     <tr class="is-section-title">
-                                        <td colspan="3">Non-Operating Income</td>
+                                        <td colspan="5">Non-Operating Income</td>
                                     </tr>
-                                    <tr>
-                                        <td class="pl-4">Indirect Income</td>
+                                    @foreach ($nonOpLines ?? [] as $line)
+                                        <tr>
+                                            <td class="pl-4">{{ $line['account_name'] }}</td>
+                                            <td class="amount-col">
+                                                {{ $line['amount'] < 0 ? '(' . number_format(abs($line['amount']), 2) . ')' : number_format($line['amount'], 2) }}
+                                            </td>
+                                            <td class="amount-col">-</td>
+                                            <td class="amount-col">-</td>
+                                            <td class="text-center no-print">
+                                                <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                                    data-category="nonop" data-account-id="{{ $line['account_id'] }}">
+                                                    <i class="fa fa-eye"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    <tr class="is-subtotal">
+                                        <td>Total Non-Operating Income (E)</td>
                                         <td class="amount-col">{{ number_format($totalNonOpIncome, 2) }}</td>
+                                        <td class="amount-col">{{ number_format($prevTotalNonOpIncome ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeNonOp ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeNonOp ?? null) ? '-' : number_format($changeNonOp, 1) . '%' }}
+                                        </td>
                                         <td class="text-center no-print">
-                                            <button type="button" class="btn btn-sm btn-outline-info details-btn"
+                                            <button type="button" class="btn btn-sm btn-info details-btn"
                                                 data-category="nonop">
                                                 <i class="fa fa-eye"></i> Details
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr class="is-subtotal">
-                                        <td>Total Non-Operating Income (D)</td>
-                                        <td class="amount-col">{{ number_format($totalNonOpIncome, 2) }}</td>
-                                        <td class="no-print"></td>
-                                    </tr>
 
                                     <tr class="{{ $netIncome >= 0 ? 'is-profit' : 'is-loss' }}">
                                         <td>
-                                            Net {{ $netIncome >= 0 ? 'Profit' : 'Loss' }} (A &minus; B &minus; C + D)
+                                            Net {{ $netIncome >= 0 ? 'Profit' : 'Loss' }} (A &minus; B &minus; C &minus; D
+                                            + E)
                                             @if ($netIncome >= 0)
                                                 <span class="badge badge-success">Profitable</span>
                                             @else
@@ -272,11 +416,38 @@
                                         <td class="amount-col {{ $netIncome < 0 ? 'text-danger-amount' : '' }}">
                                             {{ number_format($netIncome, 2) }}
                                         </td>
+                                        <td class="amount-col">{{ number_format($prevNetIncome ?? 0, 2) }}</td>
+                                        <td class="amount-col {{ ($changeNet ?? 0) < 0 ? 'text-danger-amount' : '' }}">
+                                            {{ is_null($changeNet ?? null) ? '-' : number_format($changeNet, 1) . '%' }}
+                                        </td>
                                         <td class="no-print"></td>
                                     </tr>
 
                                 </tbody>
                             </table>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                @if ($tieOutOk ?? false)
+                                    <div class="alert alert-success py-2 mb-0">
+                                        <strong>Trial Balance মিল-চেক ✓ মিলেছে:</strong>
+                                        Net Profit {{ number_format($netIncome, 2) }} = TB লাভ
+                                        {{ number_format($tbNetIncome ?? 0, 2) }} &minus; Opening Stock
+                                        {{ number_format($openingStock ?? 0, 2) }} + Closing Stock
+                                        {{ number_format($closingStock ?? 0, 2) }} (পার্থক্য 0.00)
+                                    </div>
+                                @else
+                                    <div class="alert alert-danger py-2 mb-0">
+                                        <strong>Trial Balance মিল-চেক ✗ মিলেনি:</strong>
+                                        পার্থক্য {{ number_format($tieOutDiff ?? 0, 2) }} —
+                                        Net Profit {{ number_format($netIncome, 2) }}, TB লাভ
+                                        {{ number_format($tbNetIncome ?? 0, 2) }} (Opening
+                                        {{ number_format($openingStock ?? 0, 2) }}, Closing
+                                        {{ number_format($closingStock ?? 0, 2) }})
+                                    </div>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="row mt-5">
@@ -343,8 +514,11 @@
     <script>
         $(document).ready(function() {
             // Main summary modal open kora — category wise (revenue/cogs/opex/nonop)
+            // নতুন: লাইনের Details হলে account_id যায়, স্টক লাইনে category=stock + as_of যায়
             $('.details-btn').on('click', function() {
                 var category = $(this).data('category');
+                var accountId = $(this).data('account-id');
+                var asOf = $(this).data('as-of');
                 var fromDate = $('#from_date').val();
                 var toDate = $('#to_date').val();
                 var branchId = $('#branch_id').val();
@@ -362,6 +536,8 @@
                     type: 'GET',
                     data: {
                         category: category,
+                        account_id: accountId,
+                        as_of: asOf,
                         from_date: fromDate,
                         to_date: toDate,
                         branch_id: branchId

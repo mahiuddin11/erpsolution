@@ -346,8 +346,7 @@
                                     @foreach ($editInfo->details as $detail)
                                         <input type="hidden" class="add_quantity" name="oldproName[]"
                                             value="{{ $detail->product->id ?? '' }}">
-                                        <input type="hidden" class="ttlqty" name="oldqty[]"
-                                            value="{{ $detail->quantity }}">
+                                        <input type="hidden" name="oldqty[]" value="{{ $detail->quantity }}">
 
                                         <tr class="new_item{{ $detail->product->id ?? '' }}">
                                             <td style="padding-left:15px;">
@@ -363,7 +362,7 @@
 
                                             <td class="text-right">
                                                 {{ $detail->purchasetype }}
-                                                <input type="hidden" class="ttlqty" name="purchasetype[]"
+                                                <input type="hidden" name="purchasetype[]"
                                                     value="{{ $detail->purchasetype }}">
                                             </td>
                                             <td class="text-right">
@@ -394,16 +393,12 @@
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <td class="text-right"><strong>Sub-Total(BDT)</strong></td>
-                                        <td class="text-right"><strong class=""></strong></td>
+                                        <td colspan="4" class="text-right"><strong>Sub-Total(BDT)</strong></td>
                                         <td class="text-right"><strong
-                                                class="ttlqty">{{ $editInfo->quantity ?? 0 }}</strong>
-                                        </td>
-                                        <td class="text-right"><strong
-                                                class="ttlunitprice">{{ $editInfo->subtotal ?? 0 }}</strong></td>
+                                                class="footer-qty">{{ $editInfo->quantity ?? 0 }}</strong></td>
                                         <td class="text-right"><strong
                                                 class="grandtotal">{{ $editInfo->grand_total ?? 0 }}</strong></td>
-                                        <td class="text-right"><strong class=""></strong></td>
+                                        <td></td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -602,21 +597,12 @@
             var findqtyamoun = function() {
 
                 var ttlqty = 0;
-                $.each($('.ttlqty'), function() {
+                $.each($('input.ttlqty[name="qty[]"]'), function() {
                     qty = number_format($(this).val());
                     ttlqty += qty;
                 });
-                $('.ttlqty').text(number_format(ttlqty));
+                $('.footer-qty').text(number_format(ttlqty));
 
-            };
-
-            var findunitamount = function() {
-                var ttlunitprice = 0;
-                $.each($('.ttlunitprice'), function() {
-                    unitprice = number_format($(this).val());
-                    ttlunitprice += unitprice;
-                });
-                $('.ttlunitprice').text(number_format(ttlunitprice));
             };
 
 
@@ -749,7 +735,6 @@
                 $(".reset").val(null).trigger("change");
 
                 findqtyamoun();
-                findunitamount();
                 findgrandtottal();
             });
 
@@ -758,7 +743,6 @@
                 let deleteitem = () => {
                     $(this).parents('tr').remove();
                     findqtyamoun();
-                    findunitamount();
                     findgrandtottal();
                 }
 
@@ -795,17 +779,28 @@
                 let parent = self.parents('tr');
                 let qty = number_format(self.val());
 
-                if (qty == '' || qty == null) {
-                    $(this).val(1);
-                    qty = 1;
-                }
-
                 let unitPrice = number_format(parent.find('.unitprice').val());
 
                 let total = number_format(unitPrice * qty);
 
                 parent.find('.total').val(number_format(total));
 
+            });
+
+            // Unit price to total calculate
+            $(document).on('input', '.unitprice', function() {
+                let self = $(this);
+                let parent = self.parents('tr');
+                let rawPrice = parseFloat(self.val());
+                let unitPrice = (!isNaN(rawPrice) && rawPrice > 0) ? rawPrice : 0;
+
+                let qty = number_format(parent.find('.qty').val());
+                if (isNaN(qty)) {
+                    qty = 0;
+                }
+
+                let total = unitPrice * qty;
+                parent.find('.total').val(total.toFixed(2));
             });
 
             $(document).on('input', '.input-checker', function() {
@@ -964,15 +959,14 @@
                     supplier_id: supplier_id
                 },
                 success: function(data) {
-                    if (data.purchase_price == 0) {
-                        $("#unitprice").attr('readonly', false);
-                        $("#unitprice").val(data.purchase_price);
-                    } else {
-                        $("#unitprice").attr('readonly', true);
-                        $("#unitprice").val(data.purchase_price);
-                    }
+                    $("#unitprice").attr('readonly', false);
+                    $("#unitprice").val(data.purchase_price);
                     $(".purchaseprice").html("Last PP :" + data.lastPurchasePrice);
 
+                    const curQty = parseFloat($("#unitprice").closest('tr').find('.qty').val());
+                    if (!isNaN(curQty) && curQty > 0) {
+                        $("#unitprice").trigger('input');
+                    }
                 }
             });
         }

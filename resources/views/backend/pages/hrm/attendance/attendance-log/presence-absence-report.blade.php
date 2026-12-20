@@ -486,7 +486,7 @@
                     <button class="btn-soft" onclick="window.print()">
                         <i class="bi bi-printer-fill"></i>Print
                     </button>
-                    <button class="btn-excel" id="btnExcel">
+                    <button type="button" class="btn-excel" id="btnExcel">
                         <i class="bi bi-file-earmark-excel-fill"></i>Excel
                     </button>
                 </div>
@@ -538,20 +538,22 @@
                         </div>
                         <div class="col-6 col-md-3">
                             <label class="filter-label">From Date</label>
-                            <input type="date" id="startDate" class="form-control filter-input"
-                                value="{{ $start }}">
+                            <input type="text" id="startDate" class="form-control filter-input"
+                                value="{{ \Carbon\Carbon::parse($start)->format('d-m-Y') }}" placeholder="DD-MM-YYYY"
+                                autocomplete="off">
                         </div>
                         <div class="col-6 col-md-3">
                             <label class="filter-label">To Date</label>
-                            <input type="date" id="endDate" class="form-control filter-input"
-                                value="{{ $end }}">
+                            <input type="text" id="endDate" class="form-control filter-input"
+                                value="{{ \Carbon\Carbon::parse($end)->format('d-m-Y') }}" placeholder="DD-MM-YYYY"
+                                autocomplete="off">
                         </div>
                         <div class="col-6 col-md-3 d-flex gap-2">
-                            <button class="btn btn-primary flex-fill" id="btnFilter"
+                            <button type="button" class="btn btn-primary flex-fill" id="btnFilter"
                                 style="border-radius:8px; font-size:13px; font-weight:600;">
                                 <i class="bi bi-search me-1"></i>Generate
                             </button>
-                            <button class="btn-soft" id="btnReset" title="Reset filters">
+                            <button type="button" class="btn-soft" id="btnReset" title="Reset filters">
                                 <i class="bi bi-arrow-counterclockwise"></i>
                             </button>
                         </div>
@@ -600,8 +602,6 @@
 @endsection
 
 @section('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <script>
@@ -617,14 +617,25 @@
                 dropdownParent: $('body'),
             });
 
+            $('#startDate').datetimepicker({
+                format: 'DD-MM-YYYY',
+                useCurrent: false,
+                showClose: true,
+            });
+            $('#endDate').datetimepicker({
+                format: 'DD-MM-YYYY',
+                useCurrent: false,
+                showClose: true,
+            });
+
             fetchReport();
 
             $('#btnFilter').on('click', fetchReport);
 
             $('#btnReset').on('click', function() {
                 $('#employeeFilter').val('all').trigger('change.select2');
-                $('#startDate').val("{{ $start }}");
-                $('#endDate').val("{{ $end }}");
+                $('#startDate').val("{{ \Carbon\Carbon::parse($start)->format('d-m-Y') }}");
+                $('#endDate').val("{{ \Carbon\Carbon::parse($end)->format('d-m-Y') }}");
                 fetchReport();
             });
 
@@ -632,18 +643,26 @@
         });
 
         function fetchReport() {
-            const s = $('#startDate').val();
-            const e = $('#endDate').val();
+            const sRaw = $('#startDate').val();
+            const eRaw = $('#endDate').val();
             const empId = $('#employeeFilter').val() || 'all';
 
-            if (!s || !e) return;
+            if (!sRaw || !eRaw) return;
+            const s = moment(sRaw, 'DD-MM-YYYY').format('YYYY-MM-DD');
+            const e = moment(eRaw, 'DD-MM-YYYY').format('YYYY-MM-DD');
+            if (s === 'Invalid date' || e === 'Invalid date') return;
 
             $('#loadingOverlay').addClass('active');
             $('#reportTitle').text('Loading…');
             $('#reportBody').empty();
 
-            fetch(`${REPORT_API}?start_date=${s}&end_date=${e}&employee_id=${empId}`)
-                .then(r => r.json())
+            fetch(`${REPORT_API}?start_date=${s}&end_date=${e}&employee_id=${empId}`, {
+                    cache: 'no-store'
+                })
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(res => {
                     currentData = res.result ?? [];
                     currentMeta = res;
@@ -652,6 +671,7 @@
                 })
                 .catch(() => {
                     $('#loadingOverlay').removeClass('active');
+                    $('#reportTitle').text('Presence and Absence Report');
                     $('#reportBody').html(
                         `<tr><td colspan="12"><div class="empty-state">
                             <i class="bi bi-exclamation-triangle"></i>
@@ -758,8 +778,8 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Presence-Absence Report');
 
-            const s = $('#startDate').val();
-            const e = $('#endDate').val();
+            const s = moment($('#startDate').val(), 'DD-MM-YYYY').format('YYYY-MM-DD');
+            const e = moment($('#endDate').val(), 'DD-MM-YYYY').format('YYYY-MM-DD');
             XLSX.writeFile(wb, `presence_absence_report_${s}_to_${e}.xlsx`);
         }
 

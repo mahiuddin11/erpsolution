@@ -15,6 +15,7 @@ use App\Http\Controllers\Backend\Settings\JournalVoucherController;
 use App\Http\Controllers\Backend\Settings\OpeningController;
 use App\Http\Controllers\Backend\Test\ZktecoSyncController;
 use App\Http\Controllers\LedgerMergeController;
+use App\Http\Controllers\Backend\Settings\TestPaymentVoucherController;
 use App\Models\Accounts;
 use App\Models\Customer;
 use App\Models\Employee;
@@ -405,7 +406,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Backend'], function () {
         Route::get('/dashboard/inventory', [StoreDashboardController::class, 'index'])->name('dashboard.inventory');
         Route::get('/dashboard/finance', [FinanceDashboardController::class, 'index'])->name('dashboard.finance');
         Route::get('/dashboard/pos', [PosDashboardController::class, 'index'])->name('dashboard.pos');
-        Route::get('/dashboard/procurement', [ProcurementDashboardController::class, 'index'])->name('dashboard.procurement');
+        // Route::get('/dashboard/procurement', [ProcurementDashboardController::class, 'index'])->name('dashboard.procurement');
         Route::get('/dashboard/project', [ProjectDashboardController::class, 'index'])->name('dashboard.project');
         // Route::get('/dashboard/management', [ManagementDashboardController::class, 'index'])->name('dashboard.management');
         Route::get('/home', [HomeController::class, 'index'])->name('home');
@@ -584,26 +585,36 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Backend'], function () {
         Route::get('/getSubCategory', 'ExpenseController@getSubCategory')->name('settings.expense.getSubCategory');
         //account crud operation end
 
-        //Debit Voicher crud operation start
-        Route::get('/settings-dabit-voucher-list', [DabitVoucherController::class, 'index'])->name('settings.dabit.voucher.index');
-        Route::get('/dataProcessingDabitvoucher', [DabitVoucherController::class, 'dataProcessing'])->name('settings.dabit.voucher.dataProcessingDabitVoucher');
-        Route::get('/settings-dabit-voucher-create', [DabitVoucherController::class, 'create'])->name('settings.dabit.voucher.create');
-        Route::get('/settings-dabit-voucher-accountsearch', [DabitVoucherController::class, 'accountsearch'])->name('settings.dabit.voucher.accountsearch');
-        Route::post('/settings-dabit-voucher-store', [DabitVoucherController::class, 'store'])->name('settings.dabit.voucher.store');
-        Route::get('/settings-dabit-voucher-edit/{id}', [DabitVoucherController::class, 'edit'])->name('settings.dabit.voucher.edit');
-        Route::get('/settings-dabit-voucher-show/{id}', [DabitVoucherController::class, 'show'])->name('settings.dabit.voucher.show');
-        Route::get('/settings-dabit-voucher-approve/{id}', [DabitVoucherController::class, 'approve'])->name('settings.dabit.voucher.approve');
-        Route::post('/settings-dabit-voucher-update/{id}', [DabitVoucherController::class, 'update'])->name('settings.dabit.voucher.update');
-        Route::get('/settings-dabit-voucher-delete/{id}', [DabitVoucherController::class, 'destroy'])->name('settings.dabit.voucher.destroy');
-        Route::get('/settings-dabit-voucher-singledestroy/{id}', [DabitVoucherController::class, 'singledestroy'])->name('settings.dabit.voucher.singledestroy');
-        Route::get('/settings-dabit-voucher-status/{id}/{status}', [DabitVoucherController::class, 'statusUpdate'])->name('settings.dabit.voucher.status');
-        Route::get('/getSubCategory', [DabitVoucherController::class, 'getSubCategory'])->name('settings.dabit.voucher.getSubCategory');
-        Route::get('/settings-dabit-voucher-purchasevoucher', [DabitVoucherController::class, 'purchasevoucher'])->name('settings.dabit.voucher.purchasevoucher');
-        Route::get('/settings-dabit-voucher-employeevoucher', [DabitVoucherController::class, 'employeevoucher'])->name('settings.dabit.voucher.employeevoucher');
-        Route::get('/settings-dabit-voucher-customervoucher', [DabitVoucherController::class, 'customervoucher'])->name('settings.dabit.voucher.customervoucher');
-        Route::get('/settings-check-bill-by-bill', [DabitVoucherController::class, 'checkBillByBill'])->name('settings.dabit.voucher.checkBillByBill');
-        //Debit Voicher operation end
+        //test paymet voucher start
+            Route::get('/test-payment-voucher-list', [TestPaymentVoucherController::class, 'index'])->name('test.payment.voucher.index');
+            Route::get('/test-payment-voucher-create', [TestPaymentVoucherController::class, 'create'])->name('test.payment.voucher.create');
+            Route::post('/test-payment-voucher-store', [TestPaymentVoucherController::class, 'store'])->name('test.payment.voucher.store');
+            Route::get('/test-payment-voucher-approve/{id}', [TestPaymentVoucherController::class, 'approve'])->name('test.payment.voucher.approve');
+            Route::get('/test-payment-voucher-check-bill-by-bill', [TestPaymentVoucherController::class, 'checkBillByBill'])->name('test.payment.voucher.checkBillByBill');
+            Route::any('/test-ledger-report', [TestPaymentVoucherController::class, 'testLedger'])->name('test.payment.voucher.ledger');
+            Route::get('/test-voucher-show/{id}', [TestPaymentVoucherController::class, 'testVoucherShow'])->name('test.payment.voucher.show');
+        //test paymet voucher end
 
+        //Debit Voicher crud operation start
+            Route::get('/settings-dabit-voucher-list', [DabitVoucherController::class, 'index'])->name('settings.dabit.voucher.index');
+            Route::get('/dataProcessingDabitvoucher', [DabitVoucherController::class, 'dataProcessing'])->name('settings.dabit.voucher.dataProcessingDabitVoucher');
+            Route::get('/settings-dabit-voucher-create', [DabitVoucherController::class, 'create'])->name('settings.dabit.voucher.create');
+            Route::get('/settings-dabit-voucher-accountsearch', [DabitVoucherController::class, 'accountsearch'])->name('settings.dabit.voucher.accountsearch');
+            Route::post('/settings-dabit-voucher-store', [DabitVoucherController::class, 'store'])->name('settings.dabit.voucher.store');
+            Route::get('/settings-dabit-voucher-edit/{id}', [DabitVoucherController::class, 'edit'])->name('settings.dabit.voucher.edit');
+            Route::get('/settings-dabit-voucher-show/{id}', [DabitVoucherController::class, 'show'])->name('settings.dabit.voucher.show');
+            Route::get('/settings-dabit-voucher-approve/{id}', [DabitVoucherController::class, 'approve'])->name('settings.dabit.voucher.approve');
+            Route::post('/settings-dabit-voucher-update/{id}', [DabitVoucherController::class, 'update'])->name('settings.dabit.voucher.update');
+            Route::get('/settings-dabit-voucher-delete/{id}', [DabitVoucherController::class, 'destroy'])->name('settings.dabit.voucher.destroy');
+            Route::get('/settings-dabit-voucher-singledestroy/{id}', [DabitVoucherController::class, 'singledestroy'])->name('settings.dabit.voucher.singledestroy');
+            Route::get('/settings-dabit-voucher-status/{id}/{status}', [DabitVoucherController::class, 'statusUpdate'])->name('settings.dabit.voucher.status');
+            Route::get('/getSubCategory', [DabitVoucherController::class, 'getSubCategory'])->name('settings.dabit.voucher.getSubCategory');
+            Route::get('/settings-dabit-voucher-purchasevoucher', [DabitVoucherController::class, 'purchasevoucher'])->name('settings.dabit.voucher.purchasevoucher');
+            Route::get('/settings-dabit-voucher-employeevoucher', [DabitVoucherController::class, 'employeevoucher'])->name('settings.dabit.voucher.employeevoucher');
+            Route::get('/settings-dabit-voucher-customervoucher', [DabitVoucherController::class, 'customervoucher'])->name('settings.dabit.voucher.customervoucher');
+            Route::get('/settings-check-bill-by-bill', [DabitVoucherController::class, 'checkBillByBill'])->name('settings.dabit.voucher.checkBillByBill');
+        //Debit Voicher operation end
+  
         //Credit Voicher crud operation start
         Route::get('/settings-credit-voucher-list', [CreditVoucherController::class, 'index'])->name('settings.credit.voucher.index');
         Route::get('/dataProcessingcreditvoucher', [CreditVoucherController::class, 'dataProcessing'])->name('settings.credit.voucher.dataProcessingDabitVoucher');

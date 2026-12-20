@@ -57,6 +57,7 @@ class SalesService
      */
     public function storeValidation($request)
     {
+          
         if ($request->payment_type == "Cash") {
             return [
                 'date' => 'required',
@@ -68,6 +69,7 @@ class SalesService
                 'proName' => 'required',
                 'catName' => 'required',
                 'payment_type' => 'required',
+                'unitprice.*' => 'required|numeric|gt:0',
                 'account_id' => 'required',
                 'status' => 'nullable',
             ];
@@ -82,6 +84,7 @@ class SalesService
                 'proName' => 'required',
                 'catName' => 'required',
                 'payment_type' => 'required',
+                'unitprice.*' => 'required|numeric|gt:0',
                 'status' => 'nullable',
             ];
         }
@@ -105,6 +108,7 @@ class SalesService
                 'catName' => 'required',
                 'payment_type' => 'required',
                 'account_id' => 'required',
+                'unitprice.*' => 'required|numeric|gt:0',
                 'status' => 'nullable',
             ];
         } else {
@@ -118,6 +122,7 @@ class SalesService
                 'proName' => 'required',
                 'catName' => 'required',
                 'payment_type' => 'required',
+                'unitprice.*' => 'required|numeric|gt:0',
                 'status' => 'nullable',
             ];
         }

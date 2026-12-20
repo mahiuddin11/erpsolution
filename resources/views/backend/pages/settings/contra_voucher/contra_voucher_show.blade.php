@@ -8,6 +8,18 @@
         .bootstrap-switch-large {
             width: 200px;
         }
+
+        #datatablexcel {
+            table-layout: fixed;
+            width: 100%;
+            min-width: 560px;
+        }
+
+        #datatablexcel td {
+            word-break: break-word;
+            overflow-wrap: break-word;
+            vertical-align: top;
+        }
     </style>
 @endsection
 @section('navbar-content')
@@ -84,12 +96,19 @@
                                     </thead>
                                     <tbody>
                                         @foreach ($contraVoucherDetails as $key => $contraVoucherDetail)
+                                            {{-- @dd($contraVoucherDetail); --}}
                                             <tr>
-                                                <td width="5%"><strong>{{$key + 1}}</strong></td>
-                                                <td ><strong>{{$contraVoucherDetail->account->account_name ?? ""}}</strong></td>
-                                                <td ><strong>{{$contraVoucherDetail->toaccount->account_name ?? ""}}</strong></td>
-                                                <td  align="right"><strong>{{$contraVoucherDetail->amount}}</strong></td>
-                                                <?php $amount +=$contraVoucherDetail->amount; ?>
+                                                <td width="5%"><strong>{{ $key + 1 }}</strong></td>
+                                                <td><strong>{{ $contraVoucherDetail->account->account_name ?? '' }}
+                                                        {{ $contraVoucherDetail->account->bank_name ?? '' }}
+                                                        {{ $contraVoucherDetail->account->account_code ?? '' }}</strong>
+                                                </td>
+                                                <td><strong>{{ $contraVoucherDetail->toaccount->account_name ?? '' }}
+                                                        {{ $contraVoucherDetail->toaccount->bank_name ?? '' }}
+                                                        {{ $contraVoucherDetail->toaccount->account_code ?? '' }}</strong>
+                                                </td>
+                                                <td align="right"><strong>{{ $contraVoucherDetail->amount }}</strong></td>
+                                                <?php $amount += $contraVoucherDetail->amount; ?>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -111,7 +130,7 @@
                             <div class="col-4  text-left">
                                 <br>
                                 <br>
-                                <p>Prepared By: {{$contraVoucher->createdby->name ?? ""}}<br />
+                                <p>Prepared By: {{ $contraVoucher->createdby->name ?? '' }}<br />
                                     Date:____________________
                                 </p>
                             </div>

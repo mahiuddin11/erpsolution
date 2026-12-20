@@ -15,12 +15,15 @@ use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Project;
+use App\Models\Purchases;
+use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\Transection;
 use helper;
 use App\Services\Settings\DabitVoucherService;
 use App\Transformers\ExpenseTransformer;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Validator;
 
@@ -63,28 +66,37 @@ class DabitVoucherController extends Controller
     /**
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
      */
-    public function create()
+    
+    public function create(Request $request)
     {
-        $title = 'Add New Debit Voucher';
-        
-        
+        $title = 'Add Payment Voucher';
+
+        $selectedAccountId = $request->input('account_id');
+
         $branches = Branch::where('status', 'Active')->where('parent_id', 0)->get();
-       
         $creditaccountheas = ChartOfAccount::whereIn('id', [16, 17])->get();
-        $accounts = ChartOfAccount::where('parent_id', 0)->get();
+           
+        $accounts = ChartOfAccount::whereNotIn('parent_id', [0,1,9])->get();
+
         $dabitvoucher = DabitVoucher::get();
         $projects = Project::all();
         $customers = Customer::all();
         $suppliers = Supplier::all();
         $employees = Employee::all();
+        $supplierLedgers = ChartOfAccount::where('parent_id', 16)->where('status', 'Active')->get();
+        $bankAccounts = ChartOfAccount::where('parent_id', 6)->where('status', 'Active')->get();
+        $purchaseBills = Purchases::whereNotNull('invoice_no')
+            ->where('grand_total', '>', 0)
+            ->orderBy('date', 'desc')
+            ->limit(100)
+            ->get(['id', 'invoice_no', 'supplier_id', 'grand_total', 'ledger_id']);
 
-        $dabitvoucherLastData = DabitVoucher::latest('id')->first();
-        if ($dabitvoucherLastData) :
-            $dabitvoucherData = $dabitvoucherLastData->id + 1;
-        else :
-            $dabitvoucherData = 1;
-        endif;
+       
+        $dabitvoucherLastData = DabitVoucher::lockForUpdate()->latest('id')->first();
+        $dabitvoucherData = $dabitvoucherLastData ? $dabitvoucherLastData->id + 1 : 1;
         $invoice_no = 'DV' . str_pad($dabitvoucherData, 5, "0", STR_PAD_LEFT);
+        
+        // dd($dabitvoucherData , $invoice_no);
 
         return view('backend.pages.settings.dabit_voucher.create', get_defined_vars());
     }
@@ -92,21 +104,28 @@ class DabitVoucherController extends Controller
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function store(Request $request)
-    {
+        public function store(Request $request)
+        {
+            try {
+                $this->validate($request, $this->systemService->storeValidation($request));
+            } catch (ValidationException $e) {
+                session()->flash('error', 'Validation error !!');
+                return redirect()->back()->withErrors($e->errors())->withInput();
+            }
 
-    // dd($request->all());
+            try {
+                $this->systemService->store($request);
+            } catch (\InvalidArgumentException $e) {
+                session()->flash('error', $e->getMessage());
+                return redirect()->back()->withInput();
+            } catch (\Throwable $e) {
+                session()->flash('error', $e->getMessage());
+                return redirect()->back()->withInput();
+            }
 
-        try {
-            $this->validate($request, $this->systemService->storeValidation($request));
-        } catch (ValidationException $e) {
-            session()->flash('error', 'Validation error !!');
-            return redirect()->back()->withErrors($e->errors())->withInput();
+            session()->flash('success', 'Data successfully save!!');
+            return redirect()->route('settings.dabit.voucher.index');
         }
-        $this->systemService->store($request);
-        session()->flash('success', 'Data successfully save!!');
-        return redirect()->route('settings.dabit.voucher.index');
-    }
     /**
      * @param $slug
      * @return \Illuminate\Contracts\View\Factory|\Illuminate\View\View
@@ -347,28 +366,89 @@ class DabitVoucherController extends Controller
      */
     public function approve($id)
     {
-
-        $approved =  $this->systemService->approve($id);
-
-        if ($approved) {
-            session()->flash('success', 'This vourcher approve successfully.');
+        $voucher = DabitVoucher::find($id);
+        if ($voucher && (int) $voucher->approve === 1) {
+            session()->flash('error', 'This voucher is already approved.');
             return redirect()->back();
         }
-    }
 
-    public function show($id)
-    {
-        $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 5)->get();
-        $title = "Debit Voucher";
-        $debitVoucher = DabitVoucher::findOrFail($id);
-        if ($debitVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
-            if ($debitVoucher->viewed == 0) {
-                $debitVoucher->viewed = 1;
-                $debitVoucher->save();
-            }
+        try {
+            $this->systemService->approve($id);
+        } catch (\InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+            return redirect()->back();
+        } catch (\Throwable $e) {
+            session()->flash('error', $e->getMessage());
+            return redirect()->back();
         }
 
+        session()->flash('success', 'Data successfully approved!!');
+        return redirect()->route('settings.dabit.voucher.index');
+    }
+
+    // public function show($id)
+    // {
+    //     $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 5)->get();
+    //     $title = "Debit Voucher";
+    //     $debitVoucher = DabitVoucher::findOrFail($id);
+    //     if ($debitVoucher && count($account_transactions) != 0 && Auth::user()->type == 'Admin') {
+    //         if ($debitVoucher->viewed == 0) {
+    //             $debitVoucher->viewed = 1;
+    //             $debitVoucher->save();
+    //         }
+    //     }
+
+    //     $companyInfo = Company::latest('id')->first();
+    //     return view('backend.pages.settings.dabit_voucher.debit_voucher_show', get_defined_vars());
+    // }
+
+        public function show($id)
+    {
+       $account_transactions = AccountTransaction::where('table_id', $id)->where('type', 5)->get();
+        $title = "Test Payment Voucher";
+        $debitVoucher = DabitVoucher::findOrFail($id);
         $companyInfo = Company::latest('id')->first();
+
+      
+        $billInfo = [];
+        $billTotal = 0;
+        $dueAfterTotal = 0;
+        
+        $voucherAccountIds = $account_transactions->pluck('account_id')->unique()->values()->all();
+        foreach ($account_transactions as $transaction) {
+            $inv = $transaction->payment_invoice;
+            if (empty($inv) || isset($billInfo[$inv])) {
+                continue;
+            }
+            $bill = Purchases::where('invoice_no', $inv)->first();
+            if (! $bill) {
+                continue;
+            }
+            
+            $share = (float) AccountTransaction::where('invoice', $inv)
+                ->whereIn('account_id', $voucherAccountIds)
+                ->where('type', 'purchase')->sum('credit');
+           
+            $paidUpToVoucher = (float) AccountTransaction::where('payment_invoice', $inv)
+                    ->whereIn('account_id', $voucherAccountIds)
+                    ->whereIn('type', [5, 8])->sum('debit')
+                - (float) AccountTransaction::where('payment_invoice', $inv)
+                    ->whereIn('account_id', $voucherAccountIds)
+                    ->where('type', 8)->sum('credit');
+            $dueAfter = $share - $paidUpToVoucher;
+            $billInfo[$inv] = [
+                'amount'    => $share,
+                'date'      => $bill->date,
+                'paid_upto' => $paidUpToVoucher,
+                'due_after' => $dueAfter,
+                'status'    => $dueAfter <= 0.01 ? 'Paid' : ($paidUpToVoucher > 0 ? 'Partial' : 'Unpaid'),
+            ];
+            $billTotal += $share;
+            $dueAfterTotal += $dueAfter;
+        }
+
+       
+        $paidNow = (float) $account_transactions->whereNotNull('payment_invoice')->sum('debit');
         return view('backend.pages.settings.dabit_voucher.debit_voucher_show', get_defined_vars());
     }
 
@@ -421,70 +501,201 @@ class DabitVoucherController extends Controller
         return response()->json(['bill_by_bill' => false, 'payment_invoices' => []]);
     } */
 
+    // public function checkBillByBill(Request $request)
+    // {
+        
+    //     $accountId = $request->input('account_id');
+    //     $account = ChartOfAccount::find($accountId);
 
-    public function checkBillByBill(Request $request)
-    {
-        $accountId = $request->input('account_id');
-        $account   = ChartOfAccount::find($accountId);
+    //     if (! $account || ! $account->bill_by_bill) {
+    //         return response()->json(['bill_by_bill' => false, 'payment_invoices' => []]);
+    //     }
 
-        if (!$account || !$account->bill_by_bill) {
-            return response()->json(['bill_by_bill' => false, 'payment_invoices' => []]);
-        }
+    //     $side = $account->balance_type ?? 'credit'; // credit = সাপ্লায়ার, debit = কাস্টমার
+    //     $details = [];
 
+    //     if ($side === 'credit') {
+           
+    //         $supplierIds = DB::table('suppliers')
+    //             ->join('chart_of_accounts', function ($j) {
+    //                 $j->on('chart_of_accounts.accountable_id', '=', 'suppliers.id')
+    //                   ->where('chart_of_accounts.accountable_type', 'App\\Models\\Supplier');
+    //             })
+    //             ->where('chart_of_accounts.id', $accountId)
+    //             ->pluck('suppliers.id')
+    //             ->all();
 
-        $type        = $account->balance_type ?? 'credit'; // supplier=credit, customer=debit
-        $anotherType = $type == 'credit' ? 'debit' : 'credit';
+    //        $billNosWithShare = AccountTransaction::where('account_id', $accountId)
+    //         ->where('type', 'purchase')
+    //         ->where('credit', '>', 0)
+    //         ->pluck('invoice')->unique()->values()->all();
 
-        $details = [];
+    //         $purchases = Purchases::where(function ($q) use ($accountId, $supplierIds, $billNosWithShare) {
+    //             $q->where('ledger_id', $accountId);
+    //             if ($supplierIds) {
+    //                 $q->orWhereIn('supplier_id', $supplierIds);
+    //             }
+    //             if ($billNosWithShare) {
+    //                 $q->orWhereIn('invoice_no', $billNosWithShare);
+    //             }
+    //         })->orderBy('date')->get();
 
-
-        $invoices = AccountTransaction::where('account_id', $accountId)
-            ->whereNotNull('invoice')
-            ->where('invoice', '!=', '')
-            ->whereNull('payment_invoice')
-            ->whereRaw('(COALESCE(credit, 0) + COALESCE(debit, 0)) > 0') // side এ value
-            ->selectRaw("
-            invoice,
-            MIN(created_at) as created_at,
-            SUM(COALESCE(credit, 0)) as total_credit,
-            SUM(COALESCE(debit, 0))  as total_debit
-        ")
-            ->groupBy('invoice')
-            ->get();
-
-
-
-        foreach ($invoices as $inv) {
-
-            // net = credit - debit (positive = credit side bill, negative = debit side bill)
-            $netOriginal = $inv->total_credit - $inv->total_debit;
-
-            $settled = AccountTransaction::where('payment_invoice', $inv->invoice)
-                ->where('account_id', $accountId)
-                ->selectRaw('
-            SUM(COALESCE(credit, 0)) as paid_credit,
-            SUM(COALESCE(debit, 0))  as paid_debit
-        ')
-                ->first();
-
-            $settledNet = ($settled->paid_credit ?? 0) - ($settled->paid_debit ?? 0);
-            $due        = $netOriginal + $settledNet;
-
-            if (abs($due) > 0.01) {
-                $details[] = [
-                    'invoice' => $inv->invoice,
-                    'date'    => date('Y-m-d', strtotime($inv->created_at)),
-                    'amount'  => round(abs($due), 2),
-                ];
-            }
-        }
+    //         foreach ($purchases as $bill) {
+                
+    //             $share = (float) AccountTransaction::where('invoice', $bill->invoice_no)
+    //                 ->where('account_id', $accountId)
+    //                 ->where('type', 'purchase')->sum('credit');
+               
+    //             $paid = (float) AccountTransaction::where('payment_invoice', $bill->invoice_no)
+    //                     ->where('account_id', $accountId)
+    //                     ->whereIn('type', [5, 8])->sum('debit')
+    //                 - (float) AccountTransaction::where('payment_invoice', $bill->invoice_no)
+    //                     ->where('account_id', $accountId)
+    //                     ->where('type', 8)->sum('credit');
+    //             $due = $share - $paid;
 
 
-        return response()->json([
-            'bill_by_bill'     => true,
-            'payment_invoices' => $details,
-        ]);
-    }
+    //             if ($due > 0.01) {
+    //                 $details[] = [
+    //                     'invoice' => $bill->invoice_no,
+    //                     'date'    => $bill->date ? date('Y-m-d', strtotime($bill->date)) : '',
+    //                     'amount'  => round($due, 2),
+    //                 ];
+    //             }
+    //         }
+    //     } else {
+            
+    //         $customerIds = DB::table('customers')
+    //             ->join('chart_of_accounts', function ($j) {
+    //                 $j->on('chart_of_accounts.accountable_id', '=', 'customers.id')
+    //                   ->where('chart_of_accounts.accountable_type', 'App\\Models\\Customer');
+    //             })
+    //             ->where('chart_of_accounts.id', $accountId)
+    //             ->pluck('customers.id')
+    //             ->all();
+
+    //         $sales = Sale::where(function ($q) use ($accountId, $customerIds) {
+    //             $q->where('ledger_id', $accountId);
+    //             if ($customerIds) {
+    //                 $q->orWhereIn('customer_id', $customerIds);
+    //             }
+    //         })->where('payment_type', '!=', 'Cash')->orderBy('date')->get();
+
+    //         foreach ($sales as $bill) {
+    //             $received = (float) AccountTransaction::where('payment_invoice', $bill->invoice_no)
+    //                 ->where('type', 6)->sum('credit');
+    //             $due = (float) $bill->grand_total - $received;
+    //             if ($due > 0.01) {
+    //                 $details[] = [
+    //                     'invoice' => $bill->invoice_no,
+    //                     'date'    => $bill->date ? date('Y-m-d', strtotime($bill->date)) : '',
+    //                     'amount'  => round($due, 2),
+    //                 ];
+    //             }
+    //         }
+    //     }
+
+    //     if ($request->input('context') === 'journal') {
+
+        
+    //         $dvInvoices = AccountTransaction::where('account_id', $accountId)
+    //             ->where('invoice', 'like', 'DV%')
+    //             ->where('type', 5)
+    //             ->whereNull('payment_invoice')
+    //             ->selectRaw("invoice, MIN(created_at) as created_at, SUM(COALESCE(debit, 0)) - SUM(COALESCE(credit, 0)) as advance_amount")
+    //             ->groupBy('invoice')
+    //             ->get();
+
+    //         foreach ($dvInvoices as $dv) {
+                
+    //             $adjusted = (float) AccountTransaction::where('account_id', $accountId)
+    //                     ->where('payment_invoice', $dv->invoice)
+    //                     ->where('type', 8)->sum('credit')
+    //                 - (float) AccountTransaction::where('account_id', $accountId)
+    //                     ->where('payment_invoice', $dv->invoice)
+    //                     ->where('type', 8)->sum('debit');
+    //             $remaining = (float) $dv->advance_amount - $adjusted;
+    //             if ($remaining > 0.01) {
+    //                 $details[] = [
+    //                     'invoice' => $dv->invoice,
+    //                     'date'    => $dv->created_at ? date('Y-m-d', strtotime($dv->created_at)) : '',
+    //                     'amount'  => round($remaining, 2),
+    //                 ];
+    //             }
+    //         }
+    //     }
+
+
+
+    //     return response()->json([
+    //         'bill_by_bill'     => true,
+    //         'payment_invoices' => $details,
+    //     ]);
+    // }
+
+    // public function checkBillByBill(Request $request)
+    // {
+    //     $accountId = $request->input('account_id');
+    //     $account   = ChartOfAccount::find($accountId);
+
+    //     if (!$account || !$account->bill_by_bill) {
+    //         return response()->json(['bill_by_bill' => false, 'payment_invoices' => []]);
+    //     }
+
+
+    //     $type        = $account->balance_type ?? 'credit'; // supplier=credit, customer=debit
+    //     $anotherType = $type == 'credit' ? 'debit' : 'credit';
+
+    //     $details = [];
+
+
+    //     $invoices = AccountTransaction::where('account_id', $accountId)
+    //         ->whereNotNull('invoice')
+    //         ->where('invoice', '!=', '')
+    //         ->whereNull('payment_invoice')
+    //         ->whereRaw('(COALESCE(credit, 0) + COALESCE(debit, 0)) > 0') // side এ value
+    //         ->selectRaw("
+    //         invoice,
+    //         MIN(created_at) as created_at,
+    //         SUM(COALESCE(credit, 0)) as total_credit,
+    //         SUM(COALESCE(debit, 0))  as total_debit
+    //     ")
+    //         ->groupBy('invoice')
+    //         ->get();
+
+
+
+    //     foreach ($invoices as $inv) {
+
+    //         // net = credit - debit (positive = credit side bill, negative = debit side bill)
+    //         $netOriginal = $inv->total_credit - $inv->total_debit;
+
+    //         $settled = AccountTransaction::where('payment_invoice', $inv->invoice)
+    //             ->where('account_id', $accountId)
+    //             ->selectRaw('
+    //         SUM(COALESCE(credit, 0)) as paid_credit,
+    //         SUM(COALESCE(debit, 0))  as paid_debit
+    //     ')
+    //             ->first();
+
+    //         $settledNet = ($settled->paid_credit ?? 0) - ($settled->paid_debit ?? 0);
+    //         $due        = $netOriginal + $settledNet;
+
+    //         if (abs($due) > 0.01) {
+    //             $details[] = [
+    //                 'invoice' => $inv->invoice,
+    //                 'date'    => date('Y-m-d', strtotime($inv->created_at)),
+    //                 'amount'  => round(abs($due), 2),
+    //             ];
+    //         }
+    //     }
+
+
+    //     return response()->json([
+    //         'bill_by_bill'     => true,
+    //         'payment_invoices' => $details,
+    //     ]);
+    // }
 
     /*  public function checkBillByBill(Request $request)
     {
@@ -541,4 +752,69 @@ class DabitVoucherController extends Controller
             'payment_invoices' => $details,
         ]);
     } */
+
+    // date 12/10/2026
+        public function checkBillByBill(Request $request)
+        {
+            $accountId = $request->input('account_id');
+            $account   = ChartOfAccount::find($accountId);
+
+            if (!$account || !$account->bill_by_bill) {
+                return response()->json(['bill_by_bill' => false, 'payment_invoices' => []]);
+            }
+
+
+            $type        = $account->balance_type ?? 'credit'; // supplier=credit, customer=debit
+            $anotherType = $type == 'credit' ? 'debit' : 'credit';
+
+            $details = [];
+
+
+            $invoices = AccountTransaction::where('account_id', $accountId)
+                ->whereNotNull('invoice')
+                ->where('invoice', '!=', '')
+                ->whereNull('payment_invoice')
+                ->whereRaw('(COALESCE(credit, 0) + COALESCE(debit, 0)) > 0') // side ржП value
+                ->selectRaw("
+                invoice,
+                MIN(created_at) as created_at,
+                SUM(COALESCE(credit, 0)) as total_credit,
+                SUM(COALESCE(debit, 0))  as total_debit
+            ")
+                ->groupBy('invoice')
+                ->get();
+
+
+
+            foreach ($invoices as $inv) {
+
+                // net = credit - debit (positive = credit side bill, negative = debit side bill)
+                $netOriginal = $inv->total_credit - $inv->total_debit;
+
+                $settled = AccountTransaction::where('payment_invoice', $inv->invoice)
+                    ->where('account_id', $accountId)
+                    ->selectRaw('
+                SUM(COALESCE(credit, 0)) as paid_credit,
+                SUM(COALESCE(debit, 0))  as paid_debit
+            ')
+                    ->first();
+
+                $settledNet = ($settled->paid_credit ?? 0) - ($settled->paid_debit ?? 0);
+                $due        = $netOriginal + $settledNet;
+
+                if (abs($due) > 0.01) {
+                    $details[] = [
+                        'invoice' => $inv->invoice,
+                        'date'    => date('Y-m-d', strtotime($inv->created_at)),
+                        'amount'  => round(abs($due), 2),
+                    ];
+                }
+            }
+
+
+            return response()->json([
+                'bill_by_bill'     => true,
+                'payment_invoices' => $details,
+            ]);
+        }
 }

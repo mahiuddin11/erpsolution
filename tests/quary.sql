@@ -74,5 +74,42 @@ WHERE sd.product_id = 1608
 ORDER BY s.date DESC, sd.sale_id DESC;
 
 
+
 -- product issue 
 -- product id  1648 , 1645
+
+
+SELECT id, voucher_no, note,
+    CASE
+        WHEN REGEXP_LIKE(note, 'Cheque[[:space:]]*(no)?[[:space:]:-]*[0-9]+', 'i')
+            THEN CONCAT('Cheque no-', REGEXP_REPLACE(REGEXP_SUBSTR(note, 'Cheque[[:space:]]*(no)?[[:space:]:-]*[0-9]+', 1, 1, 'i'), '[^0-9]', ''))
+        WHEN REGEXP_LIKE(note, 'CHK[[:space:]:-]*[0-9]+', 'i')
+            THEN CONCAT('Cheque no-', REGEXP_REPLACE(REGEXP_SUBSTR(note, 'CHK[[:space:]:-]*[0-9]+', 1, 1, 'i'), '[^0-9]', ''))
+        WHEN REGEXP_LIKE(note, '[0-9]{5,10}')
+            THEN CONCAT('Cheque no-', REGEXP_SUBSTR(note, '[0-9]{5,10}'))
+        ELSE NULL
+    END AS extracted_check_number
+FROM contra_vouchers
+WHERE note IS NOT NULL
+  AND note != ''
+  AND (check_number IS NULL OR check_number = '')
+ORDER BY id;
+
+UPDATE contra_vouchers
+SET check_number = CASE
+        WHEN REGEXP_LIKE(note, 'Cheque[[:space:]]*(no)?[[:space:]:-]*[0-9]+', 'i')
+            THEN CONCAT('Cheque no-', REGEXP_REPLACE(REGEXP_SUBSTR(note, 'Cheque[[:space:]]*(no)?[[:space:]:-]*[0-9]+', 1, 1, 'i'), '[^0-9]', ''))
+        WHEN REGEXP_LIKE(note, 'CHK[[:space:]:-]*[0-9]+', 'i')
+            THEN CONCAT('Cheque no-', REGEXP_REPLACE(REGEXP_SUBSTR(note, 'CHK[[:space:]:-]*[0-9]+', 1, 1, 'i'), '[^0-9]', ''))
+        WHEN REGEXP_LIKE(note, '[0-9]{5,10}')
+            THEN CONCAT('Cheque no-', REGEXP_SUBSTR(note, '[0-9]{5,10}'))
+        ELSE NULL
+    END
+WHERE note IS NOT NULL
+  AND note != ''
+  AND (check_number IS NULL OR check_number = '')
+  AND (
+      REGEXP_LIKE(note, 'Cheque[[:space:]]*(no)?[[:space:]:-]*[0-9]+', 'i')
+      OR REGEXP_LIKE(note, 'CHK[[:space:]:-]*[0-9]+', 'i')
+      OR REGEXP_LIKE(note, '[0-9]{5,10}')
+  );

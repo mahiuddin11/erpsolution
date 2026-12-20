@@ -66,13 +66,15 @@
                                     <th>Branch</th>
                                     <th>Warehouse</th>
                                     <th>Supplier</th>
-                                    <th>Payment Type</th>
                                     <th>Quantity</th>
-                                    <th>Unit Price</th>
+                                    {{-- <th>Unit Price</th> --}}
                                     <th>Grand Total</th>
                                     <th>Discount</th>
                                     <th>Net Total</th>
+                                    <th>Payment Type</th>
+                                    <th>payment</th>
                                     <th>Status</th>
+                                    <th>Create By</th>
                                     <th>Action</th>
 
                                 </tr>
@@ -88,13 +90,15 @@
                                     <th>Branch</th>
                                     <th>Warehouse</th>
                                     <th>Supplier</th>
-                                    <th>Payment Type</th>
                                     <th>Quantity</th>
-                                    <th>Unit Price</th>
+                                    {{-- <th>Unit Price</th> --}}
                                     <th>Grand Total</th>
                                     <th>Discount</th>
                                     <th>Net Total</th>
+                                    <th>Payment Type</th>
+                                    <th>payment</th>
                                     <th>Status</th>
+                                    <th>Create By</th>
                                     <th>Action</th>
                                 </tr>
                             </tfoot>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>No Internet Connection — Water Technology BD</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            background: #0f172a;
+            color: #ffffff;
+            font-family: sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .box {
+            max-width: 340px;
+        }
+
+        .box img {
+            width: 96px;
+            height: 96px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #cbd5e1;
+            margin-bottom: 24px;
+        }
+
+        button {
+            background: #0077b6;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 28px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .note {
+            margin-top: 18px;
+            font-size: 13px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="box">
+
+        <h1>No Internet Connection</h1>
+        <p>An internet connection is needed to use the ERP. Please try again once you are back online — none of your
+            data is lost.</p>
+        <button onclick="location.reload()">Try Again</button>
+        <div class="note">This page will reload automatically once you are back online.</div>
+    </div>
+    <script>
+        window.addEventListener('online', function () { location.reload(); });
+    </script>
+</body>
+
+</html>

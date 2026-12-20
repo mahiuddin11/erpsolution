@@ -76,8 +76,11 @@
                                     ?>
                                     <thead>
                                         <tr>
-                                            <td height="25" width="5%"><strong>SL.</strong></td>
-                                            <td width="12%"><strong>Account</strong></td>
+                                            <td height="25" width="2%"><strong>SL.</strong></td>
+                                            <td width="15%"><strong>Account</strong></td>
+                                            <td width="5%"><strong>Against Bill</strong></td>
+                                            <td width="5%"><strong>Bill Amount</strong></td>
+                                            <td width="5%"><strong>Due After</strong></td>
                                             @php
                                                 $voucher = $account_transactions->first();
                                             @endphp
@@ -85,13 +88,13 @@
                                                 @php
                                                     $count += 1;
                                                 @endphp
-                                                <td width="12%"><strong>Project</strong></td>
+                                                <td width="15%"><strong>Project</strong></td>
                                             @endif
                                             @if (!empty($voucher->debitVoucher->supplier_id))
                                                 @php
                                                     $count += 1;
                                                 @endphp
-                                                <td width="12%"><strong>Supplier</strong></td>
+                                                <td width="15%"><strong>Supplier</strong></td>
                                             @endif
                                             @if (!empty($voucher->debitVoucher->customer_id))
                                                 @php
@@ -112,9 +115,6 @@
                                             <td width="10%" align="right">
                                                 <strong>Credit</strong>
                                             </td>
-                                            {{-- <td width="10%" align="right">
-                                                <strong>Balance</strong>
-                                            </td> --}}
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -131,7 +131,20 @@
                                                     </td>
 
                                                     <td align="right">
-                                                        <strong>{{ $transaction->account->account_name ??" " }}</strong>
+                                                        <strong>{{ $transaction->account->account_name ?? ' ' }}</strong>
+                                                    </td>
+
+                                                    <td align="right">
+                                                        <strong>{{ $transaction->payment_invoice ?? '' }}</strong>
+                                                        @if (!empty($transaction->payment_invoice) && isset($billInfo[$transaction->payment_invoice]))
+                                                            <br><span>{{ $billInfo[$transaction->payment_invoice]['status'] }}</span>
+                                                        @endif
+                                                    </td>
+                                                    <td align="right">
+                                                        <strong>{{ !empty($transaction->payment_invoice) && isset($billInfo[$transaction->payment_invoice]) ? number_format($billInfo[$transaction->payment_invoice]['amount'], 2) : '' }}</strong>
+                                                    </td>
+                                                    <td align="right">
+                                                        <strong>{{ !empty($transaction->payment_invoice) && isset($billInfo[$transaction->payment_invoice]) ? number_format($billInfo[$transaction->payment_invoice]['due_after'], 2) : '' }}</strong>
                                                     </td>
 
                                                     @if (!empty($voucher->debitVoucher->project_id))
@@ -163,7 +176,7 @@
                                                         $totalDebit += $transaction->debit == null ? 0 : $transaction->debit;
                                                         ?>
                                                         <strong>
-                                                            {{ $transaction->debit == null ? 0 : $transaction->debit }}</strong>
+                                                            {{ number_format($transaction->debit == null ? 0 : $transaction->debit, 2) }}</strong>
 
                                                     </td>
                                                     <td align="right">
@@ -171,49 +184,70 @@
                                                         $totalCredit += $transaction->credit == null ? 0 : $transaction->credit;
                                                         ?>
                                                         <strong>
-                                                            {{ $transaction->credit == null ? 0 : $transaction->credit }}</strong>
+                                                            {{ number_format($transaction->credit == null ? 0 : $transaction->credit, 2) }}</strong>
 
                                                     </td>
                                                 </tr>
                                             @endforeach
                                         @else
                                             <tr>
-                                                <td colspan="6" class="text-center">No Data Found</td>
+                                                <td colspan="{{ 7 + $count }}" class="text-center">No Data Found</td>
                                             </tr>
                                         @endif
                                     </tbody>
                                     <tfoot>
                                         <tr class="table_data">
-                                            <td colspan="{{ 1 + $count }}"><strong>Note:
+                                            <td colspan="{{ 4 + $count }}"><strong>Note:
                                                     {{ $debitVoucher->note }}</strong>
                                             </td>
                                             <td align="right"><strong>Total</strong>
                                             </td>
                                             <td align="right">
-                                                <strong>{{ $totalDebit }}</strong>
+                                                <strong>{{ number_format($totalDebit, 2) }}</strong>
                                             </td>
                                             <td align="right">
-                                                <strong>{{ $totalCredit }}</strong>
+                                                <strong>{{ number_format($totalCredit, 2) }}</strong>
                                             </td>
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
 
-                            <div class="col-4  text-left">
+                            <div class="col-12 mt-3 table-responsive">
+                                <table class="table table-bordered table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Bills in this voucher</th>
+                                            <th>Bill Total</th>
+                                            <th>Paid Now</th>
+                                            <th>Due After</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>{{ count($billInfo) }}</strong></td>
+                                            <td align="right"><strong>{{ number_format($billTotal, 2) }}</strong></td>
+                                            <td align="right"><strong>{{ number_format($paidNow, 2) }}</strong></td>
+                                            <td align="right"><strong>{{ number_format($dueAfterTotal, 2) }}</strong></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="col-12 col-md-4 text-left">
                                 <br>
                                 <br>
-                                <p>Prepared By: {{$debitVoucher->createBy->name ?? ""}}<br />
+                                <p>Prepared By: {{ $debitVoucher->createBy->name ?? '' }}<br />
                                     Date:____________________
                                 </p>
                             </div>
-                            <div class="col-4 text-center">
+                            <div class="col-12 col-md-4 text-center">
                                 <br>
                                 <br>
                                 <p>Received By:________________<br />
                                     Date:_________________</p>
                             </div>
-                            <div class="col-4 text-right">
+                            <div class="col-12 col-md-4 text-right">
                                 <br>
                                 <br>
                                 <p>Approved By:________________<br />

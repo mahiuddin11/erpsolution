@@ -4,9 +4,273 @@
     {{ $pgTitle }} - Admin Panel
 @endsection
 
-<!-- Common Dashboard CSS (shared by all department dashboards) -->
-<link rel="stylesheet"
-    href="{{ asset('css/dashboard-style.css') }}?v={{ filemtime(public_path('css/dashboard-style.css')) }}">
+@section('styles')
+    {{-- Common Dashboard CSS (placed inside @section('styles') to avoid Quirks Mode) --}}
+    <link rel="stylesheet"
+        href="{{ asset('css/dashboard-style.css') }}?v={{ filemtime(public_path('css/dashboard-style.css')) }}">
+
+    <style>
+        .hrm-wrap {
+            overflow-x: hidden;
+        }
+
+        .hrm-wrap .row.g-3 {
+            row-gap: 0.75rem;
+        }
+
+        .hrm-wrap .metric-top {
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .hrm-wrap .metric-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .82);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+        }
+
+        .hrm-wrap .metric-value {
+            font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+        }
+
+        .hrm-wrap .panel-header {
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hrm-wrap .panel-header-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .hrm-wrap .panel-header-title i {
+            color: #059669;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .hrm-wrap .scroll-box {
+            height: auto !important;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .hrm-wrap .scroll-box.hrm-scroll-sm {
+            max-height: 250px;
+        }
+
+        .hrm-wrap .empty-state {
+            height: auto;
+            min-height: 115px;
+            padding: 24px 12px;
+            text-align: center;
+        }
+
+        .hrm-wrap .empty-state i {
+            font-size: 1.9rem;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        /* Quick Actions grid */
+        .hrm-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .hrm-quick-grid .quick-btn {
+            margin-bottom: 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: .86rem;
+        }
+
+        .hrm-quick-grid .quick-btn-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #059669;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: .9rem;
+        }
+
+        .hrm-wrap .hrm-quick-grid .quick-btn-icon i {
+            color: #059669;
+            font-size: .9rem;
+        }
+
+        .hrm-quick-grid .quick-btn:hover {
+            background: #f8fafc;
+            border-color: #10b981;
+            transform: translateY(-1px);
+        }
+
+        /* Position Distribution typography */
+        .hrm-wrap .dept-card-name {
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.25;
+            min-height: 2.5em;
+        }
+
+        /* Attendance filter bar */
+        .hrm-att-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .hrm-att-filters select,
+        .hrm-att-filters input {
+            flex: 1 1 150px;
+            min-width: 0;
+        }
+
+        .hrm-wrap .person-row {
+            gap: 8px;
+        }
+
+        .hrm-wrap .person-row>div {
+            min-width: 0;
+        }
+
+        .hrm-leave-title {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+
+        /* Equal 7-column Calendar (prevents Friday text from squishing other days) */
+        .hrm-wrap .cal-grid {
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .hrm-wrap .cal-cell {
+            min-width: 0;
+            overflow: hidden;
+            min-height: 68px;
+            padding: 6px;
+            transition: background .15s;
+        }
+
+        .hrm-wrap .cal-cell.is-today {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+
+        .hrm-wrap .cal-cell.is-today .cal-date {
+            color: #047857;
+            font-weight: 800;
+        }
+
+        .hrm-wrap .cal-cell.muted {
+            opacity: .55;
+            background: #f3f4f6;
+        }
+
+        .hrm-wrap .cal-evt {
+            display: block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .hrm-sidebar-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .hrm-quick-modal-dialog {
+            max-width: 1140px;
+            width: 92vw;
+            margin: 1.5rem auto;
+        }
+
+        @media (max-width: 768px) {
+            .hrm-wrap {
+                padding: 2px;
+            }
+
+            .hrm-wrap .panel-header {
+                padding: 12px 14px;
+                font-size: .95rem;
+            }
+
+            .hrm-wrap .panel-body {
+                padding: 14px 12px;
+            }
+
+            .hrm-wrap .metric-card {
+                padding: 14px;
+            }
+
+            .hrm-quick-modal-dialog {
+                max-width: 96vw;
+                width: 96vw;
+                margin: .75rem auto;
+            }
+
+            .hrm-quick-modal-dialog .modal-content {
+                height: 88vh !important;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .hrm-wrap .dept-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .hrm-quick-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hrm-wrap .cal-grid {
+                gap: 3px;
+            }
+
+            .hrm-wrap .cal-cell {
+                min-height: 52px;
+                padding: 4px 3px;
+                border-radius: 6px;
+            }
+
+            .hrm-wrap .cal-date {
+                font-size: .7rem;
+            }
+
+            .hrm-wrap .cal-evt {
+                font-size: .58rem;
+                padding: 1px 3px;
+            }
+        }
+    </style>
+@endsection
 
 
 @section('navbar-content')
@@ -27,7 +291,7 @@
 @endsection
 
 @section('admin-content')
-    <div class="dashboard-wrap">
+    <div class="dashboard-wrap hrm-wrap">
 
         {{-- @if ($user->branch_id !== null)
             <div class="row mb-3">
@@ -66,7 +330,10 @@
             @if ($isAdmin)
                 <div class="col-lg-6">
                     <div class="panel h-100">
-                        <div class="panel-header"><i class="bi bi-building"></i> Position Distribution</div>
+                        <div class="panel-header">
+                            <span class="panel-header-title"><i class="fas fa-sitemap"></i> Position Distribution</span>
+                            <span class="text-muted small">Click for list</span>
+                        </div>
                         <div class="panel-body">
                             <div class="scroll-box" id="deptDistribution"></div>
                         </div>
@@ -77,7 +344,9 @@
 
             <div class="col-lg-6">
                 <div class="panel h-100">
-                    <div class="panel-header"><i class="bi bi-briefcase"></i> Quick Actions</div>
+                    <div class="panel-header">
+                        <span class="panel-header-title"><i class="fas fa-bolt"></i> Quick Actions</span>
+                    </div>
                     <div class="panel-body">
                         <div class="scroll-box" id="quickActions"></div>
                     </div>
@@ -87,7 +356,9 @@
             @if ($isAdmin)
                 <div class="col-lg-6">
                     <div class="panel h-100">
-                        <div class="panel-header"><i class="bi bi-calendar-event"></i> Employees on Leave</div>
+                        <div class="panel-header">
+                            <span class="panel-header-title"><i class="fas fa-calendar-times"></i> Employees on Leave</span>
+                        </div>
                         <div class="panel-body">
                             <div class="scroll-box" id="onLeaveList"></div>
                         </div>
@@ -98,12 +369,14 @@
             <div class="col-lg-6">
                 <div class="panel h-100">
                     <div class="panel-header">
-                        <i class="bi bi-person-check"></i>
-                        @if ($isAdmin)
-                            Attendance Today
-                        @else
-                            Attendance (Last 30 Days)
-                        @endif
+                        <span class="panel-header-title">
+                            <i class="fas fa-user-check"></i>
+                            @if ($isAdmin)
+                                Attendance Today
+                            @else
+                                Attendance (Last 30 Days)
+                            @endif
+                        </span>
                     </div>
                     <div class="panel-body">
                         <div class="scroll-box" id="missingAttendance"></div>
@@ -119,37 +392,42 @@
         <div class="row g-3">
             <div class="col-lg-8">
                 <div class="panel h-100">
-                    <div class="panel-header"><i class="bi bi-calendar3"></i> Events &amp; Holidays Calendar</div>
+                    <div class="panel-header">
+                        <span class="panel-header-title"><i class="fas fa-calendar-alt"></i> Events &amp; Holidays Calendar</span>
+                    </div>
                     <div class="panel-body">
                         <div class="calendar-head">
-                            <button class="btn btn-sm btn-outline-secondary" id="prevMonth"><i
-                                    class="bi bi-chevron-left"></i></button>
-                            <div class="fw-semibold" id="calMonthLabel"></div>
-                            <button class="btn btn-sm btn-outline-secondary" id="nextMonth"><i
-                                    class="bi bi-chevron-right"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" id="prevMonth" aria-label="Previous Month"><i
+                                    class="fas fa-chevron-left"></i></button>
+                            <div class="font-weight-bold" id="calMonthLabel"></div>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" id="nextMonth" aria-label="Next Month"><i
+                                    class="fas fa-chevron-right"></i></button>
                         </div>
                         <div class="cal-grid" id="calGrid"></div>
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4 d-flex flex-column gap-3">
+            <div class="col-lg-4 hrm-sidebar-stack">
                 <div class="panel">
-                    <div class="panel-header"><i class="bi bi-calendar-check"></i> Recent Leave Applications</div>
+                    <div class="panel-header">
+                        <span class="panel-header-title"><i class="fas fa-file-signature"></i> Recent Leave Applications</span>
+                        <span class="text-muted small">Click to review</span>
+                    </div>
                     <div class="panel-body">
-                        <div class="scroll-box" style="height:230px" id="leaveApplications"></div>
+                        <div class="scroll-box hrm-scroll-sm" id="leaveApplications"></div>
                     </div>
                 </div>
                 <div class="panel">
-                    <div class="panel-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-file-earmark-text"></i> Announcements</span>
+                    <div class="panel-header">
+                        <span class="panel-header-title"><i class="fas fa-bullhorn"></i> Announcements</span>
                         @if ($isAdmin)
                             <button class="btn btn-xs btn-success" type="button" id="btnNewAnnouncement">
-                                <i class="bi bi-plus"></i> New
+                                <i class="fas fa-plus"></i> New
                             </button>
                         @endif
                     </div>
                     <div class="panel-body">
-                        <div class="scroll-box" style="height:230px" id="announcements"></div>
+                        <div class="scroll-box hrm-scroll-sm" id="announcements"></div>
                     </div>
                 </div>
             </div>
@@ -174,8 +452,7 @@
 
     {{-- ============ Quick Action iframe Modal (Point 3) ============ --}}
     <div class="modal fade" id="quickActionModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable" style="max-width: 1140px; width: 70%;"
-            role="document">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable hrm-quick-modal-dialog" role="document">
             <div class="modal-content" style="height: 85vh;">
                 <div class="modal-header">
                     <h5 class="modal-title" id="quickActionModalTitle">Action</h5>
@@ -272,25 +549,43 @@
             </div>
         </div>
     </div>
+@endsection
 
+@section('scripts')
     <script>
         const isAdmin = @json($isAdmin);
         const API_BASE = '/api/hrm-dashboard';
+        const SMS_API_BASE = '/api/sms-configuration';
         const CSRF_TOKEN = '{{ csrf_token() }}';
         // Office coordinates -- existing checkLocation() logic-er sathe consistent rakha
         const OFFICE_LAT = "{{ config('officeLocation.latitude') }}";
         const OFFICE_LNG = "{{ config('officeLocation.longitude') }}";
 
+        const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[c]));
+        const debounce = (fn, delay = 350) => {
+            let t;
+            return (...a) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn(...a), delay);
+            };
+        };
+
         // Location badge generate -- office match hole "Office" (non-clickable),
         // GPS na thakle "GPS OFF" (non-clickable), onnothay clickable "Location" badge
         function locationBadge(lat, lng) {
             if (!lat || !lng) {
-                return `<span class="badge badge-danger"><i class="bi bi-geo-alt"></i> GPS OFF</span>`;
+                return `<span class="badge badge-danger"><i class="fas fa-map-marker-alt"></i> GPS OFF</span>`;
             }
             if (String(lat) === OFFICE_LAT && String(lng) === OFFICE_LNG) {
-                return `<span class="badge badge-success"><i class="bi bi-building"></i> Office</span>`;
+                return `<span class="badge badge-success"><i class="fas fa-building"></i> Office</span>`;
             }
-            return `<span class="badge badge-info loc-btn" style="cursor:pointer" data-lat="${lat}" data-lng="${lng}"><i class="bi bi-geo-alt-fill"></i> Location</span>`;
+            return `<span class="badge badge-info loc-btn" style="cursor:pointer" data-lat="${escHtml(lat)}" data-lng="${escHtml(lng)}"><i class="fas fa-map-marker-alt"></i> Location</span>`;
         }
 
 
@@ -336,17 +631,18 @@
             sub,
             icon,
             theme,
-            type
+            type,
+            colClass = 'col-6 col-lg-3'
         }) {
             return `
-  <div class="col-6 col-lg-3">
+  <div class="${colClass}">
     <div class="metric-card card-${theme} kpi-clickable" style="cursor:pointer" data-kpi-type="${type}">
       <div class="metric-top">
-        <div class="metric-title">${title}</div>
-        <i class="bi ${icon} metric-icon fs-5"></i>
+        <div class="metric-title">${escHtml(title)}</div>
+        <i class="fas ${icon} metric-icon"></i>
       </div>
-      <div class="metric-value">${value}</div>
-      <div class="metric-sub">${sub}</div>
+      <div class="metric-value">${escHtml(value)}</div>
+      <div class="metric-sub">${escHtml(sub)}</div>
     </div>
   </div>`;
         }
@@ -371,7 +667,7 @@
 
                     if (!rows.length) {
                         body.innerHTML =
-                            `<div class="empty-state"><i class="bi bi-inbox"></i><p>No records found</p></div>`;
+                            `<div class="empty-state"><i class="fas fa-inbox"></i><p>No records found</p></div>`;
                         return;
                     }
 
@@ -379,36 +675,36 @@
                         // Point: Check-in, Check-in Location, Check-out, Check-out Location -- structured
                         body.innerHTML =
                             `<ul class="list-group">${rows.map(r => `
-                                                                                                                                                                                                          <li class="list-group-item">
-                                                                                                                                                                                                              <div class="fw-bold mb-2">${r.title}</div>
-                                                                                                                                                                                                              <div class="d-flex justify-content-between align-items-center small mb-1">
-                                                                                                                                                                                                                  <span class="text-muted">Check-in: ${r.sign_in ?? '-'}</span>
-                                                                                                                                                                                                                  ${locationBadge(r.in_lat, r.in_lng)}
-                                                                                                                                                                                                              </div>
-                                                                                                                                                                                                              <div class="d-flex justify-content-between align-items-center small">
-                                                                                                                                                                                                                  <span class="text-muted">Check-out: ${r.sign_out ?? 'Not yet'}</span>
-                                                                                                                                                                                                                  ${r.sign_out ? locationBadge(r.out_lat, r.out_lng) : '<span class="badge badge-secondary">Pending</span>'}
-                                                                                                                                                                                                              </div>
-                                                                                                                                                                                                          </li>`).join('')}</ul>`;
+                                <li class="list-group-item">
+                                    <div class="font-weight-bold mb-2">${escHtml(r.title)}</div>
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="text-muted">Check-in: ${escHtml(r.sign_in ?? '-')}</span>
+                                        ${locationBadge(r.in_lat, r.in_lng)}
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center small">
+                                        <span class="text-muted">Check-out: ${escHtml(r.sign_out ?? 'Not yet')}</span>
+                                        ${r.sign_out ? locationBadge(r.out_lat, r.out_lng) : '<span class="badge badge-secondary">Pending</span>'}
+                                    </div>
+                                </li>`).join('')}</ul>`;
                     } else if (type === 'absent_today') {
                         body.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-2">
             <label class="mb-0">
-                <input type="checkbox" id="absentSelectAll"> Select All
+                <input type="checkbox" id="absentSelectAll" aria-label="Select All"> Select All
             </label>
             <span class="text-muted small"><span id="absentSelectedCount">0</span> employee(s) selected</span>
         </div>
 
         <ul class="list-group mb-3" id="absentEmployeeList" style="max-height:260px; overflow-y:auto;">
             ${rows.map(r => `
-                                                                                <li class="list-group-item d-flex justify-content-between align-items-center absent-emp-row">
-                                                                                    <span>
-                                                                                        <input type="checkbox" class="absent-sms-check mr-2" value="${r.id}" data-name="${r.title}">
-                                                                                        ${r.title}
-                                                                                        ${r.id_card ? `<span class="text-muted small">(${r.id_card})</span>` : ''}
-                                                                                    </span>
-                                                                                    <span class="text-muted small">${r.subtitle}</span>
-                                                                                </li>`).join('')}
+                <li class="list-group-item d-flex justify-content-between align-items-center absent-emp-row">
+                    <span>
+                        <input type="checkbox" class="absent-sms-check mr-2" value="${escHtml(r.id)}" data-name="${escHtml(r.title)}" aria-label="${escHtml(r.title)}">
+                        ${escHtml(r.title)}
+                        ${r.id_card ? `<span class="text-muted small">(${escHtml(r.id_card)})</span>` : ''}
+                    </span>
+                    <span class="text-muted small">${escHtml(r.subtitle)}</span>
+                </li>`).join('')}
         </ul>
 
         <div class="font-weight-bold mb-2">Select a Message Template</div>
@@ -418,7 +714,7 @@
 
         <div class="mt-3 pt-3 border-top">
             <button type="button" class="btn btn-sm btn-primary" id="btnSendAbsentSms" disabled>
-                <i class="bi bi-send"></i> Send SMS
+                <i class="fas fa-paper-plane"></i> Send SMS
             </button>
         </div>`;
 
@@ -427,16 +723,16 @@
                     } else {
                         body.innerHTML =
                             `<ul class="list-group">${rows.map(r => `
-                                                                                                                                                                                                       <li class="list-group-item d-flex justify-content-between align-items-center">
-                                                                                                                                                                                                           <span>${r.title}</span>
-                                                                                                                                                                                                           <span class="text-muted small">${r.subtitle}</span>
-                                                                                                                                                                                                       </li>`).join('')}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>${escHtml(r.title)}</span>
+                                    <span class="text-muted small">${escHtml(r.subtitle)}</span>
+                                </li>`).join('')}
                             </ul>`;
                     }
                 })
                 .catch(() => {
                     document.getElementById('kpiDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -452,7 +748,7 @@
                             title: 'Total Employees',
                             value: kpi.total_employees,
                             sub: 'Active employees',
-                            icon: 'bi-people-fill',
+                            icon: 'fa-users',
                             theme: 'blue',
                             type: 'total_employees'
                         }),
@@ -461,54 +757,47 @@
                             value: kpi.present_today,
                             sub: kpi.total_employees ?
                                 `${((kpi.present_today / kpi.total_employees) * 100).toFixed(1)}% attendance rate` :
-                                '',
-                            icon: 'bi-person-check-fill',
+                                'Checked in today',
+                            icon: 'fa-user-check',
                             theme: 'green',
                             type: 'present_today'
                         }),
                         metricCard({
                             title: 'Absent Today',
                             value: kpi.absent_today,
-                            sub: '',
-                            icon: 'bi-person-x-fill',
+                            sub: 'Not checked in',
+                            icon: 'fa-user-times',
                             theme: 'red',
                             type: 'absent_today'
                         }),
                         metricCard({
                             title: 'On Leave',
                             value: kpi.on_leave,
-                            sub: '',
-                            icon: 'bi-calendar-week-fill',
+                            sub: 'Approved leave',
+                            icon: 'fa-calendar-alt',
                             theme: 'purple',
                             type: 'on_leave'
                         })
                     ].join('');
 
                     document.getElementById('secondaryMetrics').innerHTML = [
-                        // metricCard({
-                        //     title: 'Total Branch',
-                        //     value: kpi.total_branches,
-                        //     sub: 'Active branches',
-                        //     icon: 'bi-building',
-                        //     theme: 'teal',
-                        //     type: 'total_branches'
-                        // }),
-
                         metricCard({
                             title: 'New Employee',
                             value: kpi.new_employee_this_month,
-                            sub: 'This month',
-                            icon: 'bi-graph-up-arrow',
+                            sub: 'Joined this month',
+                            icon: 'fa-user-plus',
                             theme: 'emerald',
-                            type: 'new_employee_this_month'
+                            type: 'new_employee_this_month',
+                            colClass: 'col-6'
                         }),
                         metricCard({
                             title: 'Left Employee',
                             value: kpi.left_employee_this_month,
-                            sub: 'This month',
-                            icon: 'bi-graph-down-arrow',
+                            sub: 'Left this month',
+                            icon: 'fa-user-minus',
                             theme: 'rose',
-                            type: 'left_employee_this_month'
+                            type: 'left_employee_this_month',
+                            colClass: 'col-6'
                         })
                     ].join('');
 
@@ -520,7 +809,7 @@
                             title: 'This Month Attendance',
                             value: kpi.this_month_attendance,
                             sub: 'Days present',
-                            icon: 'bi-person-check-fill',
+                            icon: 'fa-user-check',
                             theme: 'green',
                             type: ''
                         }),
@@ -528,7 +817,7 @@
                             title: 'Absent',
                             value: kpi.absent_this_month,
                             sub: 'This month',
-                            icon: 'bi-person-x-fill',
+                            icon: 'fa-user-times',
                             theme: 'red',
                             type: ''
                         }),
@@ -536,7 +825,7 @@
                             title: 'Late',
                             value: kpi.late_this_month,
                             sub: 'This month',
-                            icon: 'bi-clock-history',
+                            icon: 'fa-clock',
                             theme: 'purple',
                             type: ''
                         }),
@@ -544,7 +833,7 @@
                             title: 'Leave',
                             value: kpi.leave_this_month,
                             sub: 'This month',
-                            icon: 'bi-calendar-week-fill',
+                            icon: 'fa-calendar-alt',
                             theme: 'blue',
                             type: ''
                         })
@@ -558,67 +847,40 @@
             })
             .catch(() => {
                 document.getElementById('primaryMetrics').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load KPI data</p></div>`;
             });
 
-        /* ---------------- Point 2: Department Distribution -- circular card design ---------------- */
+        /* ---------------- Point 2: Position Distribution -- circular card design (single fetch) ---------------- */
         fetch(`${API_BASE}/department-distribution`)
             .then(r => r.json())
             .then(data => {
                 const deptBox = document.getElementById('deptDistribution');
+                if (!deptBox) return;
                 if (data.length) {
-                    deptBox.innerHTML = `<div class="dept-grid">${data.map((d, i) => {
-                        // Percent onujayi color: high present = green, medium = amber, kom = red
-                        const ringColor = d.present_percent >= 75 ? '#22c55e' : d.present_percent >= 40 ? '#f59e0b' : '#ef4444';
-                        return `
-                                                                                                                                                                                                                                                                                                                                                                            <div class="dept-card" title="${d.name}: ${d.present}/${d.total} present">
-                                                                                                                                                                                                                                                                                                                                                                              <div class="dept-circle" style="background: conic-gradient(${ringColor} ${d.present_percent}%, #e5e7eb ${d.present_percent}% 100%);">
-                                                                                                                                                                                                                                                                                                                                                                                <div class="dept-circle-inner">${d.present_percent}%</div>
-                                                                                                                                                                                                                                                                                                                                                                              </div>
-                                                                                                                                                                                                                                                                                                                                                                              <div class="dept-card-name">${d.name}</div>
-                                                                                                                                                                                                                                                                                                                                                                              <div class="dept-card-sub">${d.present}/${d.total} present</div>
-                                                                                                                                                                                                                                                                                                                                                                            </div>`;
-                    }).join('')}</div>`;
-                } else {
-                    deptBox.innerHTML =
-                        `<div class="empty-state"><i class="bi bi-briefcase"></i><p>No departments found</p></div>`;
-                }
-            })
-            .catch(() => {
-                document.getElementById('deptDistribution').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load department data</p></div>`;
-            });
-
-
-        /* ---------------- Point 2: Department Distribution -- circular card design ---------------- */
-        fetch(`${API_BASE}/department-distribution`)
-            .then(r => r.json())
-            .then(data => {
-                const deptBox = document.getElementById('deptDistribution');
-                if (data.length) {
-                    deptBox.innerHTML = `<div class="dept-grid">${data.map((d, i) => {
+                    deptBox.innerHTML = `<div class="dept-grid">${data.map((d) => {
                 const ringColor = d.present_percent >= 75 ? '#22c55e' : d.present_percent >= 40 ? '#f59e0b' : '#ef4444';
-               
                 return `
-                                                                                                                                                                                                                                                                                                                                                    <div class="dept-card dept-card-clickable" style="cursor:pointer" data-position-id="${d.position_id}" title="${d.name}: ${d.present}/${d.total} present">
-                                                                                                                                                                                                                                                                                                                                                      <div class="dept-circle" style="background: conic-gradient(${ringColor} ${d.present_percent}%, #e5e7eb ${d.present_percent}% 100%);">
-                                                                                                                                                                                                                                                                                                                                                        <div class="dept-circle-inner">${d.present_percent}%</div>
-                                                                                                                                                                                                                                                                                                                                                      </div>
-                                                                                                                                                                                                                                                                                                                                                      <div class="dept-card-name">${d.name}</div>
-                                                                                                                                                                                                                                                                                                                                                      <div class="dept-card-sub">${d.present}/${d.total} present</div>
-                                                                                                                                                                                                                                                                                                                                                    </div>`;
+                    <div class="dept-card dept-card-clickable" style="cursor:pointer" data-position-id="${escHtml(d.position_id)}" title="${escHtml(d.name)}: ${d.present}/${d.total} present">
+                      <div class="dept-circle" style="background: conic-gradient(${ringColor} ${d.present_percent}%, #e5e7eb ${d.present_percent}% 100%);">
+                        <div class="dept-circle-inner">${d.present_percent}%</div>
+                      </div>
+                      <div class="dept-card-name">${escHtml(d.name)}</div>
+                      <div class="dept-card-sub">${d.present}/${d.total} present</div>
+                    </div>`;
             }).join('')}</div>`;
 
-                    // Added: 2026-08-02 -- render hobar por click bind kora hocche
                     bindPositionCardClicks();
                 } else {
                     deptBox.innerHTML =
-                        `<div class="empty-state"><i class="bi bi-briefcase"></i><p>No departments found</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-briefcase"></i><p>No departments found</p></div>`;
                 }
             })
             .catch(() => {
-                document.getElementById('deptDistribution').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load department data</p></div>`;
+                const deptBox = document.getElementById('deptDistribution');
+                if (deptBox) {
+                    deptBox.innerHTML =
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load department data</p></div>`;
+                }
             });
 
 
@@ -645,21 +907,21 @@
 
                     if (!rows.length) {
                         body.innerHTML =
-                            `<div class="empty-state"><i class="bi bi-inbox"></i><p>No employees found</p></div>`;
+                            `<div class="empty-state"><i class="fas fa-inbox"></i><p>No employees found</p></div>`;
                         return;
                     }
 
                     // Added: 2026-08-02 -- present/absent onujayi badge color
                     body.innerHTML =
                         `<ul class="list-group">${rows.map(r => `
-                                                                                                                                                                                                                                                                                                                                                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                                                                                                                                                                                                                                                                                                                                                        <span>${r.title}</span>
-                                                                                                                                                                                                                                                                                                                                                        <span class="badge ${r.status === 'present' ? 'badge-success' : 'badge-danger'}">${r.subtitle}</span>
-                                                                                                                                                                                                                                                                                                                                                    </li>`).join('')}</ul>`;
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>${escHtml(r.title)}</span>
+                                <span class="badge ${r.status === 'present' ? 'badge-success' : 'badge-danger'}">${escHtml(r.subtitle)}</span>
+                            </li>`).join('')}</ul>`;
                 })
                 .catch(() => {
                     document.getElementById('kpiDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -668,10 +930,13 @@
             .then(r => r.json())
             .then(actions => {
                 document.getElementById('quickActions').innerHTML = actions.length ?
-                    actions.map(a => `
-  <button class="quick-btn" type="button" data-url="${a.url}" data-label="${a.label}"><i class="bi ${a.icon}"></i> ${a.label}</button>
-`).join('') :
-                    `<div class="empty-state"><i class="bi bi-briefcase"></i><p>No actions available</p></div>`;
+                    `<div class="hrm-quick-grid">${actions.map(a => `
+  <button class="quick-btn" type="button" data-url="${escHtml(a.url)}" data-label="${escHtml(a.label)}">
+    <span class="quick-btn-icon"><i class="fas ${escHtml(a.icon)}"></i></span>
+    <span class="text-truncate">${escHtml(a.label)}</span>
+  </button>
+`).join('')}</div>` :
+                    `<div class="empty-state"><i class="fas fa-briefcase"></i><p>No actions available</p></div>`;
 
                 document.querySelectorAll('#quickActions .quick-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -702,7 +967,7 @@
             })
             .catch(() => {
                 document.getElementById('quickActions').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load actions</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load actions</p></div>`;
             });
 
         // Iframe full load hoye gele (ba error hoile) loader hide
@@ -725,22 +990,26 @@
             .then(r => r.json())
             .then(data => {
                 const onLeaveBox = document.getElementById('onLeaveList');
+                if (!onLeaveBox) return;
                 onLeaveBox.innerHTML = data.length ? data.map((e, i) => `
   <div class="person-row">
     <div class="d-flex align-items-center gap-2">
-      <div class="avatar" style="background:${avatarColors[i % 8]}">${initials(e.name)}</div>
+      <div class="avatar" style="background:${avatarColors[i % 8]}">${escHtml(initials(e.name || 'N'))}</div>
       <div>
-        <div class="person-name">${e.name}</div>
-        <div class="person-sub">${e.leave_type}</div>
+        <div class="person-name">${escHtml(e.name)}</div>
+        <div class="person-sub hrm-leave-title">${escHtml(e.leave_type)}</div>
       </div>
     </div>
-    <div class="text-muted small">${e.days} days</div>
+    <div class="text-muted small flex-shrink-0">${e.days} days</div>
   </div>`).join('') :
-                    `<div class="empty-state"><i class="bi bi-calendar-event"></i><p>No employees on leave today</p></div>`;
+                    `<div class="empty-state"><i class="fas fa-calendar-check"></i><p>No employees on leave today</p></div>`;
             })
             .catch(() => {
-                document.getElementById('onLeaveList').innerHTML =
-                    `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load leave data</p></div>`;
+                const onLeaveBox = document.getElementById('onLeaveList');
+                if (onLeaveBox) {
+                    onLeaveBox.innerHTML =
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load leave data</p></div>`;
+                }
             });
 
         /* ---------------- Point 5: "Attendance Today" ---------------- */
@@ -753,28 +1022,27 @@
                     box.innerHTML = data.length ? data.map(a => `
   <div class="person-row align-items-start">
     <div class="d-flex align-items-start gap-2 w-100">
-      <div class="avatar" style="background:#22c55e">${a.employee_name.charAt(0)}</div>
+      <div class="avatar" style="background:#22c55e">${escHtml((a.employee_name || 'N').charAt(0).toUpperCase())}</div>
       <div class="w-100">
-        <div class="d-flex justify-content-between align-items-center">
-    <div class="person-name mb-0">${a.employee_name}</div>
-    <span class="text-muted small">${a.date}</span>
-  </div>
-        <div class="d-flex justify-content-between align-items-center small mt-1">
-          <span class="person-sub mb-0">Check-in: ${a.sign_in ?? '-'}</span>
+        <div class="d-flex justify-content-between align-items-center" style="gap:6px">
+          <div class="person-name mb-0 text-truncate">${escHtml(a.employee_name)}</div>
+          <span class="text-muted small flex-shrink-0">${escHtml(a.date)}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center small mt-1" style="gap:6px">
+          <span class="person-sub mb-0">Check-in: ${escHtml(a.sign_in ?? '-')}</span>
           ${locationBadge(a.in_lat, a.in_lng)}
         </div>
-        <div class="d-flex justify-content-between align-items-center small mt-1">
-          <span class="person-sub mb-0">Check-out: ${a.sign_out ?? 'Not yet'}</span>
+        <div class="d-flex justify-content-between align-items-center small mt-1" style="gap:6px">
+          <span class="person-sub mb-0">Check-out: ${escHtml(a.sign_out ?? 'Not yet')}</span>
           ${a.sign_out ? locationBadge(a.out_lat, a.out_lng) : '<span class="badge badge-secondary">Pending</span>'}
         </div>
-       
       </div>
     </div>
-  </div>`).join('') : `<div class="empty-state"><i class="bi bi-person-x"></i><p>No attendance recorded</p></div>`;
+  </div>`).join('') : `<div class="empty-state"><i class="fas fa-user-times"></i><p>No attendance recorded</p></div>`;
                 })
                 .catch(() => {
                     document.getElementById('missingAttendance').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load attendance data</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load attendance data</p></div>`;
                 });
         }
         loadAttendanceList();
@@ -784,26 +1052,26 @@
                 .then(r => r.json())
                 .then(employees => {
                     const filterHtml = `
-    <div class="d-flex gap-2 mb-2">
-      <select id="attFilterEmployee" class="form-control form-control-sm">
+    <div class="hrm-att-filters">
+      <select id="attFilterEmployee" class="form-control form-control-sm" aria-label="Filter by employee">
         <option value="">All Employees</option>
-        ${employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('')}
+        ${employees.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.name)}</option>`).join('')}
       </select>
-      <input type="text" id="attFilterSearch" class="form-control form-control-sm" placeholder="Search name...">
+      <input type="text" id="attFilterSearch" class="form-control form-control-sm" placeholder="Search name..." aria-label="Search employee name">
     </div>`;
                     document.getElementById('missingAttendance').insertAdjacentHTML('beforebegin', filterHtml);
 
                     const applyFilter = () => loadAttendanceList({
                         employee_id: document.getElementById('attFilterEmployee').value,
-                        search: document.getElementById('attFilterSearch').value
+                        search: document.getElementById('attFilterSearch').value.trim()
                     });
                     document.getElementById('attFilterEmployee').addEventListener('change', applyFilter);
-                    document.getElementById('attFilterSearch').addEventListener('input', applyFilter);
+                    document.getElementById('attFilterSearch').addEventListener('input', debounce(applyFilter, 350));
                 })
                 .catch(() => {});
         }
 
-        /* ---------------- Point 6: Calendar (unchanged) ---------------- */
+        /* ---------------- Point 6: Calendar ---------------- */
         let calDate = new Date();
 
         function fetchAndRenderCalendar() {
@@ -820,6 +1088,10 @@
             const label = document.getElementById('calMonthLabel');
             const year = calDate.getFullYear();
             const month = calDate.getMonth();
+            const now = new Date();
+            const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
+            const todayDate = now.getDate();
+
             label.textContent = calDate.toLocaleDateString('en-US', {
                 month: 'long',
                 year: 'numeric'
@@ -834,9 +1106,10 @@
 
             const eventsByDay = {};
             events.forEach(e => {
-                const ed = new Date(e.startDate);
-                if (ed.getFullYear() === year && ed.getMonth() === month) {
-                    const day = ed.getDate();
+                if (!e.startDate) return;
+                const parts = String(e.startDate).split('-').map(Number);
+                if (parts.length === 3 && parts[0] === year && (parts[1] - 1) === month) {
+                    const day = parts[2];
                     (eventsByDay[day] = eventsByDay[day] || []).push(e);
                 }
             });
@@ -845,11 +1118,11 @@
                 `<div class="cal-cell muted"><div class="cal-date">${prevDays - i + 1}</div></div>`;
             for (let d = 1; d <= daysInMonth; d++) {
                 const evts = eventsByDay[d] || [];
-                html += `<div class="cal-cell"><div class="cal-date">${d}</div>
+                const todayCls = (isCurrentMonth && d === todayDate) ? ' is-today' : '';
+                html += `<div class="cal-cell${todayCls}"><div class="cal-date">${d}</div>
       ${evts.map(e => {
-          // Note thakle note dekhabe, na thakle default title ("Holiday" ba "Weekend (Friday)")
           const displayText = (e.note && e.note.trim()) ? e.note : e.title;
-          return `<div class="cal-evt" style="background:${e.color}" title="${e.title}">${displayText}</div>`;
+          return `<div class="cal-evt" style="background:${escHtml(e.color)}" title="${escHtml(e.title)}">${escHtml(displayText)}</div>`;
       }).join('')}</div>`;
             }
             const totalCells = firstDay + daysInMonth;
@@ -885,24 +1158,24 @@
                                 `${fmtDate(l.start_date)} (${l.total_days} day${l.total_days > 1 ? 's' : ''})` :
                                 `${fmtDate(l.start_date)} - ${fmtDate(l.end_date)} (${l.total_days} day${l.total_days > 1 ? 's' : ''})`;
                             return `
-  <div class="person-row align-items-start leave-clickable" style="cursor:pointer" data-leave-id="${l.id}">
+  <div class="person-row align-items-start leave-clickable" style="cursor:pointer" data-leave-id="${escHtml(l.id)}">
     <div class="d-flex align-items-start gap-2">
-      <div class="leave-icon" style="background:${s.icon}"><i class="bi bi-calendar-event"></i></div>
+      <div class="leave-icon" style="background:${s.icon}"><i class="fas fa-calendar-day"></i></div>
       <div>
-        <div class="person-name">${l.employee_name} - ${l.leave_type}</div>
-        <div class="person-sub">${dateStr}</div>
+        <div class="person-name hrm-leave-title" title="${escHtml(l.employee_name)} - ${escHtml(l.leave_type)}">${escHtml(l.employee_name)} - ${escHtml(l.leave_type)}</div>
+        <div class="person-sub">${escHtml(dateStr)}</div>
       </div>
     </div>
-    <span class="status-badge ${s.cls}">${l.status}</span>
+    <span class="status-badge ${s.cls} flex-shrink-0">${escHtml(l.status)}</span>
   </div>`;
                         }).join('') :
-                        `<div class="empty-state"><i class="bi bi-calendar-event"></i><p>No recent leave applications</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-calendar-alt"></i><p>No recent leave applications</p></div>`;
 
                     bindLeaveClicks();
                 })
                 .catch(() => {
                     document.getElementById('leaveApplications').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load leave applications</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load leave applications</p></div>`;
                 });
         }
         loadRecentLeaveApplications();
@@ -923,7 +1196,7 @@
                 .then(l => renderLeaveDetail(l))
                 .catch(() => {
                     document.getElementById('leaveDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -1024,23 +1297,23 @@
                 .then(data => {
                     const annBox = document.getElementById('announcements');
                     annBox.innerHTML = data.length ? data.map((a, i) => `
-  <div class="person-row align-items-start ann-clickable" style="cursor:pointer" data-ann-id="${a.id}">
+  <div class="person-row align-items-start ann-clickable" style="cursor:pointer" data-ann-id="${escHtml(a.id)}">
     <div class="d-flex align-items-start gap-2">
-      <div class="ann-icon" style="background:${annColors[i % 6]}"><i class="bi bi-file-earmark-text"></i></div>
+      <div class="ann-icon" style="background:${annColors[i % 6]}"><i class="fas fa-bullhorn"></i></div>
       <div>
-        <div class="person-name">${a.title} ${a.type === 'department' ? `<span class="badge badge-secondary">${a.department}</span>` : '<span class="badge badge-info">Public</span>'}</div>
-        <div class="person-sub">${a.description}</div>
+        <div class="person-name">${escHtml(a.title)} ${a.type === 'department' ? `<span class="badge badge-secondary">${escHtml(a.department)}</span>` : '<span class="badge badge-info">Public</span>'}</div>
+        <div class="person-sub">${escHtml(a.description)}</div>
         <div class="person-sub">${fmtDate(a.created_at)}${a.is_expired ? ' <span class="text-danger">(Expired)</span>' : ''}</div>
       </div>
     </div>
   </div>`).join('') :
-                        `<div class="empty-state"><i class="bi bi-file-earmark-text"></i><p>No active announcements</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-bullhorn"></i><p>No active announcements</p></div>`;
 
                     bindAnnouncementClicks();
                 })
                 .catch(() => {
                     document.getElementById('announcements').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load announcements</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load announcements</p></div>`;
                 });
         }
         loadAnnouncements();
@@ -1061,7 +1334,7 @@
                 .then(a => renderAnnouncementDetail(a))
                 .catch(() => {
                     document.getElementById('announcementDetailModalBody').innerHTML =
-                        `<div class="empty-state"><i class="bi bi-exclamation-triangle"></i><p>Failed to load details</p></div>`;
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Failed to load details</p></div>`;
                 });
         }
 
@@ -1282,8 +1555,6 @@
             btn.disabled = !(checkedCount > 0 && selectedAbsentTemplate);
         }
 
-        const SMS_API_BASE = '/api/sms-configuration';
-
         function sendAbsentEmployeeSms() {
             const checked = Array.from(document.querySelectorAll('.absent-sms-check:checked'));
             const employeeIds = checked.map(cb => cb.value);
@@ -1320,7 +1591,7 @@
 
                 const btn = document.getElementById('btnSendAbsentSms');
                 btn.disabled = true;
-                btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Sending...';
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
 
 
                 fetch(`${SMS_API_BASE}/send`, {
@@ -1359,7 +1630,7 @@
                             confirmButtonColor: '#2563eb'
                         });
                         btn.disabled = false;
-                        btn.innerHTML = '<i class="bi bi-send"></i> Send SMS';
+                        btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send SMS';
                     });
             });
         }

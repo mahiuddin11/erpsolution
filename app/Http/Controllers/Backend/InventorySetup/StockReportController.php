@@ -10,6 +10,8 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductOpeningStockDetails;
+use App\Models\PurchaseReturn;
+use App\Models\PurchaseReturnDetail;
 use App\Models\PurchasesDetails;
 use App\Models\sales_Details;
 use App\Models\Stock;
@@ -125,54 +127,145 @@ class StockReportController extends Controller
 //     return view('backend.pages.reports.index', get_defined_vars());
 // }
 
-public function index(Request $request)
-{
-    $title = 'Stock Summary';
-    $companyInfo = Company::latest('id')->first();
+    // public function index(Request $request)
+    // {
+    //     $title = 'Stock Summary';
+    //     $companyInfo = Company::latest('id')->first();
 
-    $currentSrock = StockSummary::with(['products.brand', 'products.category', 'branch', 'warehouse'])
-    
-        ->whereHas('branch', function ($q) {
-            $q->where('status', 1);
-        })
-        ->whereHas('warehouse', function ($q) {
-            $q->where('status', 1);
-        })
-      
-        ->select('stock_summaries.*', 'stock_summaries.quantity as stock_qty')
-        ->orderBy('stock_summaries.id', 'desc')
-        ->orderBy('stock_summaries.product_id', 'asc');
+    //     $currentSrock = StockSummary::with(['products.brand', 'products.category', 'branch', 'warehouse'])
+        
+    //         ->whereHas('branch', function ($q) {
+    //             $q->where('status', 1);
+    //         })
+    //         ->whereHas('warehouse', function ($q) {
+    //             $q->where('status', 1);
+    //         })
+        
+    //         ->select('stock_summaries.*', 'stock_summaries.quantity as stock_qty')
+    //         ->orderBy('stock_summaries.id', 'desc')
+    //         ->orderBy('stock_summaries.product_id', 'asc');
 
-    if ($request->method() == "POST") {
-        if ($request->category_id != "all") {
-            $productid = Product::where('category_id', $request->category_id)->pluck('id');
-            $currentSrock = $currentSrock->whereIn('product_id', $productid);
+    //     if ($request->method() == "POST") {
+    //         if ($request->category_id != "all") {
+    //             $productid = Product::where('category_id', $request->category_id)->pluck('id');
+    //             $currentSrock = $currentSrock->whereIn('product_id', $productid);
+    //         }
+    //     }
+
+    //     $currentSrock = $currentSrock->get();
+
+    //     $productIds = $currentSrock->pluck('product_id')->unique();
+
+    //     // $purchase = PurchasesDetails::whereIn('product_id', $productIds)
+    //     //     ->selectRaw('product_id, SUM(unit_price) as s, COUNT(unit_price) as c')
+    //     //     ->groupBy('product_id')->get()->keyBy('product_id');
+
+    //     // $opening = ProductOpeningStockDetails::whereIn('product_id', $productIds)
+    //     //     ->selectRaw('product_id, SUM(unit_price) as s, COUNT(unit_price) as c')
+    //     //     ->groupBy('product_id')->get()->keyBy('product_id');
+
+    //     // $avgPrices = [];
+    //     // foreach ($productIds as $pid) {
+    //     //     $sum = ($purchase[$pid]->s ?? 0) + ($opening[$pid]->s ?? 0);
+    //     //     $cnt = ($purchase[$pid]->c ?? 0) + ($opening[$pid]->c ?? 0);
+    //     //     $avgPrices[$pid] = $cnt ? $sum / $cnt : 0;
+    //     // }
+
+    //     //new add 
+
+    //     $purchase = PurchasesDetails::whereIn('product_id', $productIds)
+    //         ->selectRaw('product_id, SUM(quantity * unit_price) as s, SUM(quantity) as q')
+    //         ->groupBy('product_id')->get()->keyBy('product_id');
+
+    //     $opening = ProductOpeningStockDetails::whereIn('product_id', $productIds)
+    //         ->selectRaw('product_id, SUM(quantity * unit_price) as s, SUM(quantity) as q')
+    //         ->groupBy('product_id')->get()->keyBy('product_id');
+
+    //     $approvedReturnIds = PurchaseReturn::where('status', 'approved')->pluck('id');
+    //     $returns = PurchaseReturnDetail::whereIn('product_id', $productIds)
+    //          ->whereIn('purchase_return_id', $approvedReturnIds)
+    //          ->selectRaw('product_id, SUM(line_amount) as s, SUM(returned_qty) as q')
+    //          ->groupBy('product_id')->get()->keyBy('product_id');
+
+    //     $avgPrices = [];
+    //     foreach ($productIds as $pid) {
+    //         $sum = ($purchase[$pid]->s ?? 0) + ($opening[$pid]->s ?? 0) - ($returns[$pid]->s ?? 0);
+    //         $qty = ($purchase[$pid]->q ?? 0) + ($opening[$pid]->q ?? 0) - ($returns[$pid]->q ?? 0);
+    //         $avgPrices[$pid] = $qty ? $sum / $qty : 0;
+    //     }
+    //     // foreach ($productIds as $pid) {
+    //     //     $sum = ($purchase[$pid]->s ?? 0) + ($opening[$pid]->s ?? 0);
+    //     //     $qty = ($purchase[$pid]->q ?? 0) + ($opening[$pid]->q ?? 0);
+    //     //     $avgPrices[$pid] = $qty ? $sum / $qty : 0;
+    //     // }
+
+    //     $categorys = Category::get();
+
+    //     return view('backend.pages.reports.index', get_defined_vars());
+    // }
+
+    public function index(Request $request)
+    {
+        $title = 'Stock Summary';
+        $companyInfo = Company::latest('id')->first();
+
+        $currentSrock = StockSummary::with(['products.brand', 'products.category', 'branch', 'warehouse'])
+
+            ->whereHas('branch', function ($q) {
+                $q->where('status', 1);
+            })
+            ->whereHas('warehouse', function ($q) {
+                $q->where('status', 1);
+            })
+
+            ->select('stock_summaries.*', 'stock_summaries.quantity as stock_qty')
+            ->orderBy('stock_summaries.id', 'desc')
+            ->orderBy('stock_summaries.product_id', 'asc');
+
+        if ($request->method() == "POST") {
+            if ($request->category_id != "all") {
+                $productid = Product::where('category_id', $request->category_id)->pluck('id');
+                $currentSrock = $currentSrock->whereIn('product_id', $productid);
+            }
         }
+
+        $currentSrock = $currentSrock->get();
+
+        $productIds = $currentSrock->pluck('product_id')->unique();
+
+        // Avg cost: same rule as Income Statement (isStockLinesAsOf).
+        // From stocks table, warehouse rows only (project_id null/0),
+        // deleted rows excluded, Purchase Return deducted.
+        $costRows = DB::table('stocks')
+            ->whereIn('product_id', $productIds)
+            ->where(function ($q) {
+                $q->whereNull('project_id')->orWhere('project_id', 0);
+            })
+            ->whereNull('deleted_at')
+            ->selectRaw("product_id,
+                SUM(CASE WHEN status IN ('Opening','Purchase','Manual Purchase','Production')
+                          AND unit_price IS NOT NULL
+                         THEN quantity * unit_price ELSE 0 END)
+                - SUM(CASE WHEN status = 'Purchase Return' AND unit_price IS NOT NULL
+                         THEN quantity * unit_price ELSE 0 END) AS s,
+                SUM(CASE WHEN status IN ('Opening','Purchase','Manual Purchase','Production')
+                          AND unit_price IS NOT NULL
+                         THEN quantity ELSE 0 END)
+                - SUM(CASE WHEN status = 'Purchase Return'
+                         THEN quantity ELSE 0 END) AS q")
+            ->groupBy('product_id')->get()->keyBy('product_id');
+
+        $avgPrices = [];
+        foreach ($productIds as $pid) {
+            $sum = $costRows[$pid]->s ?? 0;
+            $qty = $costRows[$pid]->q ?? 0;
+            $avgPrices[$pid] = $qty ? $sum / $qty : 0;
+        }
+
+        $categorys = Category::get();
+
+        return view('backend.pages.reports.index', get_defined_vars());
     }
-
-    $currentSrock = $currentSrock->get();
-
-    $productIds = $currentSrock->pluck('product_id')->unique();
-
-    $purchase = PurchasesDetails::whereIn('product_id', $productIds)
-        ->selectRaw('product_id, SUM(unit_price) as s, COUNT(unit_price) as c')
-        ->groupBy('product_id')->get()->keyBy('product_id');
-
-    $opening = ProductOpeningStockDetails::whereIn('product_id', $productIds)
-        ->selectRaw('product_id, SUM(unit_price) as s, COUNT(unit_price) as c')
-        ->groupBy('product_id')->get()->keyBy('product_id');
-
-    $avgPrices = [];
-    foreach ($productIds as $pid) {
-        $sum = ($purchase[$pid]->s ?? 0) + ($opening[$pid]->s ?? 0);
-        $cnt = ($purchase[$pid]->c ?? 0) + ($opening[$pid]->c ?? 0);
-        $avgPrices[$pid] = $cnt ? $sum / $cnt : 0;
-    }
-
-    $categorys = Category::get();
-
-    return view('backend.pages.reports.index', get_defined_vars());
-}
 
 
     public function productLedgerModal(Request $request)
