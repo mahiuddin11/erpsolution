@@ -6,8 +6,10 @@
                 <h5>Supplied By:</h5>
                 <p><strong>{{ $companyInfo->company_name }}</strong></p>
                 <p><strong>Office Address:</strong> {{ $companyInfo->address }}</p>
-                <p><strong>Factory & Warehouse:</strong> {{ $invoice->branch->address ?? '' }}</p>
+                <p><strong>Factory & Warehouse:</strong> {{ $invoice->warehouse->address ?? $invoice->branch->address }}
+                </p>
             </div>
+
 
             <div class="customer">
                 <h5>Supplied For:</h5>

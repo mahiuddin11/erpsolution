@@ -39,14 +39,14 @@
 @section('styles')
     <style>
         /* =====================================================================
-           WTBL Official Pad (header / footer / watermark)
-           Images live in: public/backend/pad/
-             wtb-logo.png, iso-certification.jpeg, pad-watermark.png
-           ===================================================================== */
+                                                                                                                                                                                                                                                   WTBL Official Pad (header / footer / watermark)
+                                                                                                                                                                                                                                                   Images live in: public/backend/pad/
+                                                                                                                                                                                                                                                     wtb-logo.png, iso-certification.jpeg, pad-watermark.png
+                                                                                                                                                                                                                                                   ===================================================================== */
         :root {
             /* 1 "pad inch". On screen = 96px. When printing it becomes 1/8.27 of the
-               page width, so the pad keeps its real A4 size even if the admin theme
-               (Bootstrap print css) shrinks the page to fit. */
+                                                                                                                                                                                                                                                       page width, so the pad keeps its real A4 size even if the admin theme
+                                                                                                                                                                                                                                                       (Bootstrap print css) shrinks the page to fit. */
             --u: 96px;
             --pad-header-h: calc(var(--u) * 1.2);
             /* space reserved for the header on every printed page */
@@ -315,7 +315,7 @@
         table th,
         table td {
             border: none;
-            padding: 8px;
+            padding: 4px;
             text-align: left;
         }
 
@@ -326,10 +326,10 @@
         }
 
         /* table header / footer bg removed so the watermark shows through
-        table th {
-            background-color: #f4f4f4;
-        }
-        */
+                                                                                                                                                                                                                                                table th {
+                                                                                                                                                                                                                                                    background-color: #f4f4f4;
+                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                */
         table th {
             background-color: transparent;
         }
@@ -415,7 +415,7 @@
         h4,
         h5,
         h6 {
-            font-size: 32px;
+            font-size: 28px;
         }
 
         /* General table styles - no borders for info tables */
@@ -433,7 +433,7 @@
         .product-table table td,
         .product-table table th {
             border: 1px solid black !important;
-            font-size: 22px;
+            font-size: 18px;
         }
 
         /* Remove borders from other tables */
@@ -449,7 +449,7 @@
         p,
         td,
         th {
-            font-size: 22px;
+            font-size: 18px;
         }
 
         .btn {
@@ -463,17 +463,19 @@
         h1,
         h2,
         h3 {
-            font-size: 34px;
+            font-size: 25px;
         }
 
         p {
-            font-size: 24px !important;
+            font-size: 18px !important;
         }
 
+
+
         /* =====================================================================
-           PRINT  -  A4, header + footer + watermark repeat on EVERY page,
-           content flows between them and never overlaps.
-           ===================================================================== */
+                                                                           PRINT  -  A4, header + footer + watermark repeat on EVERY page,
+                                                                           content flows between them and never overlaps.
+                                                                 ===================================================================== */
         @media print {
 
             * {
@@ -621,7 +623,7 @@
 
             /* Only product table gets borders */
             .product-table table {
-                border: 2px solid black !important;
+                border: 1px solid black !important;
             }
 
             /* Remove borders from all other tables */
@@ -643,22 +645,22 @@
             h1,
             h2,
             h3 {
-                font-size: 30px !important;
+                font-size: 25px !important;
                 margin-bottom: 8px !important;
             }
 
             p,
             td,
             th {
-                font-size: 22px !important;
+                font-size: 18px !important;
                 line-height: 1.3 !important;
             }
 
             /* Product table with borders */
             .product-table table td,
             .product-table table th {
-                font-size: 20px !important;
-                padding: 6px !important;
+                font-size: 18px !important;
+                padding: 4px !important;
                 border: 1px solid black !important;
             }
 
@@ -767,6 +769,8 @@
                 font-size: calc(var(--u) * .15) !important;
                 line-height: 1.25 !important;
             }
+
+
         }
     </style>
     @yield('doc-styles')
@@ -884,7 +888,8 @@
                         @endphp
                         <div class="pad-footer-grid">
                             <div class="pf-center">
-                                <b>Operational Headquarter:</b> {!! $hqAddress !!} <b>Cell:</b><br>{{ $companyInfo->phone }}
+                                <b>Operational Headquarter:</b> {!! $hqAddress !!}
+                                <b>Cell:</b><br>{{ $companyInfo->phone }}
                             </div>
                             <div class="pf-center">
                                 <b>Factory Address:</b> Plot - 83/84,<br>Nagori Bazar, Kaliganj, Gazipur -<br>1720
