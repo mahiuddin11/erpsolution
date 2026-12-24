@@ -5,783 +5,737 @@
 
 @section('styles')
     <style>
+        /* =====================================================================
+                   WTBL Official Pad (header / footer / watermark)
+                   Images live in: public/backend/pad/
+                     wtb-logo.png, iso-certification.jpeg, pad-watermark.png
+                   ===================================================================== */
+        :root {
+            /* 1 "pad inch". On screen = 96px. When printing it becomes 1/8.27 of the
+                       page width, so the pad keeps its real A4 size even if the admin theme
+                       (Bootstrap print css) shrinks the page to fit. */
+            --u: 96px;
+            --pad-header-h: calc(var(--u) * 1.2);
+            /* space reserved for the header on every printed page */
+            --pad-footer-h: calc(var(--u) * 1.2);
+            /* space reserved for the footer on every printed page */
+            --pad-side: calc(var(--u) * 0.25);
+            /* left / right margin of the invoice content (matches pad) */
+        }
+
+        @media print {
+            :root {
+                --u: calc(100vw / 8.27);
+            }
+        }
+
         .invoice-container {
             position: relative;
-            width: 100%;
-            max-width: 1080px;
-            margin: 0 auto 24px;
+            margin: 0 auto;
             background: #fff;
-            padding: 28px 32px;
+            padding: 0;
             border: 1px solid #ddd;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
-            color: #111827;
-            font-size: 16px;
-            line-height: 1.5;
-            box-sizing: border-box
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        .invoice-container *,
-        .invoice-container *::before,
-        .invoice-container *::after {
-            box-sizing: border-box
+        /* Main content area that will push footer down (screen) */
+        .invoice-content {
+            flex: 1;
+            position: relative;
+            z-index: 1;
         }
 
-        .invoice-container .watermark {
+        /* ---------- Pad : watermark ---------- */
+        .pad-watermark {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            opacity: .08;
+            width: calc(var(--u) * 6.15);
             z-index: 0;
-            width: min(560px, 75%);
-            pointer-events: none
+            user-select: none;
+            pointer-events: none;
         }
 
-        .invoice-container .watermark img {
+        .pad-watermark img {
             width: 100%;
             height: auto;
-            display: block
-        }
-
-        .invoice-container .print-shell,
-        .invoice-container .print-shell-body,
-        .invoice-container .print-shell-body>tr,
-        .invoice-container .print-shell-body>tr>td {
             display: block;
-            width: 100%;
-            padding: 0;
-            margin: 0;
-            border: none
         }
 
-        .invoice-container .print-shell-head,
-        .invoice-container .print-shell-foot {
-            display: none
-        }
-
-        .invoice-container .invoice-content {
+        /* ---------- Pad : header ---------- */
+        .pad-header {
             position: relative;
-            z-index: 1
-        }
-
-        .invoice-container .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
+            height: var(--pad-header-h);
             background: #fff;
-            border-bottom: 2px solid #000;
-            padding: 6px 0 14px;
-            margin-bottom: 16px
+            z-index: 2;
+            flex-shrink: 0;
         }
 
-        .invoice-container .header-left {
-            flex: 0 0 auto;
-            max-width: 34%
+        .pad-header-sheet {
+            position: relative;
+            width: calc(var(--u) * 8.27);
+            max-width: 100%;
+            height: 100%;
+            margin: 0 auto;
         }
 
-        .invoice-container .header-left img {
-            max-width: 210px;
-            width: 100%;
+        .pad-header-sheet>* {
+            position: absolute;
+        }
+
+        .pad-logo {
+            left: calc(var(--u) * .55);
+            top: calc(var(--u) * .19);
+            width: calc(var(--u) * 1.23);
             height: auto;
-            display: block
         }
 
-        .invoice-container .header-right {
-            flex: 1;
-            text-align: right;
-            min-width: 0
-        }
-
-        .invoice-container .header-right h1 {
-            font-size: clamp(22px, 2.6vw, 32px);
-            font-weight: 700;
-            color: #000;
-            margin: 0;
-            line-height: 1.2
-        }
-
-        .invoice-container .header-right p {
-            font-size: clamp(14px, 1.5vw, 17px);
-            font-weight: 600;
-            color: #420297;
-            margin: 4px 0 0
-        }
-
-        .invoice-container .invoice-badge-wrap {
+        .pad-company {
+            left: 0;
+            right: 0;
             text-align: center;
-            margin: 12px 0 18px
-        }
-
-        .invoice-container .invoice-button {
-            display: inline-block;
-            min-width: 180px;
-            padding: 6px 28px;
-            background: #0f752c;
-            color: #fff;
-            font-size: 24px;
-            font-weight: 700;
-            text-align: center;
-            letter-spacing: .8px;
-            border-radius: 5px
-        }
-
-        .invoice-container .invoice-details {
-            margin-bottom: 18px
-        }
-
-        .invoice-container .invoice-meta-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0
-        }
-
-        .invoice-container .invoice-meta-table td {
-            border: none !important;
-            padding: 4px 6px 4px 0;
-            font-size: 18px;
-            vertical-align: top
-        }
-
-        .invoice-container .meta-label {
-            width: 130px;
+            top: calc(var(--u) * .26);
+            font: bold calc(var(--u) * .34)/1 'Times New Roman', Times, serif;
+            color: #0070C0;
             white-space: nowrap;
-            font-weight: 700
         }
 
-        .invoice-container .meta-colon {
-            width: 16px;
+        .pad-tagline {
+            left: 0;
+            right: 0;
             text-align: center;
-            font-weight: 700
+            top: calc(var(--u) * .78);
+            font: italic bold calc(var(--u) * .18)/1 'Times New Roman', Times, serif;
+            color: #002060;
+            white-space: nowrap;
         }
 
-        .invoice-container .supplier-customer {
+        .pad-iso {
+            left: calc(var(--u) * 6.98);
+            top: calc(var(--u) * .21);
+            width: calc(var(--u) * .72);
+            height: auto;
+        }
+
+        .pad-bars {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(var(--u) * 1.12);
+            height: calc(var(--u) * .053);
             display: flex;
-            justify-content: space-between;
-            gap: 24px;
-            margin-bottom: 20px
         }
 
-        .invoice-container .supplier,
-        .invoice-container .customer {
+        .pad-bars span {
+            display: block;
+            height: 100%;
+        }
+
+        .pad-bars span:nth-child(1) {
+            width: 29.6%;
+            background: #365F91;
+        }
+
+        .pad-bars span:nth-child(2) {
+            width: 40.9%;
+            background: #0070C0;
+        }
+
+        .pad-bars span:nth-child(3) {
             flex: 1;
-            min-width: 0
+            background: #00B0F0;
         }
 
-        .invoice-container .supplier {
-            border-right: 1px solid #333;
-            padding-right: 20px
-        }
-
-        .invoice-container .supplier h5,
-        .invoice-container .customer h5 {
-            font-size: 21px;
-            font-weight: 600;
-            margin: 0 0 8px
-        }
-
-        .invoice-container .supplier p,
-        .invoice-container .customer p {
-            font-size: 17px;
-            margin: 0 0 6px;
-            line-height: 1.45;
-            word-break: break-word
-        }
-
-        .invoice-container .product-table {
-            margin-bottom: 20px
-        }
-
-        .invoice-container .table-responsive-invoice {
-            width: 100%;
-            overflow-x: auto
-        }
-
-        .invoice-container .invoice-product-table {
-            width: 100%;
-            min-width: 640px;
-            table-layout: fixed;
-            border-collapse: collapse;
-            border: 1px solid #000;
-            margin-top: 4px
-        }
-
-        .invoice-container .invoice-product-table th,
-        .invoice-container .invoice-product-table td {
-            border: 1px solid #000 !important;
-            padding: 9px 10px;
-            font-size: 19px;
-            vertical-align: middle;
-            text-align: left;
-            overflow-wrap: break-word
-        }
-
-        .invoice-container .invoice-product-table thead th {
-            background: #f4f4f4;
-            font-weight: 700
-        }
-
-        .invoice-container .product-totals th,
-        .invoice-container .product-totals td {
-            background: #fafafa
-        }
-
-        .invoice-container .attachments {
-            margin-bottom: 20px
-        }
-
-        .invoice-container .attachments h3 {
-            font-size: 19px;
-            font-weight: 600;
-            margin: 0 0 8px
-        }
-
-        .invoice-container .attachments ul {
-            list-style: disc;
-            padding-left: 22px;
-            margin: 0
-        }
-
-        .invoice-container .attachments li {
-            font-size: 17px;
-            margin-bottom: 4px
-        }
-
-        .invoice-container .prepared-received-section {
-            display: flex;
-            justify-content: space-between;
-            gap: 24px;
-            padding: 16px 0 8px;
-            margin-top: 16px
-        }
-
-        .invoice-container .prepared-by {
-            flex: 0 0 38%
-        }
-
-        .invoice-container .received-by {
-            flex: 0 0 38%;
-            margin-right: 12%
-        }
-
-        .invoice-container .prepared-by,
-        .invoice-container .received-by {
-            flex: 1;
-            min-width: 0
-        }
-
-        .invoice-container .received-by {
-            text-align: center
-        }
-
-        .invoice-container .prepared-by h3,
-        .invoice-container .received-by h3 {
-            font-size: 17px;
-            font-weight: 600;
-            color: #333;
-            margin: 0 0 10px;
-            text-decoration: underline
-        }
-
-        .invoice-container .custom-table {
-            width: 100%;
-            border-collapse: collapse
-        }
-
-        .invoice-container .custom-table td {
-            border: none !important;
-            padding: 3px 6px 3px 0;
-            font-size: 16px;
-            vertical-align: top
-        }
-
-        .invoice-container .custom-table td:first-child {
-            font-weight: 700;
-            width: 78px;
-            white-space: nowrap
-        }
-
-        .invoice-container .custom-table td:nth-child(2) {
-            width: 12px;
-            text-align: center
-        }
-
-        .invoice-container .sig-area {
-            height: 54px;
-            width: 195px;
-            margin-bottom: 8px
-        }
-
-        .invoice-container .sig-area-right {
-            margin-left: auto;
-            margin-right: auto
-        }
-
-        .invoice-container .custom-footer {
-            margin-top: 24px;
-            padding: 16px 0 4px;
-            border-top: 3px solid #007bff;
-            background: #fff;
+        /* ---------- Pad : footer ---------- */
+        /* Screen: fluid and readable. Print: exact A4 pad size (see @media print). */
+        .pad-footer {
             position: relative;
-            z-index: 1
+            background: #fff;
+            z-index: 2;
+            flex-shrink: 0;
+            margin-top: 20px;
+            padding: 0 30px 16px;
         }
 
-        .invoice-container .footer-container {
+        .pad-footer-sheet {
+            position: relative;
+            width: 100%;
+        }
+
+        .pad-footer-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            border-top: 1px solid #000;
+            font-family: inherit;
+            color: #000;
+        }
+
+        .pad-footer-grid div {
+            padding: 4px 10px 0;
+            font-size: 18px !important;
+            line-height: 1.25 !important;
+            white-space: nowrap;
+        }
+
+        .pad-footer-grid .pf-center {
+            text-align: center;
+        }
+
+        .pad-footer-grid .pf-start {
+            text-align: start;
+        }
+
+        .pad-footer-grid a {
+            color: #007bff;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        /* spacers only matter when printing */
+        .pad-header-space,
+        .pad-footer-space {
+            display: none;
+        }
+
+        /* ---------- Layout table (keeps content clear of header/footer) ---------- */
+        table.page-frame {
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+            border: none;
+        }
+
+        table.page-frame>thead>tr>td,
+        table.page-frame>tbody>tr>td,
+        table.page-frame>tfoot>tr>td {
+            border: none !important;
+            padding: 0 !important;
+            background: transparent;
+            vertical-align: top;
+            font-size: inherit !important;
+            line-height: inherit !important;
+        }
+
+        /* ---------- Invoice ---------- */
+        /* Invoice Details Section */
+        .invoice-details {
+            margin-bottom: 20px;
+        }
+
+        .invoice-info {
+            text-align: left;
+        }
+
+        .invoice-title-wrap {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Button Styling */
+        .invoice-button {
+            display: block;
+            width: 220px;
+            padding: 5px;
+            background-color: #0f752c;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            border: none;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .invoice-details,
+        .supplier-customer,
+        .product-table,
+        .totals,
+        .attachments {
+            margin-bottom: 20px;
+        }
+
+        .supplier-customer {
             display: flex;
             justify-content: space-between;
-            gap: 24px
         }
 
-        .invoice-container .footer-section {
-            flex: 1;
-            min-width: 0;
-            text-align: left
+        .supplier,
+        .customer {
+            width: 48%;
         }
 
-        .invoice-container .footer-section:last-child {
-            flex: 0 0 240px
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
         }
 
-        .invoice-container .footer-section p {
-            font-size: 14.5px;
-            margin: 0 0 4px;
-            line-height: 1.45;
-            word-break: break-word
+        /* Default - no borders for most tables */
+        table th,
+        table td {
+            border: none;
+            padding: 8px;
+            text-align: left;
         }
 
-        .invoice-container .footer-section a {
-            color: #007bff;
+        /* Only product table gets borders */
+        .product-table table th,
+        .product-table table td {
+            border: 1px solid black;
+        }
+
+        /* table header / footer bg removed so the watermark shows through
+                table th {
+                    background-color: #f4f4f4;
+                }
+                */
+        table th {
+            background-color: transparent;
+        }
+
+        /* Remove borders from specific tables */
+        .table-borderless,
+        .table-borderless th,
+        .table-borderless td {
+            border: none !important;
+        }
+
+        .totals p,
+        .attachments ul {
+            margin-bottom: 10px;
+        }
+
+        .attachments ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+
+        .contact-info a {
+            color: #007BFF;
             text-decoration: none;
-            font-weight: 700;
-            word-break: break-all
         }
 
-        @media(max-width:767.98px) {
-            .invoice-container {
-                padding: 14px;
-                font-size: 15px
-            }
-
-            .invoice-container .header {
-                flex-direction: column;
-                text-align: center;
-                gap: 10px
-            }
-
-            .invoice-container .header-left {
-                max-width: 180px
-            }
-
-            .invoice-container .header-right {
-                width: 100%;
-                text-align: center
-            }
-
-            .invoice-container .header-right h1 {
-                font-size: 21px
-            }
-
-            .invoice-container .invoice-button {
-                font-size: 19px;
-                min-width: 150px
-            }
-
-            .invoice-container .invoice-meta-table td {
-                font-size: 15px
-            }
-
-            .invoice-container .supplier-customer {
-                flex-direction: column;
-                gap: 14px
-            }
-
-            .invoice-container .supplier {
-                border-right: none;
-                border-bottom: 1px solid #ddd;
-                padding-right: 0;
-                padding-bottom: 12px
-            }
-
-            .invoice-container .prepared-received-section {
-                flex-direction: column;
-                gap: 18px
-            }
-
-            .invoice-container .received-by {
-                text-align: left;
-                width: 100%
-            }
-
-            .invoice-container .sig-area-right {
-                margin-left: 0;
-                margin-right: 0
-            }
-
-            .invoice-container .footer-container {
-                flex-direction: column;
-                gap: 12px
-            }
-
-            .invoice-container .footer-section,
-            .invoice-container .footer-section:last-child {
-                flex: 1;
-                width: 100%
-            }
+        .contact-info a:hover {
+            text-decoration: underline;
         }
 
+        .prepared-received-section {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            border-top: 2px solid #ddd;
+            margin-top: 20px;
+        }
+
+        .prepared-by,
+        .received-by {
+            flex: 1;
+            padding: 10px;
+        }
+
+        .prepared-by h3,
+        .received-by h3 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 10px;
+            text-decoration: underline;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table td {
+            padding: 5px;
+            font-size: 14px;
+            color: #080808;
+        }
+
+        .custom-table td:first-child {
+            font-weight: bold;
+            width: 100px;
+        }
+
+        .signature-line {
+            margin-top: 40px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        body {
+            font-size: 24px;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-size: 32px;
+        }
+
+        /* General table styles - no borders for info tables */
+        table {
+            font-size: 22px;
+            border-collapse: collapse;
+            border: none;
+        }
+
+        /* Product table specific borders */
+        .product-table table {
+            border: 2px solid black !important;
+        }
+
+        .product-table table td,
+        .product-table table th {
+            border: 1px solid black !important;
+            font-size: 22px;
+        }
+
+        /* Remove borders from other tables */
+        .table-borderless,
+        .table-borderless td,
+        .table-borderless th,
+        .custom-table,
+        .custom-table td,
+        .custom-table th {
+            border: none !important;
+        }
+
+        p,
+        td,
+        th {
+            font-size: 22px;
+        }
+
+        .btn {
+            font-size: 24px;
+        }
+
+        .invoice-container {
+            font-size: 26px;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-size: 34px;
+        }
+
+        p {
+            font-size: 24px !important;
+        }
+
+        /* =====================================================================
+                   PRINT  -  A4, header + footer + watermark repeat on EVERY page,
+                   content flows between them and never overlaps.
+                   ===================================================================== */
         @media print {
+
             * {
                 -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important
+                print-color-adjust: exact !important;
             }
 
             @page {
-                size: A4 portrait;
-                margin: 6mm 8mm
+                size: A4;
+                margin: 0 !important;
             }
 
             html,
             body {
-                width: 100% !important;
                 height: auto !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                font-size: 14px;
                 background: #fff !important;
-                font-size: 15px !important;
-                overflow: visible !important
             }
 
-            .no-print,
-            .content-header,
+            /* Make sure the admin layout does not clip / offset the invoice */
+            .wrapper,
+            .content-wrapper,
+            .content,
+            .container-fluid {
+                overflow: visible !important;
+                height: auto !important;
+                min-height: 0 !important;
+                transform: none !important;
+                margin-left: 0 !important;
+                padding: 0 !important;
+            }
+
             .main-header,
             .main-sidebar,
             .main-footer,
-            .control-sidebar,
-            .btn,
-            .card-header,
-            .card {
-                display: none !important
-            }
-
-            .wrapper,
-            .content-wrapper,
-            section.content,
-            .container-fluid,
-            .row,
-            .col-md-12 {
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                min-height: 0 !important;
-                background: #fff !important;
-                overflow: visible !important;
-                transform: none !important
+            .content-header {
+                display: none !important;
             }
 
             .invoice-container {
                 display: block !important;
-                width: 100% !important;
-                max-width: 100% !important;
                 min-height: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                border: none !important;
                 box-shadow: none !important;
-                font-size: 15px !important;
-                overflow: visible !important
-            }
-
-            .invoice-container .watermark {
-                display: block !important;
-                position: fixed !important;
-                top: 50% !important;
-                left: 50% !important;
-                transform: translate(-50%, -50%) !important;
-                width: 420px !important;
-                opacity: .05 !important;
-                z-index: 0 !important
-            }
-
-            .invoice-container .header {
-                position: fixed !important;
-                top: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                height: 80px !important;
-                margin: 0 !important;
-                padding: 4px 0 8px !important;
-                background: #fff !important;
-                border-bottom: 2px solid #000 !important;
-                z-index: 20 !important;
-                flex-direction: row !important;
-                align-items: center !important
-            }
-
-            .invoice-container .header-left {
-                max-width: 30% !important
-            }
-
-            .invoice-container .header-left img {
-                max-width: 165px !important;
-                max-height: 64px !important;
-                object-fit: contain !important
-            }
-
-            .invoice-container .header-right {
-                text-align: right !important
-            }
-
-            .invoice-container .header-right h1 {
-                font-size: 26px !important;
-                text-align: right !important
-            }
-
-            .invoice-container .header-right p {
-                font-size: 15px !important;
-                text-align: right !important
-            }
-
-            .invoice-container .custom-footer {
-                position: fixed !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                height: 76px !important;
-                margin: 0 !important;
-                padding: 8px 0 0 !important;
-                background: #fff !important;
-                border-top: 2px solid #000 !important;
-                z-index: 20 !important
-            }
-
-            .invoice-container .footer-container {
-                display: flex !important;
-                flex-direction: row !important;
-                justify-content: space-between !important;
-                gap: 16px !important
-            }
-
-            .invoice-container .footer-section {
-                flex: 1.4 1 0 !important;
-                text-align: left !important
-            }
-
-            .invoice-container .footer-section:nth-child(2) {
-                flex: 1.1 1 0 !important
-            }
-
-            .invoice-container .footer-section:last-child {
-                flex: .9 1 0 !important
-            }
-
-            .invoice-container .footer-section p {
-                font-size: 13px !important;
-                line-height: 1.35 !important;
-                margin: 0 0 2px !important
-            }
-
-            .invoice-container .print-shell {
-                display: table !important;
-                width: 100% !important;
-                border-collapse: collapse !important;
                 border: none !important;
-                margin: 0 !important;
-                position: relative !important;
-                z-index: 1 !important
-            }
-
-            .invoice-container .print-shell-head {
-                display: table-header-group !important
-            }
-
-            .invoice-container .print-shell-foot {
-                display: table-footer-group !important
-            }
-
-            .invoice-container .print-shell-body {
-                display: table-row-group !important
-            }
-
-            .invoice-container .print-shell-body>tr {
-                display: table-row !important;
-                page-break-inside: auto !important
-            }
-
-            .invoice-container .print-shell-body>tr>td {
-                display: table-cell !important;
-                padding: 0 2px !important;
-                border: none !important;
-                vertical-align: top !important
-            }
-
-            .invoice-container .print-header-space {
-                height: 92px !important
-            }
-
-            .invoice-container .print-footer-space {
-                height: 88px !important
-            }
-
-            .invoice-container .invoice-badge-wrap {
-                margin: 4px 0 10px !important
-            }
-
-            .invoice-container .invoice-button {
-                font-size: 21px !important;
-                min-width: 160px !important;
-                padding: 5px 24px !important
-            }
-
-            .invoice-container .invoice-details {
-                margin-bottom: 10px !important;
-                page-break-inside: avoid !important
-            }
-
-            .invoice-container .invoice-meta-table td {
-                font-size: 18px !important;
-                padding: 2.5px 6px 2.5px 0 !important;
-                line-height: 1.35 !important
-            }
-
-            .invoice-container .meta-label {
-                width: 122px !important
-            }
-
-            .invoice-container .supplier-customer {
-                display: flex !important;
-                flex-direction: row !important;
-                gap: 18px !important;
-                margin-bottom: 12px !important;
-                page-break-inside: avoid !important
-            }
-
-            .invoice-container .supplier {
-                border-right: 1px solid #333 !important;
-                border-bottom: none !important;
-                padding-right: 14px !important;
-                padding-bottom: 0 !important
-            }
-
-            .invoice-container .supplier h5,
-            .invoice-container .customer h5 {
-                font-size: 20px !important;
-                margin-bottom: 5px !important
-            }
-
-            .invoice-container .supplier p,
-            .invoice-container .customer p {
-                font-size: 17.5px !important;
-                margin-bottom: 4px !important;
-                line-height: 1.4 !important
-            }
-
-            .invoice-container .product-table {
-                margin-bottom: 12px !important;
-                page-break-inside: auto !important
-            }
-
-            .invoice-container .table-responsive-invoice {
                 overflow: visible !important;
-                padding: 0 1px !important
             }
 
-            .invoice-container .invoice-product-table {
-                width: 100% !important;
-                min-width: 0 !important;
-                table-layout: fixed !important;
-                border: 1px solid #000 !important;
-                page-break-inside: auto !important
-            }
-
-            .invoice-container .invoice-product-table thead {
-                display: table-header-group !important
-            }
-
-            .invoice-container .invoice-product-table tr {
-                page-break-inside: avoid !important
-            }
-
-            .invoice-container .invoice-product-table th,
-            .invoice-container .invoice-product-table td {
-                font-size: 17.5px !important;
-                padding: 8px 7px !important;
-                line-height: 1.35 !important;
-                border: 1px solid #000 !important;
-                overflow-wrap: break-word !important
-            }
-
-            .invoice-container .invoice-closing-block {
-                page-break-inside: avoid !important
-            }
-
-            .invoice-container .attachments {
-                margin-bottom: 10px !important
-            }
-
-            .invoice-container .attachments h3 {
-                font-size: 19px !important;
-                margin-bottom: 5px !important
-            }
-
-            .invoice-container .attachments li {
-                font-size: 17.5px !important;
-                margin-bottom: 2px !important
-            }
-
-            .invoice-container .prepared-received-section {
-                display: flex !important;
-                flex-direction: row !important;
-                justify-content: space-between !important;
-                padding: 10px 0 4px !important;
-                margin-top: 8px !important;
-                border-top: none !important
-            }
-
-            .invoice-container .prepared-by {
-                flex: 0 0 38% !important
-            }
-
-            .invoice-container .received-by {
-                flex: 0 0 38% !important;
-                margin-right: 14% !important
-            }
-
-            .invoice-container .received-by {
-                text-align: center !important
-            }
-
-            .invoice-container .sig-area {
+            .invoice-content {
                 display: block !important;
-                height: 52px !important;
-                width: 185px !important;
-                border-bottom: none !important;
-                margin-bottom: 6px !important
             }
 
-            .invoice-container .sig-area-right {
-                margin-left: auto !important;
-                margin-right: auto !important
+            /* ---- Pad header : fixed = printed on every page ---- */
+            .pad-header {
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                right: 0;
+                margin: 0;
             }
 
-            .invoice-container .prepared-by h3,
-            .invoice-container .received-by h3 {
-                font-size: 18.5px !important;
-                margin-bottom: 6px !important
+            /* ---- Pad footer : fixed to the bottom of every page ---- */
+            .pad-footer {
+                position: fixed !important;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                margin: 0;
             }
 
-            .invoice-container .custom-table td {
-                font-size: 17px !important;
-                padding: 2px 4px 2px 0 !important
+            /* ---- Pad watermark : every page, centred ---- */
+            .pad-watermark {
+                position: fixed !important;
+                top: 50%;
+                left: 50%;
+            }
+
+            /* ---- Spacers repeated by the layout table on every page ---- */
+            .pad-header-space {
+                display: block;
+                height: var(--pad-header-h);
+            }
+
+            .pad-footer-space {
+                display: block;
+                height: var(--pad-footer-h);
+            }
+
+            table.page-frame {
+                page-break-inside: auto !important;
+            }
+
+            table.page-frame>thead {
+                display: table-header-group;
+            }
+
+            table.page-frame>tfoot {
+                display: table-footer-group;
+            }
+
+            table.page-frame>tbody>tr {
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+            }
+
+            table.page-frame>tbody>tr>td {
+                padding: 0 var(--pad-side) !important;
+            }
+
+            /* Prevent content from being cut off */
+            .invoice-details,
+            .supplier-customer,
+            .prepared-received-section,
+            .attachments {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                margin-bottom: 15px !important;
+            }
+
+            /* Product table may continue on the next page, rows never split */
+            .product-table {
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+                margin-bottom: 15px !important;
+            }
+
+            .product-table thead {
+                display: table-header-group;
+            }
+
+            /* totals appear only once, after the last row */
+            .product-table tfoot {
+                display: table-row-group !important;
+            }
+
+            /* Table improvements for printing */
+            table {
+                page-break-inside: auto !important;
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+
+            /* Only product table gets borders */
+            .product-table table {
+                border: 2px solid black !important;
+            }
+
+            /* Remove borders from all other tables */
+            .table-borderless,
+            .table-borderless td,
+            .table-borderless th,
+            .custom-table,
+            .custom-table td,
+            .custom-table th {
+                border: none !important;
+            }
+
+            table tr {
+                page-break-inside: avoid !important;
+                page-break-after: auto !important;
+            }
+
+            /* Font size adjustments for better print readability */
+            h1,
+            h2,
+            h3 {
+                font-size: 30px !important;
+                margin-bottom: 8px !important;
+            }
+
+            p,
+            td,
+            th {
+                font-size: 22px !important;
+                line-height: 1.3 !important;
+            }
+
+            /* Product table with borders */
+            .product-table table td,
+            .product-table table th {
+                font-size: 20px !important;
+                padding: 6px !important;
+                border: 1px solid black !important;
+            }
+
+            /* All other tables without borders */
+            .table-borderless td,
+            .table-borderless th,
+            .custom-table td,
+            .custom-table th {
+                border: none !important;
+                font-size: 20px !important;
+                padding: 6px !important;
+            }
+
+            ul,
+            li {
+                font-size: 20px !important;
+            }
+
+            /* Hide print button and other non-essential elements */
+            .no-print,
+            .btn,
+            .card-header,
+            .card {
+                display: none !important;
+            }
+
+            /* Invoice button styling for print */
+            .invoice-button {
+                background-color: #0f752c !important;
+                color: white !important;
+                padding: 6px !important;
+                margin: 8px auto !important;
+                border-radius: 3px !important;
+                width: 150px !important;
+                text-align: center !important;
+                font-size: 16px !important;
+            }
+
+            /* pull INVOICE title closer to the header line */
+            .invoice-info .invoice-title-wrap {
+                padding-top: 0 !important;
+            }
+
+            .invoice-info .invoice-button {
+                margin-top: 0 !important;
+                margin-bottom: 8px !important;
+            }
+
+            .invoice-details {
+                margin-top: 0 !important;
+            }
+
+            /* less inner side padding so content uses the width */
+            .invoice-content .px-3 {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+
+            /* Prepared/Received section */
+            .prepared-received-section {
+                margin-top: 20px !important;
+                border-top: 2px solid #ddd !important;
+                padding-top: 10px !important;
+            }
+
+            .attachments ul {
+                margin-bottom: 10px !important;
+            }
+
+            /* Custom table styles */
+            .custom-table td {
+                font-size: 16px !important;
+                padding: 3px !important;
+            }
+
+            /* Header logo starts exactly where the invoice content starts */
+            .pad-logo {
+                left: var(--pad-side);
+            }
+
+            /* Pad footer: exact pad size, sits a little lower on the page */
+            .pad-footer {
+                height: calc(var(--u) * 1.1);
+                padding: 0;
+            }
+
+            .pad-footer-sheet {
+                width: calc(var(--u) * 8.27);
+                height: 100%;
+                margin: 0 auto;
+            }
+
+            .pad-footer-grid {
+                position: absolute;
+                left: var(--pad-side);
+                right: var(--pad-side);
+                top: 0;
+                width: auto;
+                grid-template-columns: 1fr 1fr 1fr;
+                border-top: calc(var(--u) * .0104) solid #000;
+            }
+
+            .pad-footer-grid div {
+                padding: calc(var(--u) * .02) calc(var(--u) * .08) 0;
+                font-size: calc(var(--u) * .15) !important;
+                line-height: 1.25 !important;
             }
         }
     </style>
 @endsection
 
-
-
 @section('navbar-content')
-    <div class="content-header no-print">
+    <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6">
@@ -811,103 +765,101 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-12">
-                            <button type="button" onclick="printInvoice()" class="btn btn-default float-right my-2">
+                            <a onclick="printInvoice()" class="btn btn-default float-right my-2">
                                 <i class="fas fa-print"></i> Print
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
 
             <div class="invoice-container">
-                <!-- Watermark (fixed in print so it repeats centered on every page) -->
-                <div class="watermark">
-                    @if (isset($companyInfo->invoice_logo))
-                        <img src="{{ asset('/backend/invoicelogo/' . $companyInfo->invoice_logo) }}" alt="">
-                    @endif
+                <!-- Pad watermark (repeats on every printed page) -->
+                <div class="pad-watermark">
+                    <img src="{{ asset('/backend/pad/pad-watermark.png') }}" alt="">
                 </div>
 
-                <!-- Company Letterhead Header (fixed in print so it repeats on every page) -->
-                <header class="header">
-                    <div class="header-left">
-                        @if (isset($companyInfo->invoice_logo))
-                            <a href="{{ route('home') }}">
-                                <img class="logo" src="{{ asset('/backend/invoicelogo/' . $companyInfo->invoice_logo) }}"
-                                    alt="{{ $companyInfo->company_name }}">
-                            </a>
-                        @endif
+                <!-- Pad header (repeats on every printed page) -->
+                <header class="pad-header">
+                    <div class="pad-header-sheet">
+                        <img class="pad-logo" src="{{ asset('/backend/pad/wtb-logo.png') }}" alt="WTB">
+                        <div class="pad-company">Water Technology BD Limited</div>
+                        <div class="pad-tagline">Value adding is our business</div>
+                        <img class="pad-iso" src="{{ asset('/backend/pad/iso-certification.jpeg') }}" alt="ISO 9001:2015">
                     </div>
-                    <div class="header-right">
-                        <h1>{{ $companyInfo->company_name }}</h1>
-                        <p>Value Adding is Our Business</p>
-                    </div>
+                    <div class="pad-bars"><span></span><span></span><span></span></div>
                 </header>
 
-                <!-- Print Shell reserves top header & bottom footer space on every A4 page -->
-                <table class="print-shell">
-                    <thead class="print-shell-head">
-                        <tr>
-                            <td>
-                                <div class="print-header-space"></div>
-                            </td>
-                        </tr>
-                    </thead>
-                    <tfoot class="print-shell-foot">
-                        <tr>
-                            <td>
-                                <div class="print-footer-space"></div>
-                            </td>
-                        </tr>
-                    </tfoot>
-                    <tbody class="print-shell-body">
-                        <tr>
-                            <td>
-                                <div class="invoice-content">
-                                    <section class="invoice-details">
+                <!-- Main content wrapper -->
+                <div class="invoice-content">
+                    <table class="page-frame">
+                        <thead>
+                            <tr>
+                                <td>
+                                    <div class="pad-header-space"></div>
+                                </td>
+                            </tr>
+                        </thead>
+                        <tfoot>
+                            <tr>
+                                <td>
+                                    <div class="pad-footer-space"></div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                        <tbody>
+                            <tr>
+                                <td>
+
+                                    <section class="invoice-details px-3">
                                         <div class="invoice-info">
-                                            <div class="invoice-badge-wrap">
+                                            <div class="pt-2 invoice-title-wrap">
                                                 <div class="invoice-button">
-                                                    <span>INVOICE</span>
+                                                    <span style="font-size: 30px"><b>INVOICE</b></span>
                                                 </div>
                                             </div>
-                                            <table class="invoice-meta-table table-borderless">
+                                            <table class="table-borderless"
+                                                style="width: 100%; border-collapse: collapse; border: none;">
                                                 <tr>
-                                                    <td class="meta-label">Date</td>
-                                                    <td class="meta-colon">:</td>
-                                                    <td class="meta-value">{{ $invoice->date }}</td>
+                                                    <td width="150px;"><strong>Date:</strong></td>
+                                                    <td width="5px;"><strong>:</strong></td>
+                                                    <td>{{ $invoice->date }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="meta-label">Invoice No</td>
-                                                    <td class="meta-colon">:</td>
-                                                    <td class="meta-value">{{ $invoice->invoice_no ?? 'N/A' }}</td>
+                                                    <td><strong>Invoice No:</strong></td>
+                                                    <td><strong>:</strong></td>
+                                                    <td>{{ $invoice->invoice_no ?? 'N/A' }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="meta-label">Challan No</td>
-                                                    <td class="meta-colon">:</td>
-                                                    <td class="meta-value">
-                                                        {{ str_replace('SV', 'CN', $invoice->invoice_no ?? 'N/A') }}</td>
+                                                    <td><strong>Challan No:</strong></td>
+                                                    <td><strong>:</strong></td>
+                                                    <td>{{ str_replace('SV', 'CN', $invoice->invoice_no ?? 'N/A') }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="meta-label">PO No</td>
-                                                    <td class="meta-colon">:</td>
-                                                    <td class="meta-value">{{ $invoice->po_invoice }}</td>
+                                                    <td><strong>PO No:</strong></td>
+                                                    <td><strong>:</strong></td>
+                                                    <td>{{ $invoice->po_invoice }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="meta-label">PO Date</td>
-                                                    <td class="meta-colon">:</td>
-                                                    <td class="meta-value">{{ $invoice->po_date }}</td>
+                                                    <td><strong>PO Date:</strong></td>
+                                                    <td><strong>:</strong></td>
+                                                    <td>{{ $invoice->po_date }}</td>
                                                 </tr>
                                             </table>
                                         </div>
                                     </section>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
 
-                                    <section class="supplier-customer">
-                                        <div class="supplier">
+                                    <section class="supplier-customer px-3">
+                                        <div class="supplier" style="border-right: 1px solid;">
                                             <h5>Supplied By:</h5>
                                             <p><strong>{{ $companyInfo->company_name }}</strong></p>
                                             <p><strong>Office Address:</strong> {{ $companyInfo->address }}</p>
-                                            <p><strong>Factory &amp; Warehouse:</strong>
-                                                {{ $invoice->branch->address ?? '' }}</p>
+                                            <p><strong>Factory & Warehouse:</strong> {{ $invoice->branch->address ?? '' }}
+                                            </p>
                                         </div>
 
                                         <div class="customer">
@@ -920,176 +872,197 @@
                                             </p>
                                         </div>
                                     </section>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
 
-                                    <section class="product-table">
-                                        <div class="table-responsive-invoice">
-                                            <table class="invoice-product-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th style="width: 8%; text-align: center;">SN</th>
-                                                        <th style="width: 40%;">Product Name</th>
-                                                        <th style="width: 12%; text-align: center;">Quantity</th>
-                                                        <th style="width: 7%; text-align: center;">Vat</th>
-                                                        <th style="width: 16%; text-align: right;">Unit Price (Tk)</th>
-                                                        <th style="width: 17%; text-align: right;">Total Price (Tk)</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody class="product-rows">
+                                    <section class="product-table no-page-break px-3">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>SN</th>
+                                                    <th>Product Name</th>
+                                                    <th>Quantity</th>
+                                                    <th>Vat</th>
+                                                    <th>Unit Price (Tk)</th>
+                                                    <th>Total Price (Tk)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @php
+                                                    $totalQty = 0;
+                                                    $totalUp = 0;
+                                                    $totalPrice = 0;
+                                                @endphp
+
+                                                @foreach ($invoice->details as $detail)
                                                     @php
-                                                        $totalQty = 0;
-                                                        $totalUp = 0;
-                                                        $totalPrice = 0;
+                                                        $totalQty += $detail->qty;
+                                                        $totalUp += $detail->rate;
+                                                        $totalPrice += $detail->price;
+                                                        $subtotal = number_format($totalPrice, 2);
                                                     @endphp
-
-                                                    @foreach ($invoice->details as $detail)
-                                                        @php
-                                                            $totalQty += $detail->qty;
-                                                            $totalUp += $detail->rate;
-                                                            $totalPrice += $detail->price;
-                                                            $subtotal = number_format($totalPrice, 2);
-                                                        @endphp
-                                                        <tr>
-                                                            <td class="text-center">{{ $loop->iteration }}</td>
-                                                            <td>{{ $detail->product->name ?? 'N/A' }}</td>
-                                                            <td class="text-center">{{ $detail->qty ?? 'N/A' }}
-                                                                {{ optional(optional(optional($detail)->product)->unit)->name ?? 'N/A' }}
-                                                            </td>
-                                                            <td class="text-center">{{ $detail->vat ?? '0' }}</td>
-                                                            <td class="text-right">
-                                                                {{ number_format($detail->rate, 2) ?? '0' }}</td>
-                                                            <td class="text-right">
-                                                                {{ number_format($detail->price, 2) ?? 'N/A' }}</td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                                <tbody class="product-totals">
                                                     <tr>
-                                                        <th colspan="1" style="text-align: center">TOTAL</th>
-                                                        <th class="text-right"></th>
-                                                        <th class="text-center">{{ number_format($totalQty, 2) }}</th>
-                                                        <th class="text-right"></th>
-                                                        <th class="text-right"></th>
-                                                        <!--{{ number_format($totalUp, 2) }}-->
-                                                        <th class="text-right"></th>
-                                                        <!--{{ $subtotal ?? '0.00' }}-->
+                                                        <td>{{ $loop->iteration }}</td>
+                                                        <td>{{ $detail->product->name ?? 'N/A' }}</td>
+                                                        <td class="text-center">{{ $detail->qty ?? 'N/A' }}
+                                                            {{ optional(optional(optional($detail)->product)->unit)->name ?? 'N/A' }}
+                                                        </td>
+                                                        <td class="text-center">{{ $detail->vat ?? '0' }}</td>
+                                                        <td class="text-right">{{ number_format($detail->rate, 2) ?? '0' }}
+                                                        </td>
+                                                        <td class="text-right">
+                                                            {{ number_format($detail->price, 2) ?? 'N/A' }}</td>
                                                     </tr>
-                                                    @if ($invoice->discount)
-                                                        <tr>
-                                                            <td colspan="2"></td>
-                                                            <th class="text-right"></th>
-                                                            <th class="text-right"></th>
-                                                            <th style="text-align:right;">Discount ( - ):</th>
-                                                            <td style="text-align:right">
-                                                                <b>{{ number_format($invoice->discount, 2) ?? 0 }}</b>
-                                                            </td>
-                                                        </tr>
-                                                    @endif
-                                                    @if ($invoice->carrying_cost)
-                                                        <tr>
-                                                            <td colspan="2"></td>
-                                                            <th class="text-right"></th>
-                                                            <th class="text-right"></th>
-                                                            <th style="text-align:right;">Carrying Cost ( + ):</th>
-                                                            <td style="text-align:right">
-                                                                <b>{{ number_format($invoice->carrying_cost, 2) ?? 0 }}</b>
-                                                            </td>
-                                                        </tr>
-                                                    @endif
-                                                    @if ($invoice->labor_bill)
-                                                        <tr>
-                                                            <td colspan="2"></td>
-                                                            <th class="text-right"></th>
-                                                            <th class="text-right"></th>
-                                                            <th style="text-align:right;">Labor bill ( + ):</th>
-                                                            <td style="text-align:right">
-                                                                <b>{{ number_format($invoice->labor_bill, 2) ?? 0 }}</b>
-                                                            </td>
-                                                        </tr>
-                                                    @endif
+                                                @endforeach
+                                            </tbody>
+                                            <tfoot>
+                                                <tr>
+                                                    <th colspan="1" style="text-align: center">TOTAL</th>
+                                                    <th class="text-right"></th>
+                                                    <th class="text-center">{{ number_format($totalQty, 2) }}</th>
+                                                    <th class="text-right"></th>
+                                                    <th class="text-right"></th>
+                                                    <!--{{ number_format($totalUp, 2) }}-->
+                                                    <th class="text-right"></th>
+                                                    <!--{{ $subtotal }}-->
+                                                </tr>
+                                                @if ($invoice->discount)
                                                     <tr>
                                                         <td colspan="2"></td>
                                                         <th class="text-right"></th>
                                                         <th class="text-right"></th>
-                                                        <th style="text-align:right;">Total Payable Amount:</th>
+                                                        <th style="text-align:right;">Discount ( - ):</th>
                                                         <td style="text-align:right">
-                                                            <b>{{ number_format($invoice->net_total, 2) ?? 0 }}</b>
+                                                            <b>{{ number_format($invoice->discount, 2) ?? 0 }}</b>
                                                         </td>
                                                     </tr>
+                                                @endif
+                                                @if ($invoice->carrying_cost)
                                                     <tr>
-                                                        <th colspan="6">
-                                                            <b>In Words :</b>
-                                                            {{ numberToWords((int) str_replace(',', '', $invoice->net_total)) }}
-                                                        </th>
+                                                        <td colspan="2"></td>
+                                                        <th class="text-right"></th>
+                                                        <th class="text-right"></th>
+                                                        <th style="text-align:right;">Carrying Cost ( + ):</th>
+                                                        <td style="text-align:right">
+                                                            <b>{{ number_format($invoice->carrying_cost, 2) ?? 0 }}</b>
+                                                        </td>
                                                     </tr>
-                                                    {{-- <tr>
-                                                        <td colspan="6"><b>Note :</b> {{ $invoice->narration ?? 'N/A' }}</td>
-                                                    </tr> --}}
-                                                </tbody>
+                                                @endif
+                                                @if ($invoice->labor_bill)
+                                                    <tr>
+                                                        <td colspan="2"></td>
+                                                        <th class="text-right"></th>
+                                                        <th class="text-right"></th>
+                                                        <th style="text-align:right;">Labor bill ( + ):</th>
+                                                        <td style="text-align:right">
+                                                            <b>{{ number_format($invoice->labor_bill, 2) ?? 0 }}</b>
+                                                        </td>
+                                                    </tr>
+                                                @endif
+                                                <tr>
+                                                    <td colspan="2"></td>
+                                                    <th class="text-right"></th>
+                                                    <th class="text-right"></th>
+                                                    <th style="text-align:right;">Total Payable Amount:</th>
+                                                    <td style="text-align:right">
+                                                        <b>{{ number_format($invoice->net_total, 2) ?? 0 }}</b>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+
+
+                                                    <th colspan="6">
+                                                        <b>In Words :</b>
+                                                        {{ numberToWords((int) str_replace(',', '', $invoice->net_total)) }}
+                                                    </th>
+
+                                                </tr>
+                                                {{-- <tr>
+                                                    <td colspan="6"><b>Note :</b> {{ $invoice->narration ?? 'N/A' }}</td>
+                                                </tr> --}}
+                                            </tfoot>
+                                        </table>
+                                    </section>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+
+                                    <section class="attachments px-3">
+                                        <h3>Attachments:</h3>
+                                        <ul>
+                                            <li>Purchase Order</li>
+                                            <li>Received Challan</li>
+                                            <li>Beneficiary's Bank Information as Following:
+                                                {{ $companyInfo->company_name }}</li>
+                                        </ul>
+                                    </section>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+
+                                    <div class="row table-borderless prepared-received-section no-page-break">
+                                        <div class="col-md-6 prepared-by">
+                                            <h3>Prepared By:</h3>
+                                            <table class="custom-table"
+                                                style="width: 100%; border-collapse: collapse; border: none;">
+                                                <tr>
+                                                    <td><strong>Name</strong></td>
+                                                    <td>:</td>
+                                                    <td>{{ $invoice->user->name ?? 'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Mobile</strong></td>
+                                                    <td>:</td>
+                                                    <td>{{ $invoice->user->phone ?? 'N/A' }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td><strong>Mail</strong></td>
+                                                    <td>:</td>
+                                                    <td>{{ $invoice->user->email ?? 'N/A' }}</td>
+                                                </tr>
                                             </table>
                                         </div>
-                                    </section>
 
-                                    <div class="invoice-closing-block">
-                                        <section class="attachments">
-                                            <h3>Attachments:</h3>
-                                            <ul>
-                                                <li>Purchase Order</li>
-                                                <li>Received Challan</li>
-                                                <li>Beneficiary's Bank Information as Following:
-                                                    {{ $companyInfo->company_name }}</li>
-                                            </ul>
-                                        </section>
-
-                                        <div class="prepared-received-section">
-                                            <div class="prepared-by">
-                                                <div class="sig-area"></div>
-                                                <h3>Prepared By:</h3>
-                                                <table class="custom-table table-borderless">
-                                                    <tr>
-                                                        <td><strong>Name</strong></td>
-                                                        <td>:</td>
-                                                        <td>{{ $invoice->user->name ?? 'N/A' }}</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td><strong>Mobile</strong></td>
-                                                        <td>:</td>
-                                                        <td>{{ $invoice->user->phone ?? 'N/A' }}</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td><strong>Mail</strong></td>
-                                                        <td>:</td>
-                                                        <td>{{ $invoice->user->email ?? 'N/A' }}</td>
-                                                    </tr>
-                                                </table>
-                                            </div>
-
-                                            <div class="received-by">
-                                                <div class="sig-area sig-area-right"></div>
-                                                <h3>Received By:</h3>
-                                            </div>
+                                        <div class="col-md-6 received-by">
+                                            <h3>Received By:</h3>
+                                            <p class="signature-line"></p>
                                         </div>
                                     </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
 
-                <!-- Company Footer (fixed in print so it repeats on every page) -->
-                <footer class="custom-footer">
-                    <div class="footer-container">
-                        <div class="footer-section">
-                            <p><b>Operational Headquarter:</b> {{ $companyInfo->address }} <b>Cell:</b>
-                                {{ $companyInfo->phone }}</p>
-                        </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-                        <div class="footer-section">
-                            <p><b>Factory Address:</b> Plot - 83/84, Nagori Bazar, Kaliganj, Gazipur - 1720</p>
-                        </div>
-
-                        <div class="footer-section">
-                            <p>Website: <br><a href="{{ $companyInfo->website }}">{{ $companyInfo->website }}</a></p>
-                            <p>Email: {{ $companyInfo->email }}</p>
+                <!-- Pad footer (fixed to the bottom of every printed page) -->
+                <footer class="pad-footer">
+                    <div class="pad-footer-sheet">
+                        @php
+                            // line breaks of the Operational Headquarter address (as on the old print)
+                            $hqAddress = str_replace(
+                                ['House #1248', 'Avenue #02, Road', 'Dhaka-1216'],
+                                ['House<br>#1248', 'Avenue #02,<br>Road', 'Dhaka-<br>1216'],
+                                e($companyInfo->address),
+                            );
+                        @endphp
+                        <div class="pad-footer-grid">
+                            <div class="pf-center">
+                                <b>Operational Headquarter:</b> {!! $hqAddress !!}
+                                <b>Cell:</b><br>{{ $companyInfo->phone }}
+                            </div>
+                            <div class="pf-center">
+                                <b>Factory Address:</b> Plot - 83/84,<br>Nagori Bazar, Kaliganj, Gazipur -<br>1720
+                            </div>
+                            <div class="pf-start">
+                                Website: <br>
+                                <a href="{{ $companyInfo->website }}">{{ $companyInfo->website }}</a><br>
+                                Email: {{ $companyInfo->email }}
+                            </div>
                         </div>
                     </div>
                 </footer>
@@ -1101,7 +1074,49 @@
 @section('scripts')
     <script>
         function printInvoice() {
+            // Hide non-print elements
+            const noPrintElements = document.querySelectorAll('.no-print');
+            noPrintElements.forEach(element => {
+                element.style.display = 'none';
+            });
+
+            // Trigger print
             window.print();
+
+            // Restore hidden elements after print
+            setTimeout(() => {
+                noPrintElements.forEach(element => {
+                    element.style.display = '';
+                });
+            }, 100);
+        }
+
+        // Alternative print function that isolates the invoice content
+        function printInvoiceIsolated() {
+            const printWindow = window.open('', '_blank');
+            const invoiceContent = document.querySelector('.invoice-container').outerHTML;
+            const styles = document.querySelector('style').outerHTML;
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Invoice Print</title>
+                    ${styles}
+                </head>
+                <body>
+                    ${invoiceContent}
+                </body>
+                </html>
+            `);
+
+            printWindow.document.close();
+            printWindow.focus();
+
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 250);
         }
     </script>
 @endsection

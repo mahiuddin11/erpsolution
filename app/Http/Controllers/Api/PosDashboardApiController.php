@@ -65,13 +65,200 @@ class PosDashboardApiController extends Controller
     /**
      * Compute per-account receivables and per-invoice unpaid amounts (deducting credit vouchers & sale returns).
      */
+    // protected function computeReceivableState(array $range): array
+    // {
+    //     $salesRows = DB::table($this->salesTable . ' as s')
+    //         ->join($this->transactionsTable . ' as t', function ($j) {
+    //             $j->on('t.invoice', '=', 's.invoice_no')
+    //               ->where('t.type', '=', 'sale')
+    //               ->whereNotNull('t.debit');
+    //         })
+    //         ->whereBetween('t.created_at', [$range['start'], $range['end']])
+    //         ->select('s.id as sale_id', 's.invoice_no', 's.created_at', 't.account_id', 't.debit')
+    //         ->get();
+
+    //     $saleInvoiceNos = $salesRows->pluck('invoice_no')->filter()->unique()->values()->all();
+    //     $saleIds = $salesRows->pluck('sale_id')->filter()->unique()->values()->all();
+
+    //     $paidByInvoice = !empty($saleInvoiceNos)
+    //         ? DB::table($this->transactionsTable)
+    //             ->where('type', 'credit_voucher')
+    //             ->whereNotNull('credit')
+    //             ->whereIn('payment_invoice', $saleInvoiceNos)
+    //             ->groupBy('payment_invoice')
+    //             ->select('payment_invoice', DB::raw('SUM(credit) as paid'))
+    //             ->pluck('paid', 'payment_invoice')
+    //             ->map(fn($v) => (float) $v)
+    //             ->all()
+    //         : [];
+
+    //     $returnedBySale = $this->approvedSaleReturnsBySale($saleIds);
+
+    //     // Also include any unlinked approved sale returns in period by ledger_id
+    //     $unlinkedReturnsByAccount = DB::table($this->saleReturnsTable)
+    //         ->whereNull('original_sale_id')
+    //         ->where('status', 'approved')
+    //         ->whereNull('deleted_at')
+    //         ->whereBetween('return_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+    //         ->groupBy('ledger_id')
+    //         ->select('ledger_id', DB::raw('COALESCE(SUM(grand_total), 0) as returned'))
+    //         ->pluck('returned', 'ledger_id')
+    //         ->map(fn($v) => (float) $v)
+    //         ->all();
+
+    //     $totalGross = 0.0;
+    //     $totalReceived = 0.0;
+    //     $totalReturned = 0.0;
+    //     $dueByAccount = [];
+    //     $invoicesByAccount = [];
+
+    //     foreach ($salesRows as $row) {
+    //         $debit = (float) $row->debit;
+    //         $paid = $paidByInvoice[$row->invoice_no] ?? 0.0;
+    //         $ret = $returnedBySale[$row->sale_id] ?? 0.0;
+    //         $due = $debit - $paid - $ret;
+
+    //         $totalGross += $debit;
+    //         $totalReceived += $paid;
+    //         $totalReturned += $ret;
+
+    //         if ($due > 0.01) {
+    //             $dueByAccount[$row->account_id] = ($dueByAccount[$row->account_id] ?? 0.0) + $due;
+    //             $invoicesByAccount[$row->account_id][] = (object) [
+    //                 'invoice'    => $row->invoice_no,
+    //                 'debit'      => round($due, 2),
+    //                 'created_at' => $row->created_at,
+    //             ];
+    //         }
+    //     }
+
+    //     foreach ($unlinkedReturnsByAccount as $accId => $retAmt) {
+    //         $totalReturned += $retAmt;
+    //         if (isset($dueByAccount[$accId])) {
+    //             $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - $retAmt);
+    //         }
+    //     }
+
+    //     $totalDue = array_sum($dueByAccount);
+
+    //     return [
+    //         'total_gross'         => $totalGross,
+    //         'total_received'      => $totalReceived,
+    //         'total_returned'      => $totalReturned,
+    //         'total_due'           => $totalDue,
+    //         'due_by_account'      => array_filter($dueByAccount, fn($v) => $v > 0.01),
+    //         'invoices_by_account' => $invoicesByAccount,
+    //     ];
+    // }
+
+    // protected function computeReceivableState(array $range): array
+    // {
+    //     $salesRows = DB::table($this->salesTable . ' as s')
+    //         ->join($this->transactionsTable . ' as t', function ($j) {
+    //             $j->on('t.invoice', '=', 's.invoice_no')
+    //             ->where('t.type', '=', 'sale')
+    //             ->whereNotNull('t.debit');
+    //         })
+    //         ->whereBetween('t.created_at', [$range['start'], $range['end']])
+    //         ->select('s.id as sale_id', 's.invoice_no', 's.created_at', 't.account_id', 't.debit')
+    //         ->get();
+
+    //     $saleInvoiceNos = $salesRows->pluck('invoice_no')->filter()->unique()->values()->all();
+    //     $saleIds = $salesRows->pluck('sale_id')->filter()->unique()->values()->all();
+
+    //     $paidByInvoice = !empty($saleInvoiceNos)
+    //         ? DB::table($this->transactionsTable)
+    //             ->where('type', 'credit_voucher')
+    //             ->whereNotNull('credit')
+    //             ->whereIn('payment_invoice', $saleInvoiceNos)
+    //             ->groupBy('payment_invoice')
+    //             ->select('payment_invoice', DB::raw('SUM(credit) as paid'))
+    //             ->pluck('paid', 'payment_invoice')
+    //             ->map(fn($v) => (float) $v)
+    //             ->all()
+    //         : [];
+
+    //     $returnedBySale = $this->approvedSaleReturnsBySale($saleIds);
+
+    //     // Also include any unlinked approved sale returns in period by ledger_id
+    //     $unlinkedReturnsByAccount = DB::table($this->saleReturnsTable)
+    //         ->whereNull('original_sale_id')
+    //         ->where('status', 'approved')
+    //         ->whereNull('deleted_at')
+    //         ->whereBetween('return_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+    //         ->groupBy('ledger_id')
+    //         ->select('ledger_id', DB::raw('COALESCE(SUM(grand_total), 0) as returned'))
+    //         ->pluck('returned', 'ledger_id')
+    //         ->map(fn($v) => (float) $v)
+    //         ->all();
+
+    //     $totalGross = 0.0;
+    //     $totalReceived = 0.0;
+    //     $totalReturned = 0.0;
+    //     $dueByAccount = [];
+    //     $invoicesByAccount = [];
+
+    //     foreach ($salesRows as $row) {
+    //         $debit = (float) $row->debit;
+    //         $paid = $paidByInvoice[$row->invoice_no] ?? 0.0;
+    //         $ret = $returnedBySale[$row->sale_id] ?? 0.0;
+    //         $due = $debit - $paid - $ret;
+
+    //         $totalGross += $debit;
+    //         $totalReceived += $paid;
+    //         $totalReturned += $ret;
+
+    //         if ($due > 0.01) {
+    //             $dueByAccount[$row->account_id] = ($dueByAccount[$row->account_id] ?? 0.0) + $due;
+    //             $invoicesByAccount[$row->account_id][] = (object) [
+    //                 'invoice'    => $row->invoice_no,
+    //                 'debit'      => round($due, 2),
+    //                 'created_at' => $row->created_at,
+    //             ];
+    //         }
+    //     }
+
+    //     foreach ($unlinkedReturnsByAccount as $accId => $retAmt) {
+    //         $totalReturned += $retAmt;
+    //         if (isset($dueByAccount[$accId])) {
+    //             $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - $retAmt);
+    //         }
+    //     }
+
+    //     // Cross-party offset: customer-er kach theke purchase thakle due theke bad
+    //     // (ledger net due-r sathe milbe, Finance AR-er moto)
+    //     if (!empty($dueByAccount)) {
+    //         $offsets = DB::table($this->transactionsTable)
+    //             ->where('type', 'purchase')
+    //             ->whereNotNull('credit')
+    //             ->whereIn('account_id', array_keys($dueByAccount))
+    //             ->groupBy('account_id')
+    //             ->select('account_id', DB::raw('SUM(credit) as amt'))
+    //             ->pluck('amt', 'account_id');
+    //         foreach ($offsets as $accId => $amt) {
+    //             $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - (float) $amt);
+    //         }
+    //     }
+
+    //     $totalDue = array_sum($dueByAccount);
+
+    //     return [
+    //         'total_gross'         => $totalGross,
+    //         'total_received'      => $totalReceived,
+    //         'total_returned'      => $totalReturned,
+    //         'total_due'           => $totalDue,
+    //         'due_by_account'      => array_filter($dueByAccount, fn($v) => $v > 0.01),
+    //         'invoices_by_account' => $invoicesByAccount,
+    //     ];
+    // }
+
     protected function computeReceivableState(array $range): array
     {
         $salesRows = DB::table($this->salesTable . ' as s')
             ->join($this->transactionsTable . ' as t', function ($j) {
                 $j->on('t.invoice', '=', 's.invoice_no')
-                  ->where('t.type', '=', 'sale')
-                  ->whereNotNull('t.debit');
+                ->where('t.type', '=', 'sale')
+                ->whereNotNull('t.debit');
             })
             ->whereBetween('t.created_at', [$range['start'], $range['end']])
             ->select('s.id as sale_id', 's.invoice_no', 's.created_at', 't.account_id', 't.debit')
@@ -94,7 +281,6 @@ class PosDashboardApiController extends Controller
 
         $returnedBySale = $this->approvedSaleReturnsBySale($saleIds);
 
-        // Also include any unlinked approved sale returns in period by ledger_id
         $unlinkedReturnsByAccount = DB::table($this->saleReturnsTable)
             ->whereNull('original_sale_id')
             ->where('status', 'approved')
@@ -139,6 +325,25 @@ class PosDashboardApiController extends Controller
             }
         }
 
+        // Cross-party offset: customer-er kach theke purchase thakle due theke bad,
+        // modal-e offset row-o dekhabe jate modal sum list-er sathe mile
+        if (!empty($dueByAccount)) {
+            $offsets = DB::table($this->transactionsTable)
+                ->where('type', 'purchase')
+                ->whereNotNull('credit')
+                ->whereIn('account_id', array_keys($dueByAccount))
+                ->select('account_id', 'invoice', 'credit', 'created_at')
+                ->get();
+            foreach ($offsets as $off) {
+                $dueByAccount[$off->account_id] = max(0.0, $dueByAccount[$off->account_id] - (float) $off->credit);
+                $invoicesByAccount[$off->account_id][] = (object) [
+                    'invoice'    => ($off->invoice ?? 'Purchase') . ' (Offset)',
+                    'debit'      => round(-1 * (float) $off->credit, 2),
+                    'created_at' => $off->created_at,
+                ];
+            }
+        }
+
         $totalDue = array_sum($dueByAccount);
 
         return [
@@ -154,13 +359,234 @@ class PosDashboardApiController extends Controller
     /**
      * Compute per-account supplier payables and per-voucher unpaid amounts (using account_id, deducting payments & purchase returns).
      */
+    // protected function computePayableState(array $range): array
+    // {
+    //     $purchaseRows = DB::table($this->purchaseTable . ' as p')
+    //         ->join($this->transactionsTable . ' as t', function ($j) {
+    //             $j->on('t.invoice', '=', 'p.invoice_no')
+    //               ->where('t.type', '=', 'purchase')
+    //               ->whereNotNull('t.credit');
+    //         })
+    //         ->whereBetween('t.created_at', [$range['start'], $range['end']])
+    //         ->select('p.id as purchase_id', 'p.invoice_no', 'p.created_at', 't.account_id', 't.supplier_id', 't.credit')
+    //         ->get();
+
+    //     $purchaseInvoiceNos = $purchaseRows->pluck('invoice_no')->filter()->unique()->values()->all();
+    //     $purchaseIds = $purchaseRows->pluck('purchase_id')->filter()->unique()->values()->all();
+
+    //     $paidByInvoice = !empty($purchaseInvoiceNos)
+    //         ? DB::table($this->transactionsTable)
+    //             ->whereIn('type', ['debit_voucher', 'journal_voucher'])
+    //             ->whereNotNull('debit')
+    //             ->whereIn('payment_invoice', $purchaseInvoiceNos)
+    //             ->groupBy('payment_invoice')
+    //             ->select('payment_invoice', DB::raw('SUM(debit) as paid'))
+    //             ->pluck('paid', 'payment_invoice')
+    //             ->map(fn($v) => (float) $v)
+    //             ->all()
+    //         : [];
+
+    //     $returnedByPurchase = $this->approvedPurchaseReturnsByPurchase($purchaseIds);
+
+    //     // Unlinked purchase returns (like PRT00003 where original_purchase_id is NULL) keyed by ledger_id
+    //     $unlinkedReturnsByAccount = DB::table($this->purchaseReturnsTable)
+    //         ->whereNull('original_purchase_id')
+    //         ->where('status', 'approved')
+    //         ->whereNull('deleted_at')
+    //         ->whereBetween('return_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+    //         ->groupBy('ledger_id')
+    //         ->select('ledger_id', DB::raw('COALESCE(SUM(grand_total), 0) as returned'))
+    //         ->pluck('returned', 'ledger_id')
+    //         ->map(fn($v) => (float) $v)
+    //         ->all();
+
+    //     $totalCredit = 0.0;
+    //     $totalPaid = 0.0;
+    //     $totalReturned = 0.0;
+    //     $dueByAccount = [];
+    //     $invoicesByAccount = [];
+
+    //     foreach ($purchaseRows as $row) {
+    //         $credit = (float) $row->credit;
+    //         $paid = $paidByInvoice[$row->invoice_no] ?? 0.0;
+    //         $ret = $returnedByPurchase[$row->purchase_id] ?? 0.0;
+    //         $due = $credit - $paid - $ret;
+
+    //         $totalCredit += $credit;
+    //         $totalPaid += $paid;
+    //         $totalReturned += $ret;
+
+    //         if ($due > 0.01) {
+    //             $accKey = (int) $row->account_id;
+    //             $dueByAccount[$accKey] = ($dueByAccount[$accKey] ?? 0.0) + $due;
+    //             $invoicesByAccount[$accKey][] = (object) [
+    //                 'invoice'    => $row->invoice_no,
+    //                 'credit'     => round($due, 2),
+    //                 'created_at' => $row->created_at,
+    //             ];
+    //         }
+    //     }
+
+    //     // Offset unlinked purchase returns against that supplier account's due (FIFO across its invoices)
+    //     foreach ($unlinkedReturnsByAccount as $accId => $retAmt) {
+    //         $accId = (int) $accId;
+    //         $totalReturned += $retAmt;
+    //         if (!isset($dueByAccount[$accId])) {
+    //             continue;
+    //         }
+    //         $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - $retAmt);
+    //         $rem = $retAmt;
+    //         if (!empty($invoicesByAccount[$accId])) {
+    //             foreach ($invoicesByAccount[$accId] as $inv) {
+    //                 if ($rem <= 0) break;
+    //                 $deduct = min($inv->credit, $rem);
+    //                 $inv->credit = round($inv->credit - $deduct, 2);
+    //                 $rem -= $deduct;
+    //             }
+    //             $invoicesByAccount[$accId] = array_values(array_filter(
+    //                 $invoicesByAccount[$accId],
+    //                 fn($inv) => $inv->credit > 0.01
+    //             ));
+    //         }
+    //     }
+
+    //     $totalDue = array_sum($dueByAccount);
+
+    //     return [
+    //         'total_credit'        => $totalCredit,
+    //         'total_paid'          => $totalPaid,
+    //         'total_returned'      => $totalReturned,
+    //         'total_due'           => $totalDue,
+    //         'due_by_account'      => array_filter($dueByAccount, fn($v) => $v > 0.01),
+    //         'invoices_by_account' => $invoicesByAccount,
+    //     ];
+    // }
+
+    // protected function computePayableState(array $range): array
+    // {
+    //     $purchaseRows = DB::table($this->purchaseTable . ' as p')
+    //         ->join($this->transactionsTable . ' as t', function ($j) {
+    //             $j->on('t.invoice', '=', 'p.invoice_no')
+    //             ->where('t.type', '=', 'purchase')
+    //             ->whereNotNull('t.credit');
+    //         })
+    //         ->whereBetween('t.created_at', [$range['start'], $range['end']])
+    //         ->select('p.id as purchase_id', 'p.invoice_no', 'p.created_at', 't.account_id', 't.supplier_id', 't.credit')
+    //         ->get();
+
+    //     $purchaseInvoiceNos = $purchaseRows->pluck('invoice_no')->filter()->unique()->values()->all();
+    //     $purchaseIds = $purchaseRows->pluck('purchase_id')->filter()->unique()->values()->all();
+
+    //     $paidByInvoice = !empty($purchaseInvoiceNos)
+    //         ? DB::table($this->transactionsTable)
+    //             ->whereIn('type', ['debit_voucher', 'journal_voucher'])
+    //             ->whereNotNull('debit')
+    //             ->whereIn('payment_invoice', $purchaseInvoiceNos)
+    //             ->groupBy('payment_invoice')
+    //             ->select('payment_invoice', DB::raw('SUM(debit) as paid'))
+    //             ->pluck('paid', 'payment_invoice')
+    //             ->map(fn($v) => (float) $v)
+    //             ->all()
+    //         : [];
+
+    //     $returnedByPurchase = $this->approvedPurchaseReturnsByPurchase($purchaseIds);
+
+    //     // Unlinked purchase returns (like PRT00003 where original_purchase_id is NULL) keyed by ledger_id
+    //     $unlinkedReturnsByAccount = DB::table($this->purchaseReturnsTable)
+    //         ->whereNull('original_purchase_id')
+    //         ->where('status', 'approved')
+    //         ->whereNull('deleted_at')
+    //         ->whereBetween('return_date', [$range['start']->toDateString(), $range['end']->toDateString()])
+    //         ->groupBy('ledger_id')
+    //         ->select('ledger_id', DB::raw('COALESCE(SUM(grand_total), 0) as returned'))
+    //         ->pluck('returned', 'ledger_id')
+    //         ->map(fn($v) => (float) $v)
+    //         ->all();
+
+    //     $totalCredit = 0.0;
+    //     $totalPaid = 0.0;
+    //     $totalReturned = 0.0;
+    //     $dueByAccount = [];
+    //     $invoicesByAccount = [];
+
+    //     foreach ($purchaseRows as $row) {
+    //         $credit = (float) $row->credit;
+    //         $paid = $paidByInvoice[$row->invoice_no] ?? 0.0;
+    //         $ret = $returnedByPurchase[$row->purchase_id] ?? 0.0;
+    //         $due = $credit - $paid - $ret;
+
+    //         $totalCredit += $credit;
+    //         $totalPaid += $paid;
+    //         $totalReturned += $ret;
+
+    //         if ($due > 0.01) {
+    //             $accKey = (int) $row->account_id;
+    //             $dueByAccount[$accKey] = ($dueByAccount[$accKey] ?? 0.0) + $due;
+    //             $invoicesByAccount[$accKey][] = (object) [
+    //                 'invoice'    => $row->invoice_no,
+    //                 'credit'     => round($due, 2),
+    //                 'created_at' => $row->created_at,
+    //             ];
+    //         }
+    //     }
+
+    //     // Offset unlinked purchase returns against that supplier account's due (FIFO across its invoices)
+    //     foreach ($unlinkedReturnsByAccount as $accId => $retAmt) {
+    //         $accId = (int) $accId;
+    //         $totalReturned += $retAmt;
+    //         if (!isset($dueByAccount[$accId])) {
+    //             continue;
+    //         }
+    //         $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - $retAmt);
+    //         $rem = $retAmt;
+    //         if (!empty($invoicesByAccount[$accId])) {
+    //             foreach ($invoicesByAccount[$accId] as $inv) {
+    //                 if ($rem <= 0) break;
+    //                 $deduct = min($inv->credit, $rem);
+    //                 $inv->credit = round($inv->credit - $deduct, 2);
+    //                 $rem -= $deduct;
+    //             }
+    //             $invoicesByAccount[$accId] = array_values(array_filter(
+    //                 $invoicesByAccount[$accId],
+    //                 fn($inv) => $inv->credit > 0.01
+    //             ));
+    //         }
+    //     }
+
+    //     // Cross-party offset: supplier-er kache sale thakle due theke bad
+    //     // (ledger net due-r sathe milbe, Finance AP-er moto)
+    //     if (!empty($dueByAccount)) {
+    //         $offsets = DB::table($this->transactionsTable)
+    //             ->where('type', 'sale')
+    //             ->whereNotNull('debit')
+    //             ->whereIn('account_id', array_keys($dueByAccount))
+    //             ->groupBy('account_id')
+    //             ->select('account_id', DB::raw('SUM(debit) as amt'))
+    //             ->pluck('amt', 'account_id');
+    //         foreach ($offsets as $accId => $amt) {
+    //             $dueByAccount[$accId] = max(0.0, $dueByAccount[$accId] - (float) $amt);
+    //         }
+    //     }
+
+    //     $totalDue = array_sum($dueByAccount);
+
+    //     return [
+    //         'total_credit'        => $totalCredit,
+    //         'total_paid'          => $totalPaid,
+    //         'total_returned'      => $totalReturned,
+    //         'total_due'           => $totalDue,
+    //         'due_by_account'      => array_filter($dueByAccount, fn($v) => $v > 0.01),
+    //         'invoices_by_account' => $invoicesByAccount,
+    //     ];
+    // }
+
     protected function computePayableState(array $range): array
     {
         $purchaseRows = DB::table($this->purchaseTable . ' as p')
             ->join($this->transactionsTable . ' as t', function ($j) {
                 $j->on('t.invoice', '=', 'p.invoice_no')
-                  ->where('t.type', '=', 'purchase')
-                  ->whereNotNull('t.credit');
+                ->where('t.type', '=', 'purchase')
+                ->whereNotNull('t.credit');
             })
             ->whereBetween('t.created_at', [$range['start'], $range['end']])
             ->select('p.id as purchase_id', 'p.invoice_no', 'p.created_at', 't.account_id', 't.supplier_id', 't.credit')
@@ -183,7 +609,6 @@ class PosDashboardApiController extends Controller
 
         $returnedByPurchase = $this->approvedPurchaseReturnsByPurchase($purchaseIds);
 
-        // Unlinked purchase returns (like PRT00003 where original_purchase_id is NULL) keyed by ledger_id
         $unlinkedReturnsByAccount = DB::table($this->purchaseReturnsTable)
             ->whereNull('original_purchase_id')
             ->where('status', 'approved')
@@ -222,7 +647,6 @@ class PosDashboardApiController extends Controller
             }
         }
 
-        // Offset unlinked purchase returns against that supplier account's due (FIFO across its invoices)
         foreach ($unlinkedReturnsByAccount as $accId => $retAmt) {
             $accId = (int) $accId;
             $totalReturned += $retAmt;
@@ -242,6 +666,25 @@ class PosDashboardApiController extends Controller
                     $invoicesByAccount[$accId],
                     fn($inv) => $inv->credit > 0.01
                 ));
+            }
+        }
+
+        // Cross-party offset: supplier-er kache sale thakle due theke bad,
+        // modal-e offset row-o dekhabe jate modal sum list-er sathe mile
+        if (!empty($dueByAccount)) {
+            $offsets = DB::table($this->transactionsTable)
+                ->where('type', 'sale')
+                ->whereNotNull('debit')
+                ->whereIn('account_id', array_keys($dueByAccount))
+                ->select('account_id', 'invoice', 'debit', 'created_at')
+                ->get();
+            foreach ($offsets as $off) {
+                $dueByAccount[$off->account_id] = max(0.0, $dueByAccount[$off->account_id] - (float) $off->debit);
+                $invoicesByAccount[$off->account_id][] = (object) [
+                    'invoice'    => ($off->invoice ?? 'Sale') . ' (Offset)',
+                    'credit'     => round(-1 * (float) $off->debit, 2),
+                    'created_at' => $off->created_at,
+                ];
             }
         }
 
@@ -574,6 +1017,38 @@ class PosDashboardApiController extends Controller
     /**
      * Modified: pagination (100/page or 'all') + sales__details.price is already line_total
      */
+    // public function productInvoices(Request $request, $productId): JsonResponse
+    // {
+    //     $range = $this->resolveDateRange($request);
+
+    //     $query = DB::table($this->saleDetailsTable)
+    //         ->join($this->salesTable, $this->salesTable . '.id', '=', $this->saleDetailsTable . '.sale_id')
+    //         ->where($this->saleDetailsTable . '.product_id', $productId)
+    //         ->whereBetween($this->salesTable . '.created_at', [$range['start'], $range['end']])
+    //         ->select(
+    //             $this->salesTable . '.id as sale_id',
+    //             $this->salesTable . '.invoice_no',
+    //             $this->salesTable . '.created_at',
+    //             $this->saleDetailsTable . '.qty',
+    //             DB::raw('COALESCE(NULLIF(' . $this->saleDetailsTable . '.rate, 0), ROUND(' . $this->saleDetailsTable . '.price / NULLIF(' . $this->saleDetailsTable . '.qty, 0), 2)) as price'),
+    //             DB::raw($this->saleDetailsTable . '.price as line_total')
+    //         )
+    //         ->orderByDesc($this->salesTable . '.created_at');
+
+    //     $result = $this->paginateBuilder($query, $request);
+
+    //     $result['data']->transform(function ($r) {
+    //         try {
+    //             $r->print_url = route('sale.sale.show', $r->sale_id);
+    //         } catch (\Throwable $e) {
+    //             $r->print_url = null;
+    //         }
+    //         return $r;
+    //     });
+
+    //     return response()->json($result);
+    // }
+
     public function productInvoices(Request $request, $productId): JsonResponse
     {
         $range = $this->resolveDateRange($request);
@@ -594,9 +1069,29 @@ class PosDashboardApiController extends Controller
 
         $result = $this->paginateBuilder($query, $request);
 
+        // Sale return row modal-e jog, jate modal sum card-er sathe mile
+        $returnRows = DB::table('stocks')
+            ->where('status', 'Sale Return')
+            ->where('product_id', $productId)
+            ->whereNull('deleted_at')
+            ->whereBetween('date', [$range['start']->toDateString(), $range['end']->toDateString()])
+           ->select('date', 'quantity', 'unit_price')
+            ->get();
+            foreach ($returnRows as $ret) {
+            $result['data']->push((object) [
+                'sale_id'    => null,
+                'invoice_no' => 'Sale Return',
+                'created_at' => $ret->date,
+                'qty'        => -1 * (float) $ret->quantity,
+                'price'      => (float) $ret->unit_price,
+                'line_total' => -1 * (float) $ret->quantity * (float) $ret->unit_price,
+            ]);
+        }
+        $result['total'] = $result['data']->count();
+
         $result['data']->transform(function ($r) {
             try {
-                $r->print_url = route('sale.sale.show', $r->sale_id);
+                $r->print_url = $r->sale_id ? route('sale.sale.show', $r->sale_id) : null;
             } catch (\Throwable $e) {
                 $r->print_url = null;
             }
@@ -903,7 +1398,8 @@ class PosDashboardApiController extends Controller
     public function productOptions(): JsonResponse
     {
         return response()->json(
-            DB::table($this->productsTable)->select('id', 'name', 'productCode')->orderBy('name')->get() // TODO-CONFIRM: code column
+            // DB::table($this->productsTable)->select('id', 'name', 'productCode')->orderBy('name')->get() // TODO-CONFIRM: code column
+            DB::table($this->productsTable)->whereNull('deleted_at')->select('id', 'name', 'productCode')->orderBy('name')->get()
         );
     }
 

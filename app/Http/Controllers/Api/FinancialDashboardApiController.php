@@ -298,16 +298,28 @@ class FinancialDashboardApiController extends Controller
         }
 
         $mapped = $collection->map(function ($t) use ($direction, $g) {
+
             if ($direction === 'mixed') {
                 $isIncome = in_array($t->account_id, array_merge($g['revenue_ids'], $g['non_op_income_ids']));
             } else {
                 $isIncome = $direction === 'income';
             }
 
+            // if ($direction === 'ap') {
+            //     $amount = $t->credit - $t->debit;
+            // } elseif ($direction === 'ar') {
+            //     $amount = $t->debit - $t->credit;
+            // } else {
+            //     $amount = $isIncome ? ($t->credit - $t->debit) : ($t->debit - $t->credit);
+            // }
+
             if ($direction === 'ap') {
                 $amount = $t->credit - $t->debit;
             } elseif ($direction === 'ar') {
                 $amount = $t->debit - $t->credit;
+            } elseif ($direction === 'mixed') {
+                // Net profit modal: income positive, expense negative
+                $amount = $isIncome ? ($t->credit - $t->debit) : -($t->debit - $t->credit);
             } else {
                 $amount = $isIncome ? ($t->credit - $t->debit) : ($t->debit - $t->credit);
             }
@@ -324,6 +336,22 @@ class FinancialDashboardApiController extends Controller
                 'date'    => $effDate ? Carbon::parse($effDate)->format('d M Y') : '-',
             ];
         })->values();
+
+       if (in_array($type, ['total_expenses', 'net_profit']) && $from && $to) {
+        $stockAdj = $this->stockAdjustment($from->format('Y-m-d'), $to->format('Y-m-d'));
+        if (abs($stockAdj) > 0.01) {
+            $isProfit = $type === 'net_profit';
+            $mapped->push([
+                'title'   => $isProfit
+                    ? ($stockAdj > 0 ? 'Add: Closing Stock' : 'Less: Stock Decrease')
+                    : ($stockAdj > 0 ? 'Less: Closing Stock' : 'Add: Stock Decrease'),
+                'branch'  => '-',
+                'voucher' => '-',
+                'amount'  => round($isProfit ? $stockAdj : -$stockAdj, 2),
+                'date'    => $to->format('d M Y'),
+            ]);
+        }
+    }
 
         if ($all) {
             return response()->json([
@@ -704,15 +732,28 @@ class FinancialDashboardApiController extends Controller
         $children = ChartOfAccount::where('parent_id', $parentId)
             ->get(['id', 'account_name', 'account_code', 'status', 'opening_balance', 'balance_type']);
 
-        if ($children->isEmpty()) {
-            $parentAcc = ChartOfAccount::find($parentId);
-            if ($parentAcc) {
-                $children = collect([$parentAcc]);
+        // if ($children->isEmpty()) {
+        //     $parentAcc = ChartOfAccount::find($parentId);
+        //     if ($parentAcc) {
+        //         $children = collect([$parentAcc]);
+        //     }
+        // }
+
+        $parentAcc = ChartOfAccount::find($parentId);
+        if ($parentAcc) {
+            $parentTxnCount = AccountTransaction::where('account_id', $parentId)->count();
+            if ($children->isEmpty() || $parentTxnCount > 0 || (float) $parentAcc->opening_balance != 0) {
+                $children = collect([$parentAcc])->concat($children);
             }
         }
 
-        return $children->map(function ($acc) use ($type) {
-            $ids = getOldAccount(0, $acc->id)->pluck('id')->toArray();
+        // return $children->map(function ($acc) use ($type) {
+        //     $ids = getOldAccount(0, $acc->id)->pluck('id')->toArray();
+        return $children->map(function ($acc) use ($type, $parentId) {
+    
+         $ids = $acc->id == $parentId
+        ? [$parentId]
+        : getOldAccount(0, $acc->id)->pluck('id')->toArray();
 
             $sum = AccountTransaction::whereIn('account_id', $ids)
                 ->selectRaw('COALESCE(SUM(debit),0) as total_debit, COALESCE(SUM(credit),0) as total_credit')

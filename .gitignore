@@ -5,6 +5,8 @@
 /.vscode
 .env
 /.idea
+/.agent
 /public/storage/
 /public/backend
 bootstrap/cache/*.tmp
+/docs

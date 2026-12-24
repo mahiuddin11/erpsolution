@@ -12,6 +12,7 @@ use App\Models\DabitVoucherDetails;
 use App\Models\JournalVoucher;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Opening;
+use App\Models\Purchases;
 use Illuminate\Support\Facades\DB;
 
 class JournalVoucherRepositories
@@ -224,6 +225,119 @@ class JournalVoucherRepositories
     //     }
     // }
 
+    // public function store($request)
+    // {
+    //     try {
+    //         DB::beginTransaction();
+
+    //         // Guard 0: কোনো line না থাকলে header একা save হবে না (B4)।
+    //         if (empty($request->account_id) || ! is_array($request->account_id)) {
+    //             throw new \InvalidArgumentException('No journal lines found. Add at least one Dr/Cr line.');
+    //         }
+
+    //         // Guard 1: Dr = Cr হতে হবে (B1)।
+    //         $totalDr = array_sum(array_map('floatval', $request->debit ?? []));
+    //         $totalCr = array_sum(array_map('floatval', $request->credit ?? []));
+    //         if (abs($totalDr - $totalCr) > 0.01) {
+    //             throw new \InvalidArgumentException('Dr total (' . number_format($totalDr, 2) . ') and Cr total (' . number_format($totalCr, 2) . ') do not match.');
+    //         }
+
+    //         // Guard 2: amount 0 হলে JV-র মানে নেই (B2)।
+    //         if ($totalDr <= 0.01) {
+    //             throw new \InvalidArgumentException('Total amount must be greater than zero.');
+    //         }
+
+    //         // Guard 3: প্রতি line — negative amount না (B3), account আছে কিনা (B5), account Active কিনা (B6)।
+    //         foreach (($request->account_id ?? []) as $i => $accountId) {
+    //             $debit = (float) ($request->debit[$i] ?? 0);
+    //             $credit = (float) ($request->credit[$i] ?? 0);
+    //             if ($debit < 0 || $credit < 0) {
+    //                 throw new \InvalidArgumentException('Negative amount is not allowed.');
+    //             }
+    //             $account = ChartOfAccount::find($accountId);
+    //             if (! $account) {
+    //                 throw new \InvalidArgumentException('Account not found: ' . $accountId);
+    //             }
+    //             if ($account->status === 'Inactive') {
+    //                 throw new \InvalidArgumentException('Account is Inactive: ' . $account->account_name);
+    //             }
+    //         }
+
+    //         $creditvoucherLastData = JournalVoucher::latest('id')->first();
+    //         if ($creditvoucherLastData) :
+    //             $creditvoucherData = $creditvoucherLastData->id + 1;
+    //         else :
+    //             $creditvoucherData = 1;
+    //         endif;
+    //         $invoice_no = 'JV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
+
+    //         $journalVoucher = new JournalVoucher();
+    //         $journalVoucher->voucher_no =  $invoice_no; 
+    //         $journalVoucher->supplier_id = $request->supplier_id;
+    //         $journalVoucher->customer_id = $request->customer_id;
+    //         $journalVoucher->employee_id = $request->employee_id;
+    //         $journalVoucher->date = $request->date;
+    //         $journalVoucher->note = $request->note;
+    //         $journalVoucher->created_by = Auth::user()->id;
+    //         $journalVoucher->save();
+
+           
+         
+
+    //         $accountIds = $request->account_id;
+    //         $debits = $request->debit;
+    //         $credits = $request->credit;
+    //         $paymentInvoices = $request->payment_invoice ?? [];
+
+    //         foreach ($accountIds as $i => $accountId) {
+    //             $journalVoucherDetails = new JournalVoucherDetails();
+    //             $journalVoucherDetails->payment_invoice = $paymentInvoices[$i] ?? null;
+    //             $journalVoucherDetails->journal_voucher_id = $journalVoucher->id;
+    //             $journalVoucherDetails->account_id = $accountId;
+
+    //             if ($request->cost_center_type[$i] == "project") {
+    //                 $journalVoucherDetails->project_id = $request->project_id[$i];
+    //             } elseif ($request->cost_center_type[$i] == "branch") {
+    //                 $journalVoucherDetails->branch_id = $request->branch_id[$i];
+    //             }
+
+    //             $journalVoucherDetails->amount = $debits[$i] ?? $credits[$i];
+    //             $journalVoucherDetails->debit = $debits[$i];
+    //             $journalVoucherDetails->credit = $credits[$i];
+    //             $journalVoucherDetails->save();
+
+    //             $transaction = [
+    //                 'payment_invoice' => $journalVoucherDetails->payment_invoice ?? null,
+    //                 'branch_id' => 0,
+    //                 'invoice' => $journalVoucher->voucher_no,
+    //                 'table_id' => $journalVoucherDetails->id,
+    //                 'account_id' => $accountId,
+    //                 'type' => 8,
+    //                 'credit' => $credits[$i],
+    //                 'debit' => $debits[$i],
+    //                 'remark' => $request->note,
+    //                 'created_by' => Auth::user()->id, // Auth::id() নয় — L12 rule
+    //                 'project_id' => 0,
+    //                 'voucher_date' => $request->date,
+    //                 'created_at' => $request->date,
+    //             ];
+
+    //             if ($request->cost_center_type[$i] === 'project') {
+    //                 $transaction['project_id'] = $request->project_id[$i] ?? null;
+    //             } elseif ($request->cost_center_type[$i] === 'branch') {
+    //                 $transaction['branch_id'] = $request->branch_id[$i] ?? 0;
+    //             }
+
+    //             AccountTransaction::create($transaction);
+    //         }
+    //         DB::commit();
+    //         return $journalVoucher;
+    //     } catch (\Throwable $th) {
+    //         DB::rollBack();
+    //         throw $th; // dd() removed
+    //     }
+    // }
+
     public function store($request)
     {
         try {
@@ -271,7 +385,7 @@ class JournalVoucherRepositories
             $invoice_no = 'JV' . str_pad($creditvoucherData, 5, "0", STR_PAD_LEFT);
 
             $journalVoucher = new JournalVoucher();
-            $journalVoucher->voucher_no =  $invoice_no; 
+            $journalVoucher->voucher_no =  $invoice_no;
             $journalVoucher->supplier_id = $request->supplier_id;
             $journalVoucher->customer_id = $request->customer_id;
             $journalVoucher->employee_id = $request->employee_id;
@@ -279,9 +393,6 @@ class JournalVoucherRepositories
             $journalVoucher->note = $request->note;
             $journalVoucher->created_by = Auth::user()->id;
             $journalVoucher->save();
-
-           
-         
 
             $accountIds = $request->account_id;
             $debits = $request->debit;
@@ -329,6 +440,63 @@ class JournalVoucherRepositories
 
                 AccountTransaction::create($transaction);
             }
+
+            // Journal diye purchase bill adjust hole purchase paid/status recalculate
+            $adjustedInvoices = [];
+            foreach ($accountIds as $i => $accountId) {
+                $invoiceNo = $paymentInvoices[$i] ?? null;
+                if (empty($invoiceNo) || (float) ($debits[$i] ?? 0) <= 0) {
+                    continue;
+                }
+                if (strpos($invoiceNo, 'PV') === 0) {
+                    $adjustedInvoices[$invoiceNo] = true;
+                }
+            }
+            foreach (array_keys($adjustedInvoices) as $invoiceNo) {
+                $bill = Purchases::where('invoice_no', $invoiceNo)->first();
+                if (! $bill) {
+                    continue;
+                }
+                $totalPaid = (float) AccountTransaction::where('payment_invoice', $invoiceNo)
+                        ->whereIn('type', [5, 8])->sum('debit')
+                    - (float) AccountTransaction::where('payment_invoice', $invoiceNo)
+                        ->where('type', 8)->sum('credit');
+
+                $bill->paid_amount = $totalPaid;
+                $bill->due_amount = (float) $bill->grand_total - (float) $bill->discount - $totalPaid;
+                $bill->payment_type = ($bill->due_amount <= 0.01) ? 'Paid' : 'Partial';
+                $bill->save();
+            }
+
+            // Journal diye sale bill adjust hole sale paid/status recalculate
+            $adjustedSales = [];
+            foreach ($accountIds as $i => $accountId) {
+                $invoiceNo = $paymentInvoices[$i] ?? null;
+                if (empty($invoiceNo) || (float) ($credits[$i] ?? 0) <= 0) {
+                    continue;
+                }
+                if (strpos($invoiceNo, 'SV') === 0) {
+                    $adjustedSales[$invoiceNo] = true;
+                }
+            }
+            foreach (array_keys($adjustedSales) as $invoiceNo) {
+                $sale = \App\Models\Sale::where('invoice_no', $invoiceNo)->first();
+                if (! $sale) {
+                    continue;
+                }
+                $receivedCr = (float) AccountTransaction::where('payment_invoice', $invoiceNo)
+                    ->whereIn('type', [6, 8])
+                    ->sum('credit');
+                $receivedDr = (float) AccountTransaction::where('payment_invoice', $invoiceNo)
+                    ->where('type', 8)
+                    ->sum('debit');
+                $totalReceived = $receivedCr - $receivedDr;
+                $due = (float) $sale->grand_total - $totalReceived;
+                $sale->paid_amount = $totalReceived;
+                $sale->payment_status = $due <= 0.01 ? 'Paid' : 'Partial';
+                $sale->save();
+            }
+
             DB::commit();
             return $journalVoucher;
         } catch (\Throwable $th) {
