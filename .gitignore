@@ -10,3 +10,9 @@
 /public/backend
 bootstrap/cache/*.tmp
 /docs
+/storage/framework/views/*
+/storage/framework/sessions/*
+/storage/framework/cache/data/*
+/storage/logs/*.log
+/bootstrap/cache/*.php
+

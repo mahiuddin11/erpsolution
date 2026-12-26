@@ -11,10 +11,10 @@
     "php": "^8.2",
     "guzzlehttp/guzzle": "^7.0.1",
     "intervention/image": "^2.5",
-    "laravel/framework": "^12.0",
-    "nesbot/carbon": "^3.0",
-    "laravel/tinker": "^2.5",
+    "laravel/framework": "^13.0",
+    "laravel/tinker": "^3.0",
     "laravel/ui": "^4.0",
+    "nesbot/carbon": "^3.0",
     "rats/zkteco": "^002.0",
     "riskihajar/terbilang": "^1.2"
   },
