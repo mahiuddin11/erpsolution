@@ -120,8 +120,9 @@ class PurchaseService
             // 'invoice_no' => 'required',
             // 'custom_invoice' => 'required|unique:purchases,custom_invoice',
             'project_id' => 'required',
-            'supplier_id' => 'required',
+            // 'supplier_id' => 'required',
             'status' => 'nullable',
+            
         ];
     }
 

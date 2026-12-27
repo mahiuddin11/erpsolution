@@ -76,8 +76,8 @@ class GrnRepositories
             //     $goodrcvnote = $goodrcvnote->where('branch_id', $auth->branch_id);
             // }
             $goodrcvnote = $goodrcvnote->limit($limit)
-                ->orderBy($order, $dir)
-                //->orderBy('status', 'desc')
+                // ->orderBy($order, $dir)
+                ->orderBy('id', 'desc')
                 ->get();
             $totalFiltered = $this->goodrcvnote::count();
         } else {
@@ -904,12 +904,82 @@ class GrnRepositories
         return $purchase;
     }
 
-    public function destroy($id)
-    {
-        // $grn = $this->goodrcvnote::find($id);
-        // $grn->delete();
-        // Grn_detail::where('good_rcv_note_id',$id)->delete();
-        // Stock::where('good_rcv_note_id',$id)->delete();
-        return true;
-    }
+    // public function destroy($id)
+    // {
+    //     // $grn = $this->goodrcvnote::find($id);
+    //     // $grn->delete();
+    //     // Grn_detail::where('good_rcv_note_id',$id)->delete();
+    //     // Stock::where('good_rcv_note_id',$id)->delete();
+    //     return true;
+    // }
+
+      public function destroy($id)
+        {
+            DB::beginTransaction();
+            try {
+                $grn = $this->goodrcvnote::find($id);
+
+                if (!$grn) {
+                    session()->flash('error', 'GRN not found!');
+                    DB::rollBack();
+                    return false;
+                }
+
+                $oldData = $grn->toArray();
+
+                // Step 1: Details — stock summary থেকে qty কমানো
+                $details = Grn_detail::where('good_rcv_note_id', $id)->get();
+
+                foreach ($details as $val) {
+                    if ($grn->project_id) {
+                        $summary = StockSummary::where('product_id', $val->product_id)
+                            ->where('project_id', $grn->project_id)
+                            ->where('branch_id', 0)
+                            ->where('purchasetype', $val->purchasetype)
+                            ->where('type', 'Project')
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($summary) {
+                            $newQty = $summary->quantity - $val->qty;
+                            $summary->quantity = $newQty > 0 ? $newQty : 0;
+                            $summary->save();
+                        }
+                    }
+
+                    $val->forceDelete();
+                }
+
+                // Step 2: Stock IN / OUT row delete (GRN invoice দিয়ে)
+                Stock::where('invoice_no', $grn->invoice_no)
+                    ->whereIn('status', ['Project In', 'Project Out'])
+                    ->forceDelete();
+
+                // Step 3: Purchase status আবার Pending
+                if ($grn->purchase_voucher_id) {
+                    Purchases::where('id', $grn->purchase_voucher_id)
+                        ->update(['status' => 'Pending']);
+                    PurchasesDetails::where('purchases_id', $grn->purchase_voucher_id)
+                        ->update(['status' => 'Pending']);
+                }
+
+                // Step 4: GRN header delete
+                $grn->forceDelete();
+
+                activity_log(
+                    'delete',
+                    'grns',
+                    [],
+                    $oldData,
+                    "GRN deleted (Invoice: {$oldData['invoice_no']})"
+                );
+
+                DB::commit();
+                return true;
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                session()->flash('error', 'Something went wrong: ' . $e->getMessage());
+                return false;
+            }
+        }
 }

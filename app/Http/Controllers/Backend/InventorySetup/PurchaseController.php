@@ -286,7 +286,7 @@ class PurchaseController extends Controller
         $category_info = Category::get()->where('status', 'Active');
         $supplier = Supplier::get()->where('status', 'Active');
 
-        $user = auth()->user();
+        $user = Auth::user()->id;
         $branch = Branch::where('status', 'Active')->get();
 
         $purchaseorder = PurchaseOrder::get()->where('status', 'Accepted');
@@ -562,7 +562,7 @@ class PurchaseController extends Controller
     public function pvupdate(Request $request, $id)
     {
 
-        // dd($request->all());
+       
         if (!is_numeric($id)) {
             session()->flash('error', 'Edit id must be numeric!!');
             return redirect()->back();
@@ -574,7 +574,10 @@ class PurchaseController extends Controller
         }
         try {
             $this->validate($request, $this->systemService->pvupdateValidation($request, $id));
+
+          
         } catch (ValidationException $e) {
+          
             session()->flash('error', 'Validation error !!');
             // dd($e->getMessage(), $e->getFile(), $e->getLine());
             return redirect()->back()->withErrors($e->errors())->withInput();
@@ -796,7 +799,7 @@ class PurchaseController extends Controller
         </td>
 
         <td class="text-right">
-            <input class="total form-control" type="text" readonly name="total[]" value="' . $total_price . '">
+            <input class="total form-control" type="number" step="any" name="total[]" value="' . $total_price . '">
         </td>
 
         <td>

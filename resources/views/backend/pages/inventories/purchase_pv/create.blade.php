@@ -1,3 +1,24 @@
+Chat — Muse
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+create.blade.php
 @extends('backend.layouts.master')
 
 @section('title')
@@ -65,7 +86,7 @@
                                 <label>Date:</label>
                                 <div class="input-group date" id="reservationdate" data-target-input="nearest">
                                     <input type="text" name="date" data-toggle="datetimepicker"
-                                        value="{{ date('YYYY-mm-dd') }}" class="form-control datetimepicker-input"
+                                        value="{{ date('Y-m-d') }}" class="form-control datetimepicker-input"
                                         data-target="#reservationdate" />
                                     <div class="input-group-append" data-target="#reservationdate"
                                         data-toggle="datetimepicker">
@@ -308,13 +329,17 @@
                 findgrandtottal();
             })
 
-            // Footer: unit price sum (2 decimal, no rounding)
+            function fmt4(number) {
+                return number_format(number, 6).toFixed(6);
+            }
+
+            // Footer: unit price sum (6 decimal)
             var findunitamount = function() {
                 var ttlunitprice = 0;
                 $.each($('input.ttlunitprice'), function() {
-                    ttlunitprice += number_format($(this).val());
+                    ttlunitprice += number_format($(this).val(), 6);
                 });
-                $('strong.ttlunitprice').text(fmt2(ttlunitprice));
+                $('strong.ttlunitprice').text(fmt4(ttlunitprice));
             };
 
             var findgrandtottal = function() {
@@ -378,7 +403,7 @@
 
                 var qty = number_format(parent.find('.qty').val());
 
-                var unitprice = number_format(parent.find('.unitprice').val());
+                var unitprice = number_format(parent.find('.unitprice').val(), 6);
 
 
                 if (purreq == '' || purreq == null) {
@@ -463,10 +488,10 @@
                         <td class="text-right">${proName}<input type="hidden" class="add_quantity" name="product_nm[]" value="${proId}"></td>
                     
                         <td class="text-right"><input type="number" step="any" class="ttlqty qnty form-control" name="qty[]" value="${fmt2(qty)}"></td>
-                        <td class="text-right">${fmt2(unitprice)}<input type="hidden" class="ttlunitprice unitprice" name="unitprice[]" value="${fmt2(unitprice)}">
+                        <td class="text-right">${fmt4(unitprice)}<input type="hidden" class="ttlunitprice unitprice" name="unitprice[]" value="${fmt4(unitprice)}">
                         </td>
                         <td class="text-right">
-                            <input type="text" class="total form-control checktotal" readonly name="total[]" value="${fmt2(total)}">
+                            <input type="number" step="any" class="total form-control checktotal" name="total[]" value="${fmt2(total)}">
                         </td>
                         <td>
                             <a del_id="${proId}" class="delete_item btn form-control btn-danger" href="javascript:;" title="">
@@ -534,11 +559,14 @@
                     qty = 1;
                 }
 
-                let unitPrice = number_format(parent.find('.unitprice').val());
+                let unitPrice = number_format(parent.find('.unitprice').val(), 6);
 
                 let total = number_format(unitPrice * qty);
 
                 parent.find('.total').val(fmt2(total));
+                findqtyamoun();
+                findunitamount();
+                findgrandtottal();
 
             });
 
@@ -546,7 +574,7 @@
 
                 let self = $(this);
                 let parent = self.parents('tr');
-                let unitprice = number_format(self.val());
+                let unitprice = number_format(self.val(), 6);
 
                 if (unitprice == '' || unitprice == null) {
                     $(this).val(1);
@@ -562,6 +590,19 @@
                 findgrandtottal();
             });
 
+            // Total লিখলে unit price auto হিসাব হবে
+            $(document).on('input', '.total', function() {
+                let parent = $(this).parents('tr');
+                let total = number_format($(this).val());
+                let qty = number_format(parent.find('.qty, .qnty').first().val());
+                if (qty > 0) {
+                    parent.find('.unitprice').val(fmt4(total / qty));
+                }
+                findqtyamoun();
+                findunitamount();
+                findgrandtottal();
+            });
+
             $(document).on('input', '.qnty', function() {
                 let self = $(this);
                 let parent = self.parents('tr');
@@ -572,7 +613,7 @@
                     qty = 1;
                 }
 
-                let unitPrice = number_format(parent.find('.unitprice').val());
+                let unitPrice = number_format(parent.find('.unitprice').val(), 6);
 
                 let total = number_format(unitPrice * qty);
 
@@ -665,9 +706,8 @@
             if (!isFinite(n)) {
                 return 0;
             }
-            let sign = n < 0 ? '-' : '';
-            let parts = Math.abs(n).toFixed(decimal + 4).split('.');
-            return Number(sign + parts[0] + '.' + parts[1].substring(0, decimal));
+            let factor = Math.pow(10, decimal);
+            return Math.round((n + Number.EPSILON) * factor) / factor;
         }
 
         /**
@@ -714,7 +754,7 @@
                     productId: productId
                 },
                 success: function(data) {
-                    $("#unitprice").val(fmt2(data));
+                    $("#unitprice").val(fmt4(data));
                 }
             });
         }

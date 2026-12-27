@@ -35,6 +35,10 @@
             $s = number_format((float) $n, 6, '.', ''); // শুধু floating-point noise ঠিক রাখার জন্য
             return substr($s, 0, strpos($s, '.') + 3);
         };
+        // Unit price: ৬ ডিজিট পর্যন্ত, শেষের 0 কেটে — 52.727273, 2800
+        $fmt6 = function ($n) {
+            return rtrim(rtrim(number_format((float) $n, 6, '.', ''), '0'), '.');
+        };
     @endphp
 
     <div class="row">
@@ -106,7 +110,7 @@
                                 @enderror
                                 <input type="hidden" value="{{ $editInfo->branch_id }}" name="old_branch_id">
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-4 mb-3 d-none">
                                 <label>Supplier * :</label>
                                 <select class="form-control select2 supid" id="supplier_id" name="supplier_id">
                                     <option selected disabled value="">--Select Supplier--</option>
@@ -122,12 +126,13 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-4 mb-3 d-none">
                                 <div class="form-group">
                                     <label>Payment Type * :</label>
                                     <select class="form-control select2 payment_type" name="payment_type">
                                         <option selected disabled value="">--Payment Type--</option>
-                                        <option {{ $editInfo->payment_type == 'cash' ? 'selected' : '' }} value="cash">Cash
+                                        <option {{ $editInfo->payment_type == 'cash' ? 'selected' : '' }} value="cash">
+                                            Cash
                                         </option>
                                         {{-- <option {{ $editInfo->payment_type == "check" ? 'selected':''}} value="check">Check
                                     </option> --}}
@@ -285,20 +290,22 @@
                                                     value="{{ $detail->purchasetype ?? '' }}">
                                             </td>
 
+                                            <input type="hidden" name="supplier_nm[]"
+                                                value="{{ $detail->supplier_id ?? '' }}">
+                                            <input type="hidden" name="ledger_nm[]"
+                                                value="{{ $detail->ledger_id ?? '' }}">
                                             <td class="text-right">
-                                                {{ $fmt($detail->quantity) }}
-                                                <input type="hidden" class="ttlqty" name="qty[]"
-                                                    value="{{ $fmt($detail->quantity) }}">
+                                                <input type="number" step="any" class="ttlqty qty qnty form-control"
+                                                    name="qty[]" value="{{ $fmt($detail->quantity) }}">
                                             </td>
                                             <td class="text-right">
-                                                {{ $fmt($detail->unit_price) }}
-                                                <input type="hidden" class="ttlunitprice" name="unitprice[]"
-                                                    value="{{ $fmt($detail->unit_price) }}">
+                                                <input type="number" step="any"
+                                                    class="ttlunitprice unitprice form-control" name="unitprice[]"
+                                                    value="{{ $fmt6($detail->unit_price) }}">
                                             </td>
                                             <td class="text-right">
-                                                {{ $fmt($detail->total_price) }}
-                                                <input type="hidden" class="total" name="total[]"
-                                                    value="{{ $fmt($detail->total_price) }}">
+                                                <input type="number" step="any" class="total form-control"
+                                                    name="total[]" value="{{ $fmt($detail->total_price) }}">
                                             </td>
                                             <td>
                                                 <a del_id="${proId}" class="delete_item btn form-control btn-danger"
@@ -351,7 +358,7 @@
                                         <th><span>Total</span></th>
 
                                         <th class="text-right"><span
-                                                class="grandtotal">{{ $fmt($editInfo->grandtotal ?? 0) }}</span>
+                                                class="grandtotal">{{ $fmt($editInfo->grand_total ?? 0) }}</span>
                                         </th>
                                     </tr>
                                     <tr class="d-none">
@@ -453,11 +460,50 @@
             var findunitamount = function() {
                 var ttlunitprice = 0;
                 $.each($('input.ttlunitprice'), function() {
-                    ttlunitprice += number_format($(this).val());
+                    ttlunitprice += number_format($(this).val(), 6);
                 });
-                $('strong.ttlunitprice').text(fmt2(ttlunitprice));
+                $('strong.ttlunitprice').text(fmt4(ttlunitprice));
             };
 
+
+            function fmt4(number) {
+                return number_format(number, 6).toFixed(6);
+            }
+
+            // Qty বদলালে total auto
+            $(document).on('input', '.qty, .qnty', function() {
+                let parent = $(this).parents('tr');
+                let qty = number_format($(this).val());
+                let unitPrice = number_format(parent.find('.unitprice').val(), 6);
+                parent.find('.total').val(fmt2(number_format(unitPrice * qty)));
+                findqtyamoun();
+                findunitamount();
+                findgrandtottal();
+            });
+
+            // Unit price বদলালে total auto
+            $(document).on('input', '.unitprice', function() {
+                let parent = $(this).parents('tr');
+                let unitprice = number_format($(this).val(), 6);
+                let qty = number_format(parent.find('.qty, .qnty').first().val());
+                parent.find('.total').val(fmt2(number_format(unitprice * qty)));
+                findqtyamoun();
+                findunitamount();
+                findgrandtottal();
+            });
+
+            // Total লিখলে unit price auto হিসাব হবে
+            $(document).on('input', '.total', function() {
+                let parent = $(this).parents('tr');
+                let total = number_format($(this).val());
+                let qty = number_format(parent.find('.qty, .qnty').first().val());
+                if (qty > 0) {
+                    parent.find('.unitprice').val(fmt4(total / qty));
+                }
+                findqtyamoun();
+                findunitamount();
+                findgrandtottal();
+            });
 
             $(document).on('click', '#add_item', function() {
 
@@ -619,25 +665,6 @@
                 getBalance(val);
             });
 
-            // Quantity price calculate
-            $(document).on('input', '.qty', function() {
-                let self = $(this);
-                let parent = self.parents('tr');
-                let qty = number_format(self.val());
-
-                if (qty == '' || qty == null) {
-                    $(this).val(1);
-                    qty = 1;
-                }
-
-                let unitPrice = number_format(parent.find('.unitprice').val());
-
-                let total = number_format(unitPrice * qty);
-
-                parent.find('.total').val(fmt2(total));
-
-            });
-
             $(document).on('input', '.input-checker', function() {
                 // .grandtotal একাধিক জায়গায় আছে (footer + summary), তাই শুধু প্রথমটি নেওয়া হলো
                 var grandtotal = Number($('.grandtotal').first().text());
@@ -767,9 +794,8 @@
             if (!isFinite(n)) {
                 return 0;
             }
-            let sign = n < 0 ? '-' : '';
-            let parts = Math.abs(n).toFixed(decimal + 4).split('.');
-            return Number(sign + parts[0] + '.' + parts[1].substring(0, decimal));
+            let factor = Math.pow(10, decimal);
+            return Math.round((n + Number.EPSILON) * factor) / factor;
         }
 
         /**
@@ -816,7 +842,7 @@
                     productId: productId
                 },
                 success: function(data) {
-                    $("#unitprice").val(fmt2(data));
+                    $("#unitprice").val(fmt4(data));
                 }
             });
         }

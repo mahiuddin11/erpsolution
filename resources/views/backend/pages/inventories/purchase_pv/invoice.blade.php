@@ -163,9 +163,11 @@
                                                 <td class="text-right">{{ $detail->purchasetype ?? 'N/A' }}</td>
                                                 <td class="text-right">{{ $detail->quantity ?? 'N/A' }}</td>
                                                 <td class="text-right">
-                                                    {{ number_format($detail->unit_price, 2) ?? 'N/A' }}</td>
+                                                    {{-- {{ number_format($detail->unit_price, 6) ?? 'N/A' }}</td> --}}
+                                                    {{ rtrim(rtrim(number_format($detail->unit_price, 6), '0'), '.') }}
                                                 <td class="text-right">
-                                                    {{ number_format($detail->total_price, 2) ?? 'N/A' }}</td>
+                                                    {{-- {{ number_format($detail->total_price, 6) ?? 'N/A' }}</td> --}}
+                                                    {{ rtrim(rtrim(number_format($detail->total_price, 6), '0'), '.') }}
                                             </tr>
                                         @endforeach
                                     </tbody>
