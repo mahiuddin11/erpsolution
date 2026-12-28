@@ -127,57 +127,60 @@ class ProjectTransferService
     }
 
     public function storeBusinessRules($request)
-{
-    $type = $request->transfer_type;
- 
-    // ---- requisition must belong to the destination project ----
-    if ($type === 'branch_to_project') {
-        $requisition = PurchaseRequisition::find($request->purchase_requisition);
-        if (!$requisition || (int) $requisition->project_id !== (int) $request->to_project_id_a) {
-            return 'The selected requisition is not for this project. Select the correct Requisition.';
-        }
-    }
- 
-    // ---- stock availability (product + purchasetype pool) ----
-    $products = $request->product_nm ?? [];
-    $qtys     = $request->qty ?? [];
-    $ptypes   = $request->purchasetype ?? [];
- 
-    $pools = [];
-    foreach ($products as $i => $productId) {
-        $ptype = $ptypes[$i] ?? 'local';
-        $key   = $productId . '|' . $ptype;
- 
-        if (!isset($pools[$key])) {
-            $pools[$key] = ['product_id' => $productId, 'purchasetype' => $ptype, 'qty' => 0, 'row' => $i + 1];
-        }
-        $pools[$key]['qty'] += (float) ($qtys[$i] ?? 0);
-    }
- 
-    foreach ($pools as $pool) {
-        $query = StockSummary::where('product_id', $pool['product_id'])
-            ->where('purchasetype', $pool['purchasetype']);
- 
+    {
+        $type = $request->transfer_type;
+    
+        // ---- requisition must belong to the destination project ----
         if ($type === 'branch_to_project') {
-            $query->where('type', 'Branch')
-                ->where('branch_id', $request->from_branch_id)
-                ->where('warehouse_id', $request->from_warehouse_id);
-        } else { // project_to_project, project_to_branch
-            $query->where('type', 'Project')
-                ->where('project_id', $request->from_project_id)
-                ->where('branch_id', 0);
+            $requisition = PurchaseRequisition::find($request->purchase_requisition);
+            if (!$requisition || (int) $requisition->project_id !== (int) $request->to_project_id_a) {
+                return 'The selected requisition is not for this project. Select the correct Requisition.';
+            }
         }
- 
-        $available = (float) $query->sum('quantity');
- 
-        if ($pool['qty'] > $available) {
-            return 'Insufficient ' . $pool['purchasetype'] . ' stock. Available: ' . $available
-                . ', requested: ' . $pool['qty'] . ' (Product row ' . $pool['row'] . ')';
+    
+        // ---- stock availability (product + purchasetype pool) ----
+        $products = $request->product_nm ?? [];
+        $qtys     = $request->qty ?? [];
+        $ptypes   = $request->purchasetype ?? [];
+    
+        $pools = [];
+        foreach ($products as $i => $productId) {
+            $ptype = $ptypes[$i] ?? 'local';
+            $key   = $productId . '|' . $ptype;
+    
+            if (!isset($pools[$key])) {
+                $pools[$key] = ['product_id' => $productId, 'purchasetype' => $ptype, 'qty' => 0, 'row' => $i + 1];
+            }
+            $pools[$key]['qty'] += (float) ($qtys[$i] ?? 0);
         }
+    
+        foreach ($pools as $pool) {
+
+       
+
+            $query = StockSummary::where('product_id', $pool['product_id'])
+                ->where('purchasetype', $pool['purchasetype']);
+
+            if ($type === 'branch_to_project') {
+                $query->where('type', 'Branch')
+                    
+                    ->where('warehouse_id', $request->from_warehouse_id);
+            } else { // project_to_project, project_to_branch
+                $query->where('type', 'Project')
+                    ->where('project_id', $request->from_project_id)
+                    ->where('branch_id', 0);
+            }
+    
+            $available = (float) $query->sum('quantity');
+    
+            if ($pool['qty'] > $available) {
+                return 'Insufficient ' . $pool['purchasetype'] . ' stock. Available: ' . $available
+                    . ', requested: ' . $pool['qty'] . ' (Product row ' . $pool['row'] . ')';
+            }
+        }
+    
+        return null;
     }
- 
-    return null;
-}
 
     /**
      * @param $id

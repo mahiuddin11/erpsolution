@@ -3457,78 +3457,78 @@ class PurchaseRepositories
     // }
 
       public function destroy($id)
-    {
-        DB::beginTransaction();
-        try {
-            $purchase = $this->purchases::find($id);
+        {
+            DB::beginTransaction();
+            try {
+                $purchase = $this->purchases::find($id);
 
-            if (!$purchase) {
-                session()->flash('error', 'Purchase not found!');
-                return false;
-            }
-
-            if ($purchase->status == "Accepted") {
-                session()->flash('error', "Sorry, you couldn't delete!!");
-                DB::commit();
-                return false;
-            }
-
-            $oldData = $purchase->toArray();
-
-            // Step 1: Detail
-            $purchasedetails = PurchasesDetails::where('purchases_id', $id)->get();
-
-            foreach ($purchasedetails as $val) {
-
-                $summary = StockSummary::where('product_id', $val->product_id)
-                    ->where('warehouse_id', $val->warehouse_id ?? $purchase->warehouse_id)
-                    ->where('purchasetype', $val->purchasetype)
-                    ->where('type', 'Branch')
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($summary) {
-                    $newQty = $summary->quantity - $val->quantity;
-                    $summary->quantity = $newQty > 0 ? $newQty : 0;
-                    $summary->save();
+                if (!$purchase) {
+                    session()->flash('error', 'Purchase not found!');
+                    return false;
                 }
 
-                $val->forceDelete();
+                if ($purchase->status == "Accepted") {
+                    session()->flash('error', "Sorry, you couldn't delete!!");
+                    DB::commit();
+                    return false;
+                }
+
+                $oldData = $purchase->toArray();
+
+                // Step 1: Detail
+                $purchasedetails = PurchasesDetails::where('purchases_id', $id)->get();
+
+                foreach ($purchasedetails as $val) {
+
+                    $summary = StockSummary::where('product_id', $val->product_id)
+                        ->where('warehouse_id', $val->warehouse_id ?? $purchase->warehouse_id)
+                        ->where('purchasetype', $val->purchasetype)
+                        ->where('type', 'Branch')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($summary) {
+                        $newQty = $summary->quantity - $val->quantity;
+                        $summary->quantity = $newQty > 0 ? $newQty : 0;
+                        $summary->save();
+                    }
+
+                    $val->forceDelete();
+                }
+
+                
+                AccountTransaction::where('table_id', $id)->where('type', 'purchase')->delete();
+
+                Stock::where('general_id', $purchase->id)
+                    ->where('status', 'Purchase')
+                    ->forceDelete();
+
+                
+                if ($purchase->purchase_type != 'Manual') {
+                    SupplierLedger::where('purchase_id', $id)->delete();
+                }
+
+                Transection::where('payment_id', $id)->where('type', 11)->forceDelete();
+                PurchaseOrder::where('id', $purchase->purchase_order_id)
+                    ->update(['status' => 'Pending']);
+
+                $purchase->forceDelete();
+
+                // Step 10: Activity Log
+                activity_log(
+                    'delete',
+                    $purchase->purchase_type == 'Manual' ? 'menual_purchase' : 'direct_purchase',
+                    [],
+                    $oldData,
+                    "Purchase deleted (Invoice: {$oldData['invoice_no']})"
+                );
+
+                DB::commit();
+                return true;
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                session()->flash('error', 'Something went wrong: ' . $e->getMessage());
+                return false;
             }
-
-            
-            AccountTransaction::where('table_id', $id)->where('type', 'purchase')->delete();
-
-            Stock::where('general_id', $purchase->id)
-                ->where('status', 'Purchase')
-                ->forceDelete();
-
-            
-            if ($purchase->purchase_type != 'Manual') {
-                SupplierLedger::where('purchase_id', $id)->delete();
-            }
-
-            Transection::where('payment_id', $id)->where('type', 11)->forceDelete();
-            PurchaseOrder::where('id', $purchase->purchase_order_id)
-                ->update(['status' => 'Pending']);
-
-            $purchase->forceDelete();
-
-            // Step 10: Activity Log
-            activity_log(
-                'delete',
-                $purchase->purchase_type == 'Manual' ? 'menual_purchase' : 'direct_purchase',
-                [],
-                $oldData,
-                "Purchase deleted (Invoice: {$oldData['invoice_no']})"
-            );
-
-            DB::commit();
-            return true;
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            session()->flash('error', 'Something went wrong: ' . $e->getMessage());
-            return false;
         }
-    }
 }

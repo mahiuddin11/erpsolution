@@ -122,17 +122,19 @@ class ProjectTransferController extends Controller
 {
     try {
         $this->validate($request, $this->systemService->storeValidation($request));
-    } catch (ValidationException $e) {
-        session()->flash('error', 'Validation error !!');
-        return redirect()->back()->withErrors($e->errors())->withInput();
-    }
- 
-    $businessError = $this->systemService->storeBusinessRules($request);
- 
-    if ($businessError) {
-        session()->flash('error', $businessError);
-        return redirect()->back()->withInput();
-    }
+        } catch (ValidationException $e) {
+            session()->flash('error', 'Validation error !!');
+            return redirect()->back()->withErrors($e->errors())->withInput();
+            }
+            
+            $businessError = $this->systemService->storeBusinessRules($request);
+            
+            // dd($request->all(), 'valid pass' , 'bussines role pass' , $businessError);
+
+            if ($businessError) {
+                session()->flash('error', $businessError);
+                return redirect()->back()->withInput();
+                }
  
     $result = $this->systemService->store($request);
  
