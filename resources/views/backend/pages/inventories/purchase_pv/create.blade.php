@@ -307,6 +307,7 @@ create.blade.php
                         $('.paid_amount').removeAttr('readonly');
                         $('.paid_amount').val('')
                         $('.cart_due').text('');
+                        checkPartyDiscount();
                         findqtyamoun();
                         findunitamount();
                         findgrandtottal();
@@ -324,6 +325,21 @@ create.blade.php
                 });
                 $('strong.ttlqty').text(fmt2(ttlqty));
             };
+
+            function checkPartyDiscount() {
+                let parties = new Set();
+                $('input[name="ledger_nm[]"]').each(function() {
+                    if ($(this).val()) parties.add($(this).val());
+                });
+                if (parties.size > 1) {
+                    $('.discount').val(0).prop('readonly', true)
+                        .attr('title',
+                            'Discount is not allowed for multi-party purchase. Reduce the total price of that party\'s product, unit price will adjust automatically.'
+                        );
+                } else {
+                    $('.discount').prop('readonly', false).removeAttr('title');
+                }
+            }
 
             $('.discount').on('input', function() {
                 findgrandtottal();

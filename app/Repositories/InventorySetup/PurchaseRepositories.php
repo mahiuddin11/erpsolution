@@ -1570,9 +1570,6 @@ class PurchaseRepositories
     public function prstore($request)
     {
 
-
-        
-
         DB::beginTransaction();
 
         try {
@@ -1844,7 +1841,19 @@ class PurchaseRepositories
             //     );
             // }
 
+            // Discount: only single party
+            if (count($partyTotals) == 1 && !empty($request->discount)) {
+                $k = array_key_first($partyTotals);
+                $partyTotals[$k]['amount'] -= $request->discount;
+            } elseif (count($partyTotals) > 1) {
+                $request->discount = 0;
+                $purchase->discount = 0;
+                $purchase->save();
+            }
+
             foreach ($partyTotals as $key => $party) {
+
+               
 
                 if (empty($party['amount']) || $party['amount'] <= 0) continue;
 
@@ -2621,6 +2630,16 @@ class PurchaseRepositories
 
             // FIX: পুরোনো row type 1 আর 'purchase' দুটোই থাকতে পারে, দুটোই মুছতে হবে
             AccountTransaction::whereIn('type', ['purchase', 1])->where('table_id', $purchases_id)->delete();
+
+                // Discount: only single party
+                if (count($partyTotals) == 1 && !empty($request->discount)) {
+                    $k = array_key_first($partyTotals);
+                    $partyTotals[$k]['amount'] -= $request->discount;
+                } elseif (count($partyTotals) > 1) {
+                    $request->discount = 0;
+                    $purchase->discount = 0;
+                    $purchase->save();
+                }
 
             foreach ($partyTotals as $key => $party) {
 

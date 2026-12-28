@@ -735,6 +735,23 @@
             $('.advPay').text(fmt2(getAdvancepay));
 
             let discountE = $('.discount');
+
+            function checkPartyDiscount() {
+                let parties = new Set();
+                $('input[name="ledger_nm[]"]').each(function() {
+                    if ($(this).val()) parties.add($(this).val());
+                });
+                if (parties.size > 1) {
+                    $('.discount').val(0).prop('readonly', true)
+                        .attr('title',
+                            'Discount is not allowed for multi-party purchase. Reduce the total price of that party\'s product, unit price will adjust automatically.'
+                            );
+                } else {
+                    $('.discount').prop('readonly', false).removeAttr('title');
+                }
+            }
+            checkPartyDiscount();
+
             let paidAmountE = $('.paid_amount');
 
             let vat = 0;
