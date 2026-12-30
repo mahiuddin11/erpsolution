@@ -2632,14 +2632,32 @@ class PurchaseRepositories
             AccountTransaction::whereIn('type', ['purchase', 1])->where('table_id', $purchases_id)->delete();
 
                 // Discount: only single party
-                if (count($partyTotals) == 1 && !empty($request->discount)) {
-                    $k = array_key_first($partyTotals);
-                    $partyTotals[$k]['amount'] -= $request->discount;
-                } elseif (count($partyTotals) > 1) {
-                    $request->discount = 0;
-                    $purchase->discount = 0;
-                    $purchase->save();
-                }
+                // if (count($partyTotals) == 1 && !empty($request->discount)) {
+                //     $k = array_key_first($partyTotals);
+                //     $partyTotals[$k]['amount'] -= $request->discount;
+                // } elseif (count($partyTotals) > 1) {
+                //     $request->discount = 0;
+                //     $purchase->discount = 0;
+                //     $purchase->save();
+                // }
+
+                $partyKeys = [];
+            foreach (($request->supplier_nm ?? []) as $i => $sid) {
+                $lid = $request->ledger_nm[$i] ?? 0;
+                $partyKeys[] = !empty($sid) ? 's' . $sid : 'l' . $lid;
+            }
+            $partyCount = count(array_unique(array_filter($partyKeys, function ($v) {
+                return $v !== 's0' && $v !== 'l0' && $v !== 'l';
+            })));
+
+            if ($partyCount == 1 && count($partyTotals) == 1 && !empty($request->discount)) {
+                $k = array_key_first($partyTotals);
+                $partyTotals[$k]['amount'] -= $request->discount;
+            } elseif ($partyCount > 1 || count($partyTotals) > 1) {
+                $request->discount = 0;
+                $purchase->discount = 0;
+                $purchase->save();
+            }
 
             foreach ($partyTotals as $key => $party) {
 

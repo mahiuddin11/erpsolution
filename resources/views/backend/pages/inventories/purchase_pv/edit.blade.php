@@ -29,13 +29,12 @@
 @section('admin-content')
 
     @php
-        // দশমিকের পর ঠিক ২ ডিজিট, round/floor/ceil ছাড়া (কেটে ফেলা) — কমা ছাড়া স্ট্রিং রিটার্ন করে।
-        // উদাহরণ: 10.999 => "10.99", 100 => "100.00", null => "0.00"
+
         $fmt = function ($n) {
             $s = number_format((float) $n, 6, '.', ''); // শুধু floating-point noise ঠিক রাখার জন্য
             return substr($s, 0, strpos($s, '.') + 3);
         };
-        // Unit price: ৬ ডিজিট পর্যন্ত, শেষের 0 কেটে — 52.727273, 2800
+
         $fmt6 = function ($n) {
             return rtrim(rtrim(number_format((float) $n, 6, '.', ''), '0'), '.');
         };
@@ -736,16 +735,33 @@
 
             let discountE = $('.discount');
 
+            // function checkPartyDiscount() {
+            //     let parties = new Set();
+            //     $('input[name="ledger_nm[]"]').each(function() {
+            //         if ($(this).val()) parties.add($(this).val());
+            //     });
+            //     if (parties.size > 1) {
+            //         $('.discount').val(0).prop('readonly', true)
+            //             .attr('title',
+            //                 'Discount is not allowed for multi-party purchase. Reduce the total price of that party\'s product, unit price will adjust automatically.'
+            //             );
+            //     } else {
+            //         $('.discount').prop('readonly', false).removeAttr('title');
+            //     }
+            // }
+            // checkPartyDiscount();
+
             function checkPartyDiscount() {
                 let parties = new Set();
-                $('input[name="ledger_nm[]"]').each(function() {
-                    if ($(this).val()) parties.add($(this).val());
+                $('#show_item tbody tr').each(function() {
+                    let name = $(this).find('td:first').text().trim();
+                    if (name) parties.add(name);
                 });
                 if (parties.size > 1) {
                     $('.discount').val(0).prop('readonly', true)
                         .attr('title',
                             'Discount is not allowed for multi-party purchase. Reduce the total price of that party\'s product, unit price will adjust automatically.'
-                            );
+                        );
                 } else {
                     $('.discount').prop('readonly', false).removeAttr('title');
                 }

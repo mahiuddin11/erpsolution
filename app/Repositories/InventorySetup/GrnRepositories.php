@@ -914,7 +914,7 @@ class GrnRepositories
     // }
 
       public function destroy($id)
-        {
+    {
             DB::beginTransaction();
             try {
                 $grn = $this->goodrcvnote::find($id);
@@ -981,5 +981,5 @@ class GrnRepositories
                 session()->flash('error', 'Something went wrong: ' . $e->getMessage());
                 return false;
             }
-        }
+    }
 }

@@ -766,48 +766,48 @@ class PurchaseController extends Controller
             }
 
             $data .= '
-    <tr class="delrow new_item' . $value->product_id . '">
-        
-        <td>
-            ' . $name . '
+        <tr class="delrow new_item' . $value->product_id . '">
+            
+            <td>
+                ' . $name . '
 
-            <input type="hidden" name="supplier_nm[]" value="' . $supplierValue . '">
-            <input type="hidden" name="ledger_nm[]" value="' . $ledgerValue . '">
-        </td>
+                <input type="hidden" name="supplier_nm[]" value="' . $supplierValue . '">
+                <input type="hidden" name="ledger_nm[]" value="' . $ledgerValue . '">
+            </td>
 
-        <td>
-            ' . $value->category->name . '
-            <input type="hidden" name="category_nm[]" value="' . $value->category_id . '">
-        </td>
+            <td>
+                ' . $value->category->name . '
+                <input type="hidden" name="category_nm[]" value="' . $value->category_id . '">
+            </td>
 
-        <td class="text-right">
-            ' . $value->product->name . '
-            <input type="hidden" name="product_nm[]" value="' . $value->product_id . '">
-        </td>
+            <td class="text-right">
+                ' . $value->product->name . '
+                <input type="hidden" name="product_nm[]" value="' . $value->product_id . '">
+            </td>
 
-        <td class="text-right">
-            ' . $value->purchasetype . '
-            <input type="hidden" name="purchasetype[]" value="' . $value->purchasetype . '">
-        </td>
+            <td class="text-right">
+                ' . $value->purchasetype . '
+                <input type="hidden" name="purchasetype[]" value="' . $value->purchasetype . '">
+            </td>
 
-        <td class="text-right">
-            <input type="number" class="ttlqty qty qnty form-control" name="qty[]" value="' . $value->qty . '">
-        </td>
+            <td class="text-right">
+                <input type="number" class="ttlqty qty qnty form-control" name="qty[]" value="' . $value->qty . '">
+            </td>
 
-        <td class="text-right">
-            <input class="ttlunitprice unitprice form-control" type="number" name="unitprice[]" value="' . $price . '">
-        </td>
+            <td class="text-right">
+                <input class="ttlunitprice unitprice form-control" type="number" name="unitprice[]" value="' . $price . '">
+            </td>
 
-        <td class="text-right">
-            <input class="total form-control" type="number" step="any" name="total[]" value="' . $total_price . '">
-        </td>
+            <td class="text-right">
+                <input class="total form-control" type="number" step="any" name="total[]" value="' . $total_price . '">
+            </td>
 
-        <td>
-            <a del_id="' . $value->product_id . '" class="delete_item btn form-control btn-danger">
-                <i class="fa fa-times"></i>
-            </a>
-        </td>
-    </tr>';
+            <td>
+                <a del_id="' . $value->product_id . '" class="delete_item btn form-control btn-danger">
+                    <i class="fa fa-times"></i>
+                </a>
+            </td>
+        </tr>';
         }
 
         return [
