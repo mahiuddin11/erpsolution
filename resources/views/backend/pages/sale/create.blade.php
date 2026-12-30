@@ -763,10 +763,28 @@
                 }
 
                 // start check duplicate product  
+                /*
+                        let seaschproduct = $('#productID option:selected')[0].getAttribute("value");
+                        let tbody = $('tbody').find(".new_item" + seaschproduct).length;
+                        let tbody2 = $('tbody').find("new_item" + seaschproduct);
+                        console.log(tbody);
+
+                        var purchasetypeval = $('.purchasetype').find('option:selected').val();
+                        var purchasetypetext = $('.purchasetype').find('option:selected').text();
+
+                        if (purchasetypeval == '' || purchasetypeval == null) {
+                            alertMessage.error("Please Select Type.");
+                            return false;
+                        }
+
+                        if (tbody > 0) {
+                            alertMessage.error('This product already exist');
+                            return;
+                        }
+
+                */
+
                 let seaschproduct = $('#productID option:selected')[0].getAttribute("value");
-                let tbody = $('tbody').find(".new_item" + seaschproduct).length;
-                let tbody2 = $('tbody').find("new_item" + seaschproduct);
-                console.log(tbody);
 
                 var purchasetypeval = $('.purchasetype').find('option:selected').val();
                 var purchasetypetext = $('.purchasetype').find('option:selected').text();
@@ -776,10 +794,15 @@
                     return false;
                 }
 
+                // duplicate check: product + type (local থাকলে imported যোগ করা যাবে)
+                let tbody = $('tbody').find(".new_item" + seaschproduct + "_" + purchasetypeval).length;
+
                 if (tbody > 0) {
-                    alertMessage.error('This product already exist');
+                    alertMessage.error('This product already exist with this type');
                     return;
                 }
+
+
                 // end check duplicate product
 
                 // var supid = $('.supid').val();
@@ -834,7 +857,7 @@
                     }
 
 
-                    $("#show_item tbody").append('<tr class="new_item' + proId +
+                    $("#show_item tbody").append('<tr class="new_item' + proId + "_" + purchasetypeval +
                         '">' +
                         '<td style="padding-left:15px;">' +
                         catName +
@@ -867,8 +890,7 @@
                         '<input type="hidden" class="grandtotal" name="total[]" value="' +
                         total +
                         '"></td>' +
-                        '<td><a del_id="' +
-                        proId +
+                        '<td><a del_id="' + proId + '_' + purchasetypeval +
                         '" class="delete_item btn form-control btn-danger" href="javascript:;" title=""><i class="fa fa-times"></i></a></td></tr>'
                     );
                 }

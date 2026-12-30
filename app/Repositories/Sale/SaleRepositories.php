@@ -453,10 +453,18 @@ class SaleRepositories
                     ->lockForUpdate()
                     ->first();
 
-                if ($summary && $summary->quantity > 0) {
-                    $summary->quantity = $summary->quantity - $qty[$i];
-                    $summary->save();
+                // if ($summary && $summary->quantity > 0) {
+                //     $summary->quantity = $summary->quantity - $qty[$i];
+                //     $summary->save();
+                // }
+
+                if (!$summary || $summary->quantity < $qty[$i]) {
+                     throw new \Exception('Insufficient stock for product ' . $proName[$i] . ' (' . $ptype . ')');
                 }
+                $summary->quantity = $summary->quantity - $qty[$i];
+                $summary->save();
+
+
             }
 
 
