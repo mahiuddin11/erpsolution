@@ -385,7 +385,8 @@
                                                                         </td>
                                                                     </tr>
                                                                     @foreach ($saledetails as $key => $value)
-                                                                        <tr class="new_item{{ $value->product_id }}">
+                                                                        <tr
+                                                                            class="new_item{{ $value->product_id }}_{{ $value->purchasetype }}">
                                                                             <td style="padding-left:15px;">
                                                                                 {{ ($value->category->parent->name ?? 'N/A') . '-' . $value->category->name ?? 'N/A' }}<input
                                                                                     type="hidden" name="catName[]"
@@ -422,6 +423,8 @@
                                                                                     type="hidden" class=""
                                                                                     name="vat[]"
                                                                                     value="{{ $value->vat }}">
+                                                                                <input type="hidden" class="ttlvatamount"
+                                                                                    value="{{ number_format(($value->qty * $value->rate * $value->vat) / 100, 2, '.', '') }}">
                                                                             </td>
                                                                             {{-- <td align="right">{{ $value->gas_qty }}<input
                                                                             type="hidden" class="" name="gas_qty[]"
@@ -467,13 +470,16 @@
                                                                                 class="ttlqty">{{ $saledetails->sum('qty') }}</strong>
                                                                         </td>
                                                                         <td align="right"><strong
+                                                                                class="ttlvat">{{ number_format($saledetails->sum(fn($d) => ($d->qty * $d->rate * $d->vat) / 100), 2) }}</strong>
+                                                                        </td>
+                                                                        <td align="right"><strong
                                                                                 class=""></strong>
                                                                         </td>
                                                                         <td align="right"><strong
-                                                                                class="ttlunitprice">{{ $saledetails->sum('rate') }}</strong>
+                                                                                class="grandtotal">{{ $saledetails->sum('price') }}</strong>
                                                                         </td>
                                                                         <td align="right"><strong
-                                                                                class="grandtotal">{{ $saledetails->sum('price') }}</strong>
+                                                                                class=""></strong>
                                                                         </td>
                                                                     </tr>
                                                                 </tfoot>
@@ -611,8 +617,8 @@
                                                                 <tr>
                                                                     <td>
                                                                         <textarea style="
-                                                                                    border:none;"
-                                                                            cols="157" class="form-control" name="narration" placeholder="Note......" type="text"></textarea>
+                                                                           border:none;"
+                                                                            cols="157" class="form-control" name="narration" placeholder="Note......" type="text">{{ $saletlist->narration ?? '' }}</textarea>
                                                                     </td>
                                                                 </tr>
                                                             </table>
@@ -787,6 +793,12 @@
                 });
                 $('.ttlqty').text(parseFloat(ttlqty).toFixed(2));
 
+                var ttlvat = 0;
+                $.each($('.ttlvatamount'), function() {
+                    ttlvat += Number($(this).val()) || 0;
+                });
+                $('.ttlvat').text(parseFloat(ttlvat).toFixed(2));
+
             };
 
             var findunitamount = function() {
@@ -816,19 +828,31 @@
 
             $("#add_item").click(function() {
 
+                // let seaschproduct = $('#productID option:selected')[0].getAttribute("value");
+
+                // let tbody = $('tbody').find(".new_item" + seaschproduct).length;
+                // let tbody2 = $('tbody').find("new_item" + seaschproduct);
+                // console.log(tbody);
+
+
+                // var purchasetypeval = $('.purchasetype').find('option:selected').val();
+                // var purchasetypetext = $('.purchasetype').find('option:selected').text();
+
+
+                // if (tbody > 0) {
+                //     alertMessage.error('This product already exist');
+                //     return;
+                // }
+
                 let seaschproduct = $('#productID option:selected')[0].getAttribute("value");
-
-                let tbody = $('tbody').find(".new_item" + seaschproduct).length;
-                let tbody2 = $('tbody').find("new_item" + seaschproduct);
-                console.log(tbody);
-
 
                 var purchasetypeval = $('.purchasetype').find('option:selected').val();
                 var purchasetypetext = $('.purchasetype').find('option:selected').text();
 
+                let tbody = $('tbody').find(".new_item" + seaschproduct + "_" + purchasetypeval).length;
 
                 if (tbody > 0) {
-                    alertMessage.error('This product already exist');
+                    alertMessage.error('This product already exist with this type');
                     return;
                 }
 
@@ -852,6 +876,8 @@
                 var unitprice = $('.unitprice').val();
 
                 var total = $('.total').val();
+                var vatamount = ((parseFloat(qty) || 0) * (parseFloat(unitprice) || 0) * (vat / 100))
+                    .toFixed(2);
 
                 if (catId == '' || catId == null) {
                     // productItemValidation("Category can't be empty.");
@@ -868,7 +894,8 @@
                     return false;
                 } else {
 
-                    $("#show_item tbody").append('<tr class="new_item' + proId + '">' +
+                    $("#show_item tbody").append('<tr class="new_item' + proId + "_" + purchasetypeval +
+                        '">' +
                         '<td style="padding-left:15px;">' +
                         catName +
                         '<input type="hidden" name="catName[]" value="' +
@@ -891,9 +918,10 @@
                         '"></td>' +
                         '<td align="right">' +
                         vat +
-                        '<input type="hidden" class="ttlqty" name="vat[]" value="' + vat +
+                        '<input type="hidden" name="vat[]" value="' + vat +
+                        '">' +
+                        '<input type="hidden" class="ttlvatamount" value="' + vatamount +
                         '"></td>' +
-                        '<td align="right">' +
                         unitprice +
                         '<input type="hidden" class="ttlunitprice unitparice" name="unitprice[]" value="' +
                         unitprice +
@@ -904,7 +932,7 @@
                         total +
                         '"></td>' +
                         '<td><a del_id="' +
-                        proId +
+                        proId + '_' + purchasetypeval +
                         '" class="delete_item btn form-control btn-danger" href="javascript:;" title=""><i class="fa fa-times"></i></a></td></tr>'
                     );
                 }

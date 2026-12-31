@@ -347,17 +347,18 @@
                                                         <td align="right"><strong>Sub-Total(BDT)</strong></td>
                                                         <td align="right"><strong class=""></strong>
                                                         </td>
-                                                        <td align="right"><strong class=""></strong>
-                                                        </td>
+                                                        <td align="right"><strong class=""></strong></td>
                                                         <td align="right">
                                                             <strong class="ttlqty"></strong>
                                                         </td>
-                                                        <td align="right"><strong class="ttlunitprice"></strong>
+                                                        <td align="right">
+                                                            <strong class="ttlvat"></strong>
+                                                        </td>
+                                                        <td align="right"><strong class=""></strong>
                                                         </td>
                                                         <td align="right"><strong class="grandtotal"></strong>
                                                         </td>
                                                         <td align="right"><strong class=""></strong>
-                                                        </td>
                                                     </tr>
                                                 </tfoot>
                                             </table>
@@ -727,6 +728,12 @@
                     ttlqty += qty;
                 });
                 $('.ttlqty').text(parseFloat(ttlqty).toFixed(2));
+
+                var ttlvat = 0;
+                $.each($('.ttlvatamount'), function() {
+                    ttlvat += Number($(this).val()) || 0;
+                });
+                $('.ttlvat').text(parseFloat(ttlvat).toFixed(2));
             };
 
             var findunitamount = function() {
@@ -823,6 +830,8 @@
                 var unitprice = $('.unitprice').val();
 
                 var total = $('.total').val();
+                var vatamount = ((parseFloat(qty) || 0) * (parseFloat(unitprice) || 0) * (vat / 100))
+                    .toFixed(2);
 
                 if (catId == '' || catId == null) {
                     alertMessage.error("Category can't be empty.");
@@ -878,7 +887,9 @@
                         '<input type="hidden" class="ttlqty" name="qty[]" value="' + qty +
                         '"></td>' +
                         '<td align="right">' + vat +
-                        '<input type="hidden" class="ttlqty" name="vat[]" value="' + vat +
+                        '<input type="hidden" name="vat[]" value="' + vat +
+                        '">' +
+                        '<input type="hidden" class="ttlvatamount" value="' + vatamount +
                         '"></td>' +
                         '<td align="right">' +
                         unitprice +
@@ -1392,4 +1403,19 @@
             });
         }
     </script>
+
+    {{-- <script>
+        $(window).on('load', function() {
+            $('#reservationdate1').datetimepicker('destroy');
+            $('#reservationdate1').datetimepicker({
+                format: 'DD-MM-YYYY',
+                collapse: false,
+                sideBySide: true,
+                useCurrent: false,
+                showClose: true
+            });
+            $('input[name="po_date"]').val(moment().format('DD-MM-YYYY'))
+            $('input[name="date"]').val(moment().format('DD-MM-YYYY'));
+        });
+    </script> --}}
 @endsection
